@@ -244,7 +244,8 @@ namespace ProjectGu.Clan
                     || !Building_GuPocketProbeEndpoint.CanPlaceEntrance(kind, map, cell)
                     || !anchor.CanReach(cell, PathEndMode.OnCell, Danger.Deadly))
                     continue;
-                if (Building_GuPocketProbeEndpoint.TrySpawnEntrance(kind, map, cell) != null) return;
+                if (Building_GuPocketProbeEndpoint.TrySpawnEntrance(kind, map, cell,
+                        ProjectGu.Springs.GuSpringOrigin.Authored) != null) return;
             }
             Log.Warning("[Project GU] Clan start found no clear ground for the spirit spring pit. "
                 + "Use the Development Mode placement tool to add one.");

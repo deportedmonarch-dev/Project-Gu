@@ -51,7 +51,7 @@ The installed Harmony mod is `3.0.4.0` with library `3.0.0.0-rc.7`. Its `0Harmon
 
 ### Continuation
 
-The public compatibility gate passed across 10 profiles and 26 distinct stages. Native evidence lives under `tests/obj/Priority0-64765020272747eab5123cebbe5886ef/` and `tests/obj/Priority0-f0eb62b3f4334f6992bcc935bd8ced3b/`. The pending secondary logistics run in the latter campaign repeats an already passing profile. The historical Alpha 5A save and ID companion were copied into this worktree for the optional legacy stage. Raw game copies, private saves and logs stay local.
+The public compatibility gate passed across 10 profiles and 26 distinct stages. Native evidence lives under `tests/obj/Priority0-64765020272747eab5123cebbe5886ef/` and `tests/obj/Priority0-f0eb62b3f4334f6992bcc935bd8ced3b/`. The latter campaign also passed the secondary logistics run. The historical Alpha 5A save and ID companion were copied into this worktree for the optional legacy stage. Raw game copies, private saves and logs stay local.
 
 ```powershell
 & scripts/verify.ps1

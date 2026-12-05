@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectGu.Springs;
 using RimWorld.Planet;
 using Verse;
 
@@ -11,6 +12,8 @@ namespace ProjectGu.Underground
         internal string SiteId;
         internal GuPocketSiteDef Kind;
         internal PlanetTile Geography = PlanetTile.Invalid;
+        internal GuSpringOrigin SpringOrigin;
+        internal bool FoundingSurfaceWater;
         internal List<GuIndependentLevel> Levels = new();
         internal List<GuIndependentEndpoint> Endpoints = new();
         internal List<GuIndependentRoute> Routes = new();
@@ -65,6 +68,8 @@ namespace ProjectGu.Underground
             Scribe_Values.Look(ref SiteId, "siteId");
             Scribe_Defs.Look(ref Kind, "kind");
             Scribe_Values.Look(ref Geography, "geography", PlanetTile.Invalid);
+            Scribe_Values.Look(ref SpringOrigin, "springOrigin");
+            Scribe_Values.Look(ref FoundingSurfaceWater, "springSurfaceWater");
             Scribe_Collections.Look(ref Levels, "levels", LookMode.Deep);
             Scribe_Collections.Look(ref Endpoints, "endpoints", LookMode.Deep);
             Scribe_Collections.Look(ref Routes, "routes", LookMode.Deep);
@@ -81,6 +86,9 @@ namespace ProjectGu.Underground
         internal GuUndergroundLevelParent Parent;
         // A true value with a missing parent or map is a closed, unresolved generation.
         internal bool GenerationStarted;
+        internal List<GuSpringResource> Springs = new();
+        internal int SpringLayoutSeed;
+        internal bool HasSpringLayoutSeed;
 
         internal Map LiveMap
         {
@@ -100,6 +108,10 @@ namespace ProjectGu.Underground
             Scribe_Values.Look(ref LevelId, "levelId");
             Scribe_References.Look(ref Parent, "parent");
             Scribe_Values.Look(ref GenerationStarted, "generationStarted");
+            Scribe_Values.Look(ref SpringLayoutSeed, "springLayoutSeed");
+            Scribe_Values.Look(ref HasSpringLayoutSeed, "hasSpringLayoutSeed");
+            Scribe_Collections.Look(ref Springs, "springResources", LookMode.Deep);
+            Springs ??= new();
         }
     }
 

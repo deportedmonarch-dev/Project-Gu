@@ -2,10 +2,11 @@ param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
-    [ValidateSet('Core', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
+    [string]$SpringDiversityLegacySave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
     # Saves written by the v0.2.5 Schema V1 build. Each is copied, never modified, and checked by SHA-256.
@@ -66,6 +67,10 @@ if ($Alpha5BStartSave) {
     }
     $Alpha5BStartSave = (Resolve-Path -LiteralPath $Alpha5BStartSave).Path
     $alpha5BStartState = (Resolve-Path -LiteralPath (Join-Path (Split-Path (Split-Path $Alpha5BStartSave)) 'alpha3-state.json')).Path
+}
+if ($SpringDiversityLegacySave) {
+    if ($profiles -notcontains 'SpringDiversity') { throw 'SpringDiversityLegacySave requires the SpringDiversity profile.' }
+    $SpringDiversityLegacySave = (Resolve-Path -LiteralPath $SpringDiversityLegacySave).Path
 }
 if ($CultivatorFixtures -and $profiles -notcontains 'CultivatorMigration') {
     throw 'CultivatorFixtures requires -Profile CultivatorMigration.'
@@ -308,7 +313,7 @@ Measure-Phase 'sourcePreflight' {
         }
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
-        @($Alpha5BStartSave, $alpha5BStartState) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -486,6 +491,7 @@ Measure-Phase 'planning' {
         $probe = switch ($name) {
             'Core' { '-guenginepatchaudit' }
             'IdeologyOdyssey' { '-guenginepatchaudit' }
+            'SpringDiversity' { '-guspringdiversity' }
             'IdeologyReset' { '-guemptycavernreset' }
             'Awakening' { '-guawakeningsafety' }
             'Botanical' { '-gubotanical' }
@@ -793,6 +799,10 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'new' $true $false $probe
         }
         Add-Launch $unit 'reload' $false $Rendered.IsPresent $probe
+        if ($name -eq 'SpringDiversity' -and $SpringDiversityLegacySave) {
+            Add-Action $unit 'Copy' @{ From = $SpringDiversityLegacySave; To = (Join-Path $saveData 'Saves/autostart.rws') }
+            Add-Launch $unit 'legacy5b' $false $false '-guspringdiversitylegacy'
+        }
         if ($name -eq 'CultivatorLifecycle') {
             Add-Launch $unit 'reload2' $false $Rendered.IsPresent "$probe -gucultivatorreload2"
             Add-Action $unit 'CultivatorInvalidFixture' @{}

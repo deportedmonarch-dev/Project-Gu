@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LudeonTK;
+using ProjectGu.Springs;
 using RimWorld;
 using Verse;
 using Verse.AI;
@@ -123,9 +124,13 @@ namespace ProjectGu.Underground
             allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void PlaceSpringEntrance() => PlaceEntrance(GuPocketSiteDef.SpiritSpring);
 
-        private static void PlaceEntrance(GuPocketSiteDef kind)
+        [DebugAction("Project GU", "Place authored moon orchid cavern entrance", actionType = DebugActionType.ToolMap,
+            allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void PlaceAuthoredSpringEntrance() => PlaceEntrance(GuPocketSiteDef.SpiritSpring, GuSpringOrigin.Authored);
+
+        private static void PlaceEntrance(GuPocketSiteDef kind, GuSpringOrigin origin = GuSpringOrigin.Natural)
         {
-            if (!Prefs.DevMode || TrySpawnEntrance(kind, Find.CurrentMap, UI.MouseCell()) == null)
+            if (!Prefs.DevMode || TrySpawnEntrance(kind, Find.CurrentMap, UI.MouseCell(), origin) == null)
                 Messages.Message("Place the entrance on clear, unfogged ground in your surface settlement.",
                     MessageTypeDefOf.RejectInput, false);
         }
@@ -138,13 +143,18 @@ namespace ProjectGu.Underground
             && HasEntranceClearance(map, cell, kind.entranceClearance);
 
         /// <summary>Spawns and registers one entrance. Shared by the developer tool and scenario starts.</summary>
-        internal static Building_GuPocketProbeEndpoint TrySpawnEntrance(GuPocketSiteDef kind, Map map, IntVec3 cell)
+        internal static Building_GuPocketProbeEndpoint TrySpawnEntrance(GuPocketSiteDef kind, Map map, IntVec3 cell,
+            GuSpringOrigin origin = GuSpringOrigin.Natural)
         {
             if (!CanPlaceEntrance(kind, map, cell)) return null;
+            var registry = Current.Game.GetComponent<GuPocketProbeComponent>();
+            GuIndependentEndpoint replacement = null;
+            if (kind == GuPocketSiteDef.SpiritSpring && kind.independentOwner
+                && !registry.TryGetSpringEntranceSlot(map, cell, out replacement)) return null;
             var entrance = GenSpawn.Spawn(kind.endpoint, cell, map) as Building_GuPocketProbeEndpoint;
             if (entrance?.Spawned != true || entrance.Map != map) return null;
-            var registry = Current.Game.GetComponent<GuPocketProbeComponent>();
-            if (kind.independentOwner) registry.AddIndependentSite(kind, entrance);
+            if (replacement != null) registry.RebindSpringEntrance(replacement, entrance);
+            else if (kind.independentOwner) registry.AddIndependentSite(kind, entrance, origin);
             else registry.AddSite(kind, entrance);
             return entrance;
         }

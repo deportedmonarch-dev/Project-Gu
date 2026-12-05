@@ -332,9 +332,7 @@ public sealed partial class LiveLifecycleChecks
     {
         var registry = IndividualRegistry;
         int springCellMinDistance = 4;
-        var springThing = GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed("GU_SpiritSpring"),
-            EmptyCargoCell(map, colonist.Position, colonist, springCellMinDistance), map);
-        var spring = springThing.TryGetComp<CompGuSpiritSpring>();
+        var spring = SpawnAwakeningSpring(map, EmptyCargoCell(map, colonist.Position, colonist, springCellMinDistance));
         int beforeAdults = spring.MatureCountFor("GU_HopeGu");
         var beforeIds = registry.Records.Select(record => record.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         Prefs.DevMode = false;

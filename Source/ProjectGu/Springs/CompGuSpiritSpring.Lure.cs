@@ -18,14 +18,14 @@ namespace ProjectGu.Springs
 
         private IEnumerable<FloatMenuOption> LureFloatMenuOptions(Pawn selPawn)
         {
-            if (!populationsReady || parent?.Spawned != true || selPawn?.IsColonistPlayerControlled != true
+            if (!PopulationAvailable || parent?.Spawned != true || selPawn?.IsColonistPlayerControlled != true
                 || selPawn.Map != parent.Map || !PlayerCanAccessEncounterMap(parent.Map)
                 || DefDatabase<JobDef>.GetNamedSilentFail(LureJobDefName) is not { } jobDef) yield break;
 
             foreach (var species in LureSpecies())
             {
                 string lureNames = string.Join(" or ", species.encounterLures.Select(lure => lure.label));
-                if (GuPopulationLedger.Find(populations, species.defName)?.MatureCount is not > 0)
+                if (GuPopulationLedger.Find(Cohorts, species.defName)?.MatureCount is not > 0)
                 {
                     yield return new FloatMenuOption($"Lure {species.label} with {lureNames} (none remain at this spring)", null);
                     continue;
@@ -48,8 +48,8 @@ namespace ProjectGu.Springs
             }
         }
 
-        internal IEnumerable<GuSpeciesDef> LureSpecies() => populations == null ? Enumerable.Empty<GuSpeciesDef>()
-            : populations.Select(cohort => DefDatabase<GuSpeciesDef>.GetNamedSilentFail(cohort?.SpeciesDefName))
+        internal IEnumerable<GuSpeciesDef> LureSpecies() => !PopulationAvailable ? Enumerable.Empty<GuSpeciesDef>()
+            : Cohorts.Select(cohort => DefDatabase<GuSpeciesDef>.GetNamedSilentFail(cohort?.SpeciesDefName))
                 .Where(species => species is { wildPopulationEnabled: true, UsesLureEncounter: true }
                     && species.capabilityTags?.Contains("development_test") != true
                     && species.wildProjectionKind != null && Thing_GuDormantProjection.IsConfigured(species.dormantProjectionDef));
@@ -67,6 +67,6 @@ namespace ProjectGu.Springs
 
         /// <summary>The lure species this item attracts, if one still has a mature adult here.</summary>
         internal GuSpeciesDef LureSpeciesFor(ThingDef lure) => LureSpecies().FirstOrDefault(species =>
-            species.encounterLures.Contains(lure) && GuPopulationLedger.Find(populations, species.defName)?.MatureCount > 0);
+            species.encounterLures.Contains(lure) && GuPopulationLedger.Find(Cohorts, species.defName)?.MatureCount > 0);
     }
 }

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ProjectGu.Springs.GuSpringProfileDef>
+    <defName>GU_AuthoredMoonOrchidSpring</defName>
+    <label>moon orchid cavern</label>
+    <origin>Authored</origin>
+    <authoredComposition>true</authoredComposition>
+    <minQiSoilCells>12</minQiSoilCells>
+    <minWaterCells>4</minWaterCells>
+    <minRoofedCells>12</minRoofedCells>
+    <initialReserve>100000</initialReserve>
+    <purityPercent>75</purityPercent>
+    <flora>
+      <li><flora>GU_MoonOrchid</flora><targetPatches>5</targetPatches></li>
+      <li><flora>GU_SpiritGrass</flora><targetPatches>110</targetPatches></li>
+    </flora>
+    <initialCohorts>
+      <li><species>GU_HopeGu</species><mature>3</mature></li>
+      <li><species>GU_MoonlightGu</species><mature>2</mature></li>
+      <li><species>GU_LiquorWorm</species><mature>2</mature></li>
+    </initialCohorts>
+  </ProjectGu.Springs.GuSpringProfileDef>
+  <ProjectGu.Springs.GuSpringProfileDef>
+    <defName>GU_NaturalSpringBank</defName>
+    <label>spirit grass seep</label>
+    <origin>Natural</origin>
+    <weight>3</weight>
+    <minTemperature>-8</minTemperature>
+    <needsSurfaceWater>true</needsSurfaceWater>
+    <minWaterCells>12</minWaterCells>
+    <minQiSoilCells>16</minQiSoilCells>
+    <minRoofedCells>12</minRoofedCells>
+    <initialReserve>100000</initialReserve>
+    <purityPercent>75</purityPercent>
+    <flora><li><flora>GU_SpiritGrass</flora><targetPatches>36</targetPatches></li></flora>
+    <initialCohorts><li><species>GU_HopeGu</species><mature>2</mature></li></initialCohorts>
+  </ProjectGu.Springs.GuSpringProfileDef>
+  <ProjectGu.Springs.GuSpringProfileDef>
+    <defName>GU_NaturalStoneSpring</defName>
+    <label>rock seep</label>
+    <origin>Natural</origin>
+    <hills><li>SmallHills</li><li>LargeHills</li><li>Mountainous</li><li>Impassable</li></hills>
+    <minRoofedCells>12</minRoofedCells>
+    <initialReserve>100000</initialReserve>
+    <purityPercent>75</purityPercent>
+  </ProjectGu.Springs.GuSpringProfileDef>
+  <ProjectGu.Springs.GuSpringProfileDef>
+    <defName>GU_CultivatedMoonOrchidSpring</defName>
+    <label>cultivated moon orchid spring</label>
+    <origin>Cultivated</origin>
+    <minQiSoilCells>1</minQiSoilCells>
+    <minRoofedCells>1</minRoofedCells>
+    <additionalSupport><li>GU_MoonOrchid</li></additionalSupport>
+  </ProjectGu.Springs.GuSpringProfileDef>
+</Defs>

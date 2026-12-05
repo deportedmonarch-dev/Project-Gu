@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectGu.Springs;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -11,11 +12,82 @@ namespace ProjectGu.Underground
     {
         private List<GuIndependentSite> independentSites = new();
         private Dictionary<Map, List<GuIndependentSite>> haulingSitesBySurface;
+        [ThreadStatic] private static GuIndependentSite generatingSpringSite;
+        [ThreadStatic] private static GuSpringResource generatingSpring;
 
-        internal void AddIndependentSite(GuPocketSiteDef kind, Building_GuPocketProbeEndpoint entrance)
+        internal void AddIndependentSite(GuPocketSiteDef kind, Building_GuPocketProbeEndpoint entrance, GuSpringOrigin origin)
         {
-            independentSites.Add(GuIndependentSite.FirstLevel(kind, entrance.Map, entrance));
+            var site = GuIndependentSite.FirstLevel(kind, entrance.Map, entrance);
+            if (kind == GuPocketSiteDef.SpiritSpring)
+            {
+                site.SpringOrigin = origin;
+                site.FoundingSurfaceWater = CellRect.CenteredOn(entrance.Position, 12).Cells.Any(cell =>
+                    cell.InBounds(entrance.Map) && cell.GetTerrain(entrance.Map).IsWater);
+            }
+            independentSites.Add(site);
             haulingSitesBySurface = null;
+        }
+
+        internal bool TryGetSpringEntranceSlot(Map map, IntVec3 cell, out GuIndependentEndpoint replacement)
+        {
+            replacement = null;
+            foreach (var site in independentSites.Where(site => site?.Kind == GuPocketSiteDef.SpiritSpring && site.Geography == map.Tile))
+            {
+                foreach (var endpoint in site.Endpoints.Where(end => end?.IsSurface == true && end.Cell == cell))
+                {
+                    if (replacement != null || endpoint.Anchor?.Spawned == true) return false;
+                    replacement = endpoint;
+                }
+            }
+            return true;
+        }
+
+        internal void RebindSpringEntrance(GuIndependentEndpoint slot, Building_GuPocketProbeEndpoint entrance)
+        {
+            slot.Surface = entrance.Map;
+            slot.Anchor = entrance;
+            haulingSitesBySurface = null;
+        }
+
+        internal static GuIndependentSite SpringGenerationSite(Map map) => generatingSpringSite is { } site
+            && map.Parent is GuUndergroundLevelParent parent && site.Level(parent.LevelId)?.Parent == parent ? site : null;
+
+        internal static void StageSpring(GuSpringResource resource) => generatingSpring = resource;
+
+        internal GuSpringResource BindSpring(Thing anchor, string id)
+        {
+            if (anchor?.Map?.Parent is not GuUndergroundLevelParent parent) return null;
+            GuSpringResource found = null;
+            foreach (var site in independentSites)
+            {
+                if (site?.Level(parent.LevelId) is not { } level || level.LiveMap != anchor.Map) continue;
+                foreach (var candidate in level.Springs)
+                {
+                    if (candidate == null || candidate.Cell != anchor.Position || string.IsNullOrEmpty(candidate.Id)
+                        || (!string.IsNullOrEmpty(id) && id != candidate.Id)) continue;
+                    if (found != null || candidate.Anchor is { Destroyed: false, Spawned: true } && candidate.Anchor != anchor
+                        && IsLive(candidate.Anchor.Map))
+                        return null;
+                    found = candidate;
+                }
+            }
+            if (found == null || !IsUniqueSpring(found)) return null;
+            found.Anchor = anchor;
+            return found;
+        }
+
+        internal bool IsUniqueSpring(GuSpringResource resource)
+        {
+            bool found = false;
+            foreach (var site in independentSites.Where(site => site != null))
+            foreach (var level in site.Levels.Where(level => level != null))
+            foreach (var candidate in level.Springs)
+            {
+                if (candidate?.Id != resource.Id) continue;
+                if (candidate != resource || found) return false;
+                found = true;
+            }
+            return found;
         }
 
         internal GuIndependentSite HaulingSiteFor(Pawn pawn) => pawn == null ? null
@@ -80,6 +152,7 @@ namespace ProjectGu.Underground
         {
             reason = "The independent underground level could not be generated.";
             if (level.GenerationStarted || level.Parent != null || site.Kind?.IsConfigured != true
+                || level.Springs.Any(spring => spring?.Anchor?.Spawned == true && IsLive(spring.Anchor.Map))
                 || (site.Kind == GuPocketSiteDef.SpiritSpring && !GuSpringCavernIncidents.GuardsInstalled()))
                 return false;
             if (LongEventHandler.AnyEventNowOrWaiting)
@@ -115,13 +188,17 @@ namespace ProjectGu.Underground
                 level.Parent = parent;
                 Find.WorldObjects.Add(parent);
                 generationFixtures = fixtures;
+                generatingSpringSite = site.Kind == GuPocketSiteDef.SpiritSpring ? site : null;
                 int size = site.Kind.mapSize;
                 Map map = MapGenerator.GenerateMap(new IntVec3(size, 1, size), parent, parent.Generator, null, null, false, false);
                 if (level.LiveMap != map || map == null || !layer.Owns(map.Tile))
                     return false;
                 var exits = map.listerThings.ThingsOfDef(site.Kind.ExitDef);
                 var exit = exits.Count == 1 ? exits[0] as Building_GuPocketProbeEndpoint : null;
-                if (reject || exit?.Map != map || !JobDriver_GuPocketProbeTravel.CanLand(map, exit.Position, null))
+                bool validStock = site.SpringOrigin == GuSpringOrigin.Legacy || (level.Springs.Count == 0
+                    ? generatingSpring is { Anchor.Spawned: true } && generatingSpring.Anchor.Map == map
+                    : level.Springs.All(spring => spring?.Anchor?.Spawned == true && spring.Anchor.Map == map));
+                if (reject || !validStock || exit?.Map != map || !JobDriver_GuPocketProbeTravel.CanLand(map, exit.Position, null))
                 {
                     reason = "Independent generation was rejected or the return passage was invalid.";
                     if (!map.listerThings.AllThings.All(fixtures.Contains) || map.mapPawns.AllPawns.Any() || map.ChildPocketMaps.Any())
@@ -135,6 +212,7 @@ namespace ProjectGu.Underground
                 }
                 arrival.Anchor = exit;
                 arrival.Cell = exit.Position;
+                if (generatingSpring != null) level.Springs.Add(generatingSpring);
                 reason = null;
                 return true;
             }
@@ -146,6 +224,8 @@ namespace ProjectGu.Underground
             finally
             {
                 generationFixtures = null;
+                generatingSpringSite = null;
+                generatingSpring = null;
             }
         }
 

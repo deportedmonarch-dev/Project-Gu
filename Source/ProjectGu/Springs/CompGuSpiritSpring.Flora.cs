@@ -18,12 +18,15 @@ namespace ProjectGu.Springs
         private long rawFloraUnits;
         private readonly Dictionary<ThingDef, int> habitatBySpecies = new();
 
-        private bool UsesCavernFlora => nextFloraGrowthTick >= 0 && GuPocketSiteDef.IsSpringCavern(parent.Map);
-        internal bool UsesBotanicalFlora => usesBotanicalFlora && UsesCavernFlora;
-        internal bool UsesCavernComposition => UsesBotanicalFlora && cavernApproach.IsValid;
-        private List<GuCavernFloraTarget> CavernFlora => usesBotanicalFlora ? Props.botanicalCavernFlora : Props.cavernFlora;
+        private bool UsesCavernFlora => FloraDeadline >= 0 && GuPocketSiteDef.IsSpringCavern(parent.Map);
+        internal bool UsesBotanicalFlora => (ManagedSpring || usesBotanicalFlora) && UsesCavernFlora;
+        internal bool UsesCavernComposition => UsesBotanicalFlora && ActiveApproach.IsValid
+            && (!ManagedSpring || Profile?.authoredComposition == true);
+        private List<GuCavernFloraTarget> CavernFlora => ManagedSpring ? Profile?.flora ?? EmptyFlora
+            : usesBotanicalFlora ? Props.botanicalCavernFlora : Props.cavernFlora;
+        private static readonly List<GuCavernFloraTarget> EmptyFlora = new();
         private int HabitatRadius => UsesCavernFlora
-            ? usesBotanicalFlora ? Math.Clamp(Props.botanicalHabitatRadius, 1, 16) : Math.Clamp(Props.cavernHabitatRadius, 1, 12)
+            ? UsesBotanicalFlora ? Math.Clamp(Props.botanicalHabitatRadius, 1, 16) : Math.Clamp(Props.cavernHabitatRadius, 1, 12)
             : Math.Max(1, Props.habitatRadius);
 
         internal bool HabitatContains(IntVec3 cell) =>
@@ -65,7 +68,7 @@ namespace ProjectGu.Springs
                 foreach (Thing thing in cell.GetThingList(map))
                 {
                     if (thing.Position != cell || thing.TryGetComp<CompGuSpiritFlora>() is not { } flora
-                        || ecology.HabitatOwnerAt(cell) != this)
+                        || ecology.HabitatOwnerAt(cell, thing.def) != this)
                         continue;
                     currentHabitatPatches++;
                     habitatBySpecies[thing.def] = habitatBySpecies.GetValueOrDefault(thing.def) + 1;
@@ -88,8 +91,9 @@ namespace ProjectGu.Springs
 
         internal void InitializeCavernFlora(int seed, IntVec3 arrival)
         {
-            if (nextFloraGrowthTick >= 0) return;
-            var targets = Props.botanicalCavernFlora;
+            if (FloraDeadline >= 0) return;
+            var targets = ManagedSpring ? CavernFlora : Props.botanicalCavernFlora;
+            if (ManagedSpring && targets.Count == 0) return;
             if (targets.Count == 0 || targets.Any(target => target.flora == null
                 || target.flora.plant == null
                 || target.flora.size != new IntVec2(1, 1) || target.targetPatches < 1
@@ -99,7 +103,7 @@ namespace ProjectGu.Springs
 
             usesBotanicalFlora = true;
             cavernApproach = arrival;
-            nextFloraGrowthTick = Find.TickManager.TicksGame + Math.Max(250, Props.cavernGrowthIntervalTicks);
+            FloraDeadline = Find.TickManager.TicksGame + Math.Max(250, Props.cavernGrowthIntervalTicks);
             parent.GetComp<CompGuCavernGlower>()?.UpdateLit(parent.Map);
             parent.GetComp<CompGuBotanicalGlower>()?.UpdateLit(parent.Map);
             habitatDirty = true;
@@ -109,21 +113,21 @@ namespace ProjectGu.Springs
 
         private int GrowCavernFlora(int budget, int seed, bool initial = false)
         {
-            if (!UsesCavernFlora || reserve <= 0) return 0;
+            if (!UsesCavernFlora || ActiveReserve <= 0) return 0;
             Map map = parent.Map;
             var ecology = map.GetComponent<GuEcologyMapComponent>();
             EnsureHabitatFresh();
 
             TerrainDef TerrainAt(IntVec3 cell) => cell.InBounds(map) ? cell.GetTerrain(map) : null;
             var footprint = parent.OccupiedRect();
-            var approach = UsesCavernComposition ? GuSpringCavernLayout.MakeDryApproach(cavernApproach, footprint) : null;
+            var approach = UsesCavernComposition ? GuSpringCavernLayout.MakeDryApproach(ActiveApproach, footprint) : null;
             Func<IntVec3, float> basinScore = null;
             if (approach != null && CavernFlora.Any(target => habitatBySpecies.GetValueOrDefault(target.flora) < target.targetPatches))
             {
                 var shore = GuSpringCavernLayout.MainBasinDistances(footprint, cell => cell.InBounds(map),
                     cell => TerrainAt(cell).IsWater);
                 // Vacancy fills use the same field shape as the original seed.
-                int fieldSeed = Gen.HashCombineInt(parent.Position.GetHashCode(), cavernApproach.GetHashCode());
+                int fieldSeed = Gen.HashCombineInt(parent.Position.GetHashCode(), ActiveApproach.GetHashCode());
                 basinScore = cell => GuSpringCavernLayout.BasinPlantingScore(cell, parent.Position, fieldSeed, shore);
             }
             int planted = 0;
@@ -132,7 +136,7 @@ namespace ProjectGu.Springs
                 ThingDef flora = target.flora;
                 planted += GuFloraGrowth.Fill(target, parent.Position, HabitatRadius, seed,
                     habitatBySpecies.GetValueOrDefault(flora), budget - planted, TerrainAt,
-                    cell => ecology.HabitatOwnerAt(cell) == this && CanPlant(map, cell, flora, footprint, approach),
+                    cell => ecology.HabitatOwnerAt(cell, flora) == this && CanPlant(map, cell, flora, footprint, approach),
                     cell => cell.InBounds(map) && cell.GetThingList(map).Any(thing => thing.def == flora),
                     cell =>
                     {
@@ -168,8 +172,8 @@ namespace ProjectGu.Springs
 
         private string CavernFloraStep()
         {
-            if (!UsesCavernFlora || reserve <= 0) return "The spring cannot sustain flora growth.";
-            if (GrowCavernFlora(1, Gen.HashCombineInt(parent.thingIDNumber, nextFloraGrowthTick)) == 1)
+            if (!UsesCavernFlora || ActiveReserve <= 0 || ManagedSpring && !UniqueHabitat) return "The spring cannot sustain flora growth.";
+            if (GrowCavernFlora(1, Gen.HashCombineInt(parent.thingIDNumber, FloraDeadline)) == 1)
                 return "One flora patch grew.";
 
             Map map = parent.Map;
@@ -184,7 +188,7 @@ namespace ProjectGu.Springs
                         || thing.def.GetCompProperties<CompProperties_GuSpiritFlora>() is not { } species)
                         continue;
                     int maximum = thing.MaxHitPoints;
-                    if (thing.HitPoints >= maximum || ecology.HabitatOwnerAt(cell) != this
+                    if (thing.HitPoints >= maximum || ecology.HabitatOwnerAt(cell, thing.def) != this
                         || !GuFloraGrowth.SuitableGround(species, cell, TerrainAt))
                         continue;
                     // A surviving patch uses its existing native hit points for partial recovery.

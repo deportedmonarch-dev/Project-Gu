@@ -61,7 +61,7 @@ public sealed partial class LiveLifecycleChecks
             && cohort.MatureCount == 2 && spring.HopeGuAvailable == hope && registry.Individuals.Count == 0,
             "Blocked placement, wrong map, wrong habitat, out-of-scope species and disabled Development Mode leave both cohorts intact");
         blocker.Destroy();
-        var habitatField = AccessTools.Field(typeof(CompGuSpiritSpring), "habitatId");
+        var habitatField = AccessTools.Field(typeof(CompGuSpiritSpring), other.Resource == null ? "habitatId" : "resourceId");
         string otherId = other.HabitatId;
         habitatField.SetValue(other, spring.HabitatId);
         Check(Rejected(primary) && cohort.MatureCount == 2 && !ActuallyProjectedGu().Any(),

@@ -1,5 +1,4 @@
 using System.Text.Json;
-using HarmonyLib;
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using RimWorld;
@@ -11,10 +10,6 @@ public sealed partial class LiveLifecycleChecks
     private const string PrioritizePassageLabel = "Prioritize underground hauling";
     private static string LogisticsStatePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "alpha5b-logistics.json");
     private static ThingDef[] LogisticsKinds => new[] { StoneDef, PetalDef, SeedDef };
-    private static readonly System.Reflection.FieldInfo StoneProduction =
-        AccessTools.Field(typeof(CompGuSpiritSpring), "lifetimeProduced");
-    private static readonly System.Reflection.FieldInfo NextStoneProduction =
-        AccessTools.Field(typeof(CompGuSpiritSpring), "nextProductionTick");
 
     private sealed record LogisticsState(string Worker, string Cargo, int Stone, int Petals, int Seeds);
 
@@ -121,7 +116,7 @@ public sealed partial class LiveLifecycleChecks
         Check(worker.Map == cave && site.Hauling.Cargo == cargo, "Drafting immediately retained native inventory custody");
         // The first batch used the normal schedule. Bring the next deadline forward so a full day drafted in an
         // unconditioned cavern does not make temperature and incapacitation part of the logistics fixture.
-        NextStoneProduction.SetValue(spring, Now + 500);
+        spring.ProductionDeadline = Now + 500;
         int previous = StonesProduced(spring);
         TickUntil(() =>
         {
@@ -252,7 +247,7 @@ public sealed partial class LiveLifecycleChecks
     private static CompGuSpiritSpring LogisticsSpring(Map cave) => cave.listerThings.AllThings
         .Select(thing => thing.TryGetComp<CompGuSpiritSpring>()).Single(comp => comp != null);
 
-    private static int StonesProduced(CompGuSpiritSpring spring) => (int)StoneProduction.GetValue(spring);
+    private static int StonesProduced(CompGuSpiritSpring spring) => spring.ProductionLifetime;
 
     private static void CheckLogisticsTotals(CompGuSpiritSpring spring, int produced, int stones, int petals, int seeds) =>
         Check(AllItems(StoneDef) == stones + StonesProduced(spring) - produced && AllItems(PetalDef) == petals && AllItems(SeedDef) == seeds,

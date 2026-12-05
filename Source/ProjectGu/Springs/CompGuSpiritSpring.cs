@@ -47,30 +47,37 @@ namespace ProjectGu.Springs
         private CompProperties_GuSpiritSpring Props => (CompProperties_GuSpiritSpring)props;
         public int HopeGuAvailable => DefDatabase<GuSpeciesDef>.GetNamedSilentFail(HopeSpecies) != null
             ? MatureCountFor(HopeSpecies) : 0;
-        public int HopeGuJuvenile => GuPopulationLedger.Find(populations, HopeSpecies)?.JuvenileCount ?? 0;
-        public int JuvenileCountFor(string speciesDefName) => populationsReady
-            ? GuPopulationLedger.Find(populations, speciesDefName)?.JuvenileCount ?? 0 : 0;
+        public int HopeGuJuvenile => JuvenileCountFor(HopeSpecies);
+        public int JuvenileCountFor(string speciesDefName) => PopulationAvailable
+            ? GuPopulationLedger.Find(Cohorts, speciesDefName)?.JuvenileCount ?? 0 : 0;
         internal List<ProjectGu.Presentation.GuAmbientSpirits> AmbientProfiles => Props.ambientSpirits;
         public int HabitatSupport { get { EnsureHabitatFresh(); return floraSupport; } }
-        public int Reserve => reserve;
-        public string HabitatId => habitatId;
-        public int MatureCountFor(string speciesDefName) => populationsReady
-            ? GuPopulationLedger.Mature(populations, speciesDefName) : 0;
+        public int Reserve => ManagedSpring && !BoundResource ? 0 : ActiveReserve;
+        public string HabitatId => ManagedSpring ? resourceId : habitatId;
+        public int MatureCountFor(string speciesDefName) => PopulationAvailable
+            ? GuPopulationLedger.Mature(Cohorts, speciesDefName) : 0;
 
         Thing IGuCohortHabitat.Anchor => parent;
-        bool IGuCohortHabitat.HasUniqueIdentity => parent?.Spawned == true && !string.IsNullOrEmpty(habitatId)
-            && parent.Map.GetComponent<GuEcologyMapComponent>()?.ContainsSpring(this) == true
-            && !Find.Maps.Any(map => map.GetComponent<GuEcologyMapComponent>()?.HasOtherSpringWithId(this) == true);
+        bool IGuCohortHabitat.HasUniqueIdentity => UniqueHabitat;
 
         GuPopulationRecord IGuCohortHabitat.CohortFor(string speciesDefName) =>
-            populationsReady ? GuPopulationLedger.Find(populations, speciesDefName) : null;
+            PopulationAvailable ? GuPopulationLedger.Find(Cohorts, speciesDefName) : null;
 
         public override void PostSpawnSetup(bool respawningAfterLoad)
         {
             base.PostSpawnSetup(respawningAfterLoad);
             bool freshSpring = !respawningAfterLoad && populations == null && populationSchema == 0;
-            EnsureInitialized();
-            if (freshSpring) SeedInitialCohorts();
+            if (!BindSavedSpring(respawningAfterLoad))
+            {
+                if (freshSpring && !allowLegacyFounding)
+                {
+                    reserve = 0;
+                    populations = new();
+                    inertSpring = true;
+                }
+                EnsureInitialized();
+                if (freshSpring && allowLegacyFounding) SeedInitialCohorts();
+            }
             parent.Map?.GetComponent<GuEcologyMapComponent>()?.Register(this);
             habitatDirty = true;
         }
@@ -78,17 +85,23 @@ namespace ProjectGu.Springs
         {
             ClearCavernLighting(previousMap);
             previousMap?.GetComponent<GuEcologyMapComponent>()?.Unregister(this);
+            if (resource?.Anchor == parent) resource.Anchor = null;
+            resource = null;
             base.PostDeSpawn(previousMap, mode);
         }
 
         public override void PostMapInit()
         {
             base.PostMapInit();
+            if (ManagedSpring && resource == null) BindSavedSpring(respawningAfterLoad: true);
             if (UsesCavernComposition) EnsureHabitatFresh();
         }
         public override void PostExposeData()
         {
             base.PostExposeData();
+            Scribe_Values.Look(ref resourceId, "guSpringResourceId");
+            Scribe_Values.Look(ref inertSpring, "guSpringInert");
+            if (ManagedSpring) return;
             if (Scribe.mode == LoadSaveMode.Saving) SyncLegacyShadows();
             Scribe_Values.Look(ref nextProductionTick, "guNextProductionTick", -1);
             Scribe_Values.Look(ref lifetimeProduced, "guLifetimeProduced", 0);
@@ -188,10 +201,10 @@ namespace ProjectGu.Springs
 
         public bool TryConsumePopulation(string speciesDefName, int matureCount)
         {
-            if (!populationsReady || !parent.Spawned || matureCount <= 0 ||
+            if (!PopulationAvailable || !parent.Spawned || ManagedSpring && !UniqueHabitat || matureCount <= 0 ||
                 string.IsNullOrWhiteSpace(speciesDefName) ||
                 DefDatabase<GuSpeciesDef>.GetNamedSilentFail(speciesDefName) == null) return false;
-            if (!GuPopulationLedger.TryConsumeMature(populations, speciesDefName, matureCount))
+            if (!GuPopulationLedger.TryConsumeMature(Cohorts, speciesDefName, matureCount))
                 return false;
             SyncLegacyShadows();
             return true;
@@ -204,9 +217,9 @@ namespace ProjectGu.Springs
         // It never runs automatically and is not a real lore Gu species.
         public void DebugSeedSecondaryCohort()
         {
-            if (!populationsReady || !Prefs.DevMode || !parent.Spawned) return;
+            if (!PopulationAvailable || ManagedSpring && !UniqueHabitat || !Prefs.DevMode || !parent.Spawned) return;
             if (DefDatabase<GuSpeciesDef>.GetNamedSilentFail(TestSpecies) == null) return;
-            if (GuPopulationLedger.TryAddCohort(populations,
+            if (GuPopulationLedger.TryAddCohort(Cohorts,
                 new GuPopulationRecord(TestSpecies, 2, 1, -1)))
                 Messages.Message("GU: secondary test cohort added to spring.",
                     MessageTypeDefOf.NeutralEvent, false);
@@ -214,8 +227,8 @@ namespace ProjectGu.Springs
 
         private IEnumerable<Gizmo> EncounterGizmos()
         {
-            if (!populationsReady || parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map)) yield break;
-            foreach (GuPopulationRecord cohort in populations)
+            if (!PopulationAvailable || parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map)) yield break;
+            foreach (GuPopulationRecord cohort in Cohorts)
             {
                 if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)) continue;
                 // Lure species are encountered through a colonist's lure job, never a plain search; the spring explains how.
@@ -262,9 +275,9 @@ namespace ProjectGu.Springs
         /// <summary>Inspect lines explaining how each encounterable population here can be met, from the authoritative cohorts.</summary>
         private string InspectEncounters()
         {
-            if (!populationsReady || populations.Count == 0) return "";
+            if (!PopulationAvailable || Cohorts.Count == 0) return "";
             var text = new StringBuilder();
-            foreach (var cohort in populations)
+            foreach (var cohort in Cohorts)
             {
                 if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)) continue;
                 string how = species.UsesLureEncounter
@@ -298,9 +311,9 @@ namespace ProjectGu.Springs
         internal bool TryEncounterWildGu(GuSpeciesDef species, GuIndividualRegistry registry, out GuRecord individual, out string reason)
         {
             individual = null;
-            var cohort = GuPopulationLedger.Find(populations, species.defName);
+            var cohort = GuPopulationLedger.Find(Cohorts, species.defName);
             reason = $"No mature {species.label} remain in this spring cohort.";
-            if (!populationsReady || cohort == null || cohort.MatureCount <= 0) return false;
+            if (!PopulationAvailable || cohort == null || cohort.MatureCount <= 0) return false;
 
             Map map = parent.Map;
             IntVec3 cell = EncounterCell(map);
@@ -322,9 +335,9 @@ namespace ProjectGu.Springs
         {
             individual = null;
             reason = "The lure needs a colonist with the bait in hand.";
-            if (species == null || registry == null || actor == null || job == null || bait == null || !populationsReady) return false;
+            if (species == null || registry == null || actor == null || job == null || bait == null || !PopulationAvailable) return false;
             reason = $"No {species.label} population lives at this spring.";
-            if (GuPopulationLedger.Find(populations, species.defName) == null) return false;
+            if (GuPopulationLedger.Find(Cohorts, species.defName) == null) return false;
             Map map = parent.Map;
             string eventKey = LureEventKey(species, actor, job);
             // A replay needs no cell; a new creation is refused by the registry's own placement check when none is free.
@@ -345,11 +358,11 @@ namespace ProjectGu.Springs
             && (map.IsPlayerHome || Current.Game?.GetComponent<GuPocketProbeComponent>()?.HasPlayerEncounterRoute(map) == true);
         private void EcologyDayStep()
         {
-            if (!populationsReady || DefDatabase<GuSpeciesDef>.GetNamedSilentFail(HopeSpecies) == null) return;
-            GuPopulationRecord hope = GuPopulationLedger.Find(populations, HopeSpecies);
+            if (!PopulationAvailable || ManagedSpring && !UniqueHabitat || DefDatabase<GuSpeciesDef>.GetNamedSilentFail(HopeSpecies) == null) return;
+            GuPopulationRecord hope = GuPopulationLedger.Find(Cohorts, HopeSpecies);
             if (hope == null) return;
             // Same 0.2.4 rule: mature juveniles first, one birth only with flora + reserve.
-            hope.AdvanceDaily(carryingCapacity, floraSupport > 0 && reserve > 0, 1);
+            hope.AdvanceDaily(carryingCapacity, floraSupport > 0 && ActiveReserve > 0, 1);
             SyncLegacyShadows();
         }
         public void DebugSimulateEcologyDay()
@@ -369,14 +382,14 @@ namespace ProjectGu.Springs
                 foreach (Gizmo gizmo in FloraGizmos())
                     yield return gizmo;
             }
-            if (populationsReady && Prefs.DevMode && parent.Spawned)
+            if (PopulationAvailable && Prefs.DevMode && parent.Spawned)
                 yield return new Command_Action
                 {
                     defaultLabel = "GU: simulate ecology day",
                     defaultDesc = "Advance Hope Gu maturation and reproduction by one daily step, without advancing global time or generating stones. TEST ONLY.",
                     action = DebugSimulateEcologyDay
                 };
-            if (populationsReady && Prefs.DevMode && parent.Spawned)
+            if (PopulationAvailable && Prefs.DevMode && parent.Spawned)
                 yield return new Command_Action
                 {
                     defaultLabel = "GU: seed secondary test cohort",
@@ -387,16 +400,16 @@ namespace ProjectGu.Springs
         public override void CompTickRare()
         {
             base.CompTickRare();
-            if (!parent.Spawned || parent.Map == null || Find.TickManager == null) return;
+            if (!parent.Spawned || parent.Map == null || Find.TickManager == null || ManagedSpring && !UniqueHabitat) return;
             int now = Find.TickManager.TicksGame;
-            if (UsesCavernFlora && now >= nextFloraGrowthTick)
+            if (UsesCavernFlora && now >= FloraDeadline)
             {
                 CavernFloraStep();
-                nextFloraGrowthTick = now + Math.Max(250, Props.cavernGrowthIntervalTicks);
+                FloraDeadline = now + Math.Max(250, Props.cavernGrowthIntervalTicks);
             }
             if (habitatDirty || nextHabitatTick < 0 || now >= nextHabitatTick) RefreshHabitat();
-            GuPopulationRecord hope = GuPopulationLedger.Find(populations, HopeSpecies);
-            if (populationsReady && hope != null &&
+            GuPopulationRecord hope = GuPopulationLedger.Find(Cohorts, HopeSpecies);
+            if (PopulationAvailable && hope != null &&
                 DefDatabase<GuSpeciesDef>.GetNamedSilentFail(HopeSpecies) != null)
             {
                 if (hope.NextEcologyTick < 0) hope.SetNextEcologyTick(now + EcologyDay);
@@ -410,9 +423,9 @@ namespace ProjectGu.Springs
                 }
             }
             int interval = Math.Max(250, Props.productionIntervalTicks);
-            if (nextProductionTick < 0) { nextProductionTick = now + interval; return; }
-            if (now < nextProductionTick) return;
-            nextProductionTick = now + interval;
+            if (ProductionDeadline < 0) { ProductionDeadline = now + interval; return; }
+            if (now < ProductionDeadline) return;
+            ProductionDeadline = now + interval;
             AttemptProduction();
         }
         public override IEnumerable<FloatMenuOption> CompFloatMenuOptions(Pawn selPawn)
@@ -442,10 +455,11 @@ namespace ProjectGu.Springs
         public override string CompInspectStringExtra()
         {
             EnsureHabitatFresh();
-            return "Spring profile: " + Props.regionProfile + " (prototype preset)" +
-                "\nPrimeval reserve: " + Math.Max(0, reserve) + " / " + Props.initialReserve +
-                "\nPurity: " + Props.purityPercent + "%" +
-                "\nPrimeval stones produced: " + lifetimeProduced + "; next: " + ProductionDue +
+            string profile = ManagedSpring ? Profile?.label ?? "no supported ecosystem" : Props.regionProfile + " (prototype preset)";
+            return "Spring profile: " + profile +
+                "\nPrimeval reserve: " + Math.Max(0, Reserve) + " / " + (ManagedSpring ? Profile?.initialReserve ?? 0 : Props.initialReserve) +
+                "\nPurity: " + (ManagedSpring ? Profile?.purityPercent ?? 0 : Props.purityPercent) + "%" +
+                "\nPrimeval stones produced: " + ProductionLifetime + "; next: " + ProductionDue +
                 "\nSpirit flora: " + currentHabitatPatches + " patches (support " + floraSupport + ")" +
                 InspectPopulation() +
                 (floraSupport > 0 ? "\nHabitat supports Hope Gu reproduction" : "\nNo habitat: reproduction suspended") +
@@ -454,11 +468,11 @@ namespace ProjectGu.Springs
 
         private string InspectPopulation()
         {
-            if (!populationsReady) return "\nGu population unavailable. See the game log.";
-            if (populations.Count == 0) return "\nNo Gu cohorts at this spring.";
+            if (!PopulationAvailable) return "\nGu population unavailable.";
+            if (Cohorts.Count == 0) return "\nNo Gu cohorts at this spring.";
 
             var text = new StringBuilder();
-            foreach (var cohort in populations)
+            foreach (var cohort in Cohorts)
             {
                 var species = DefDatabase<GuSpeciesDef>.GetNamedSilentFail(cohort.SpeciesDefName);
                 string name = species?.label ?? cohort.SpeciesDefName + " (species unavailable)";

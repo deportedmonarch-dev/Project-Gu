@@ -168,12 +168,16 @@ namespace ProjectGu.Underground
             && map.generatorDef == site.Kind.generator
             && Find.World.pocketMaps.Contains(parent);
 
-        internal static Thing SpawnFixture(ThingDef def, IntVec3 cell, Map map)
+        internal static bool IsGeneratingLegacyPocketSpring(Map map) => map?.PocketMapParent != null && generationFixtures != null;
+
+        internal static Thing SpawnFixture(ThingDef def, IntVec3 cell, Map map) =>
+            SpawnFixture(ThingMaker.MakeThing(def), cell, map);
+
+        internal static Thing SpawnFixture(Thing fixture, IntVec3 cell, Map map)
         {
-            Thing fixture = ThingMaker.MakeThing(def);
             Thing spawned = GenSpawn.Spawn(fixture, cell, map, Rot4.North);
             if (spawned != fixture || !fixture.Spawned || fixture.Map != map || fixture.Position != cell)
-                throw new InvalidOperationException($"Could not place {def.defName} at {cell}.");
+                throw new InvalidOperationException($"Could not place {fixture.def.defName} at {cell}.");
             generationFixtures?.Add(fixture);
             return fixture;
         }

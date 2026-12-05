@@ -1,6 +1,8 @@
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using ProjectGu.Domain;
+using RimWorld;
+using RimWorld.Planet;
 using Verse;
 using System.Xml.Linq;
 
@@ -10,6 +12,15 @@ var root = args[0];
 var springDef = XDocument.Load(Path.Combine(root, "Defs/ThingDefs/GU_SpiritSpring.xml"));
 var springSettings = springDef.Descendants("li")
     .Single(node => (string)node.Attribute("Class") == "ProjectGu.Springs.CompProperties_GuSpiritSpring");
+var springEnvironment = new GuSpringEnvironment(new BiomeDef(), Hilliness.Flat, 15f, true, new ThingDef(), 20, 20, 20);
+var eligibleSpring = new GuSpringProfileDef { defName = "Wet", origin = GuSpringOrigin.Natural, needsSurfaceWater = true, minQiSoilCells = 20 };
+var unsuitableSpring = new GuSpringProfileDef { defName = "Rock", origin = GuSpringOrigin.Natural, weight = 10000, hills = new() { Hilliness.LargeHills } };
+var authoredSpring = new GuSpringProfileDef { defName = "Authored", origin = GuSpringOrigin.Authored, weight = 10000 };
+GuSpringProfileDef[] springProfiles = [eligibleSpring, unsuitableSpring, authoredSpring];
+Check(Enumerable.Range(0, 32).All(seed => GuSpringProfileDef.Select(springProfiles, GuSpringOrigin.Natural, springEnvironment, seed) == eligibleSpring)
+    && GuSpringProfileDef.Select(springProfiles, GuSpringOrigin.Natural, springEnvironment with { SurfaceWater = false }, 0) == null
+    && GuSpringProfileDef.Select(springProfiles, GuSpringOrigin.Authored, springEnvironment, 0) == authoredSpring,
+    "Spring eligibility filters hard geography and origin before weights, and no eligible profile grants no stock");
 var speciesDefs = XDocument.Load(Path.Combine(root, "Defs/GuSpeciesDefs/GU_GuSpecies.xml"));
 var hopeSpecies = speciesDefs.Descendants("ProjectGu.Domain.GuSpeciesDef")
     .Single(node => (string)node.Element("defName")! == "GU_HopeGu");

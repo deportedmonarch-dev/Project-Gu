@@ -106,8 +106,14 @@ public sealed partial class LiveLifecycleChecks
             && spring.HopeGuAvailable == 1, "Reload preserves once-only awakening");
     }
 
-    private static CompGuSpiritSpring SpawnAwakeningSpring(Map map, IntVec3 cell) =>
-        GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed("GU_SpiritSpring"), cell, map).TryGetComp<CompGuSpiritSpring>();
+    private static CompGuSpiritSpring SpawnAwakeningSpring(Map map, IntVec3 cell)
+    {
+        var thing = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("GU_SpiritSpring"));
+        var spring = thing.TryGetComp<CompGuSpiritSpring>();
+        spring.AuthorizeLegacyFounding();
+        GenSpawn.Spawn(thing, cell, map);
+        return spring;
+    }
 
     private static void AfterTestHediffAdded(Hediff __instance)
     {

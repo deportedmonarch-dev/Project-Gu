@@ -11,8 +11,8 @@ namespace ProjectGu.Springs
     {
         private bool producing;
         private string lastProductionAttempt;
-        private string ProductionDue => nextProductionTick < 0 ? "initializing"
-            : $"{Math.Max(0, nextProductionTick - (Current.Game?.tickManager?.TicksGame ?? 0))} ticks";
+        private string ProductionDue => ProductionDeadline < 0 ? "initializing"
+            : $"{Math.Max(0, ProductionDeadline - (Current.Game?.tickManager?.TicksGame ?? 0))} ticks";
 
         private IEnumerable<Gizmo> ProductionGizmos()
         {
@@ -33,7 +33,7 @@ namespace ProjectGu.Springs
                 defaultLabel = "GU: Production diagnostics",
                 defaultDesc = "Report the last attempt, its accounting and the next scheduled production.",
                 action = () => Find.WindowStack.Add(new Dialog_MessageBox(
-                    (lastProductionAttempt ?? $"No attempt this session. Reserve {reserve}, lifetime {lifetimeProduced}.")
+                    (lastProductionAttempt ?? $"No attempt this session. Reserve {Reserve}, lifetime {ProductionLifetime}.")
                     + $"\nNext scheduled production now: {ProductionDue}."))
             };
         }
@@ -44,13 +44,13 @@ namespace ProjectGu.Springs
                 return "Production is already in progress.";
 
             producing = true;
-            int beforeReserve = reserve;
-            int beforeLifetime = lifetimeProduced;
+            int beforeReserve = Reserve;
+            int beforeLifetime = ProductionLifetime;
             try
             {
                 string outcome = ProduceBatch(out IntVec3 output);
                 lastProductionAttempt = $"{outcome}\nOutput position: {(output.IsValid ? output.ToString() : "none")}"
-                    + $"\nReserve: {beforeReserve} → {reserve}\nLifetime production: {beforeLifetime} → {lifetimeProduced}"
+                    + $"\nReserve: {beforeReserve} → {Reserve}\nLifetime production: {beforeLifetime} → {ProductionLifetime}"
                     + $"\nNext scheduled production at attempt: {ProductionDue}.";
                 return outcome;
             }
@@ -65,13 +65,15 @@ namespace ProjectGu.Springs
             output = IntVec3.Invalid;
             if (!parent.Spawned || parent.Map == null)
                 return "Production failed: the spring has no live map.";
-            if (reserve < ReservePerStone)
+            if (ManagedSpring && !UniqueHabitat)
+                return "Production failed: the spring has no unique resource claim.";
+            if (ActiveReserve < ReservePerStone)
                 return "Production failed: insufficient reserve.";
             ThingDef stoneDef = StoneDef();
             if (stoneDef == null)
                 return "Production failed: missing or invalid primeval stone Def.";
             int requested = BatchSize(stoneDef);
-            if (lifetimeProduced > int.MaxValue - requested)
+            if (ProductionLifetime > int.MaxValue - requested)
                 return "Production failed: lifetime counter is full.";
 
             Map map = parent.Map;
@@ -126,8 +128,8 @@ namespace ProjectGu.Springs
                 // The native callback acknowledges the exact quantity spawned or absorbed into a live stack.
                 if (placed > 0)
                 {
-                    reserve -= placed * ReservePerStone;
-                    lifetimeProduced += placed;
+                    ActiveReserve -= placed * ReservePerStone;
+                    ProductionLifetime += placed;
                 }
                 if (!stone.Spawned && !stone.Destroyed)
                     stone.Destroy();
@@ -154,7 +156,7 @@ namespace ProjectGu.Springs
         }
 
         private int BatchSize(ThingDef stoneDef) =>
-            Math.Max(1, Math.Min(Props.stonesPerCycle, Math.Min(stoneDef.stackLimit, reserve / ReservePerStone)));
+            Math.Max(1, Math.Min(Props.stonesPerCycle, Math.Min(stoneDef.stackLimit, ActiveReserve / ReservePerStone)));
 
         internal static IEnumerable<IntVec3> BasinWaterOutputs(CellRect footprint)
         {

@@ -21,7 +21,7 @@ namespace ProjectGu.Springs
             if (fixedGlowers.Count == 0)
             {
                 fixedGlowers.Add(map.glowGrid.RegisterCustomGlower(parent.Position, 8.5f, new ColorInt(130, 199, 235), 0f, false));
-                IntVec3 garden = cavernApproach + new IntVec3(4, 0, 0);
+                IntVec3 garden = ActiveApproach + new IntVec3(4, 0, 0);
                 if (garden.InBounds(map) && garden.Standable(map))
                     fixedGlowers.Add(map.glowGrid.RegisterCustomGlower(garden, 8f, new ColorInt(76, 95, 94), 0f, false));
                 var shore = GuSpringCavernLayout.MainBasinDistances(parent.OccupiedRect(), cell => cell.InBounds(map),

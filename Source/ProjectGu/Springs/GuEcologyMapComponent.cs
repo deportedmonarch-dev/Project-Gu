@@ -53,23 +53,30 @@ namespace ProjectGu.Springs
                 if (other != spring) other.NotifySpringChanged(spring);
         }
 
-        internal CompGuSpiritSpring HabitatOwnerAt(IntVec3 cell)
+        internal CompGuSpiritSpring HabitatOwnerAt(IntVec3 cell, ThingDef flora = null)
         {
             CompGuSpiritSpring owner = null;
             int distance = int.MaxValue;
             foreach (CompGuSpiritSpring spring in springs)
             {
-                if (!spring.parent.Spawned || spring.parent.Map != map || !spring.HabitatContains(cell))
+                if (!spring.parent.Spawned || spring.parent.Map != map || !spring.HabitatContains(cell) || !spring.AcceptsSupport(flora))
                     continue;
                 int candidate = (spring.parent.Position - cell).LengthHorizontalSquared;
                 if (owner == null || candidate < distance
-                    || (candidate == distance && spring.parent.thingIDNumber < owner.parent.thingIDNumber))
+                    || (candidate == distance && EarlierTie(spring, owner)))
                 {
                     owner = spring;
                     distance = candidate;
                 }
             }
             return owner;
+        }
+
+        private static bool EarlierTie(CompGuSpiritSpring candidate, CompGuSpiritSpring owner)
+        {
+            if (candidate.Resource == null || owner.Resource == null)
+                return candidate.Resource == null && (owner.Resource != null || candidate.parent.thingIDNumber < owner.parent.thingIDNumber);
+            return string.CompareOrdinal(candidate.HabitatId, owner.HabitatId) < 0;
         }
 
         public void NotifyFloraChanged(IntVec3 cell)
