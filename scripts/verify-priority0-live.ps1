@@ -5,6 +5,7 @@ param(
     [ValidateSet('Core', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
+    [string]$Alpha5BStartSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
     # Saves written by the v0.2.5 Schema V1 build. Each is copied, never modified, and checked by SHA-256.
@@ -57,6 +58,14 @@ foreach ($legacy in @('Legacy31', 'Legacy39')) { if ($historical[$legacy]) { $pr
 $profiles = @($profiles | Select-Object -Unique)
 if ($Alpha5BLogisticsSave -and ($profiles -notcontains 'Alpha5BLogistics' -or !(Test-Path -LiteralPath $Alpha5BLogisticsSave -PathType Leaf))) {
     throw 'Pass an existing save copy with -Profile Alpha5BLogistics.'
+}
+$alpha5BStartState = $null
+if ($Alpha5BStartSave) {
+    if (!($profiles -contains 'Alpha5B' -or $profiles -contains 'Alpha5BVisual')) {
+        throw 'Alpha5BStartSave requires the Alpha5B or Alpha5BVisual profile.'
+    }
+    $Alpha5BStartSave = (Resolve-Path -LiteralPath $Alpha5BStartSave).Path
+    $alpha5BStartState = (Resolve-Path -LiteralPath (Join-Path (Split-Path (Split-Path $Alpha5BStartSave)) 'alpha3-state.json')).Path
 }
 if ($CultivatorFixtures -and $profiles -notcontains 'CultivatorMigration') {
     throw 'CultivatorFixtures requires -Profile CultivatorMigration.'
@@ -298,7 +307,8 @@ Measure-Phase 'sourcePreflight' {
             } else { Write-Warning "Slice0: $($candidate.Path) not found; its historical stage is skipped." }
         }
     }
-    $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+    $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
+        @($Alpha5BStartSave, $alpha5BStartState) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -474,6 +484,8 @@ Measure-Phase 'planning' {
             continue
         }
         $probe = switch ($name) {
+            'Core' { '-guenginepatchaudit' }
+            'IdeologyOdyssey' { '-guenginepatchaudit' }
             'IdeologyReset' { '-guemptycavernreset' }
             'Awakening' { '-guawakeningsafety' }
             'Botanical' { '-gubotanical' }
@@ -682,7 +694,13 @@ Measure-Phase 'planning' {
             # developer spawn on the Alpha 3 save; a fresh-process reload mid-sowing and mid-haul; then a real save written by the Alpha 5A
             # build (d82c723), preserved locally in tests/obj/Alpha5ASaves with its SHA-256.
             $unit = New-Unit $name $saveData "PASS $name gameplay integration, reload and Alpha 5A save compatibility. Evidence in $saveData"
-            Add-Launch $unit 'new' $true $false '-guclanstart -gualpha3'
+            if ($Alpha5BStartSave) {
+                New-Item -ItemType Directory -Path (Join-Path $saveData 'Saves') -Force | Out-Null
+                Add-Action $unit 'Copy' @{ From = $Alpha5BStartSave; To = (Join-Path $saveData 'Saves/autostart.rws') }
+                Add-Action $unit 'Copy' @{ From = $alpha5BStartState; To = (Join-Path $saveData 'alpha3-state.json') }
+            } else {
+                Add-Launch $unit 'new' $true $false '-guclanstart -gualpha3'
+            }
             Add-Launch $unit 'integration' $false $false '-guclanstart -gualpha3 -gualpha5b'
             Add-Launch $unit 'reload' $false $false '-guclanstart -gualpha3 -gualpha5b -gualpha5breload'
             $legacySaves = Join-Path $root 'tests/obj/Alpha5ASaves'
@@ -838,7 +856,7 @@ function Start-Launch($Unit, $Step) {
     # The benchmark (the only untimed step) always runs alone and keeps its historical environment, file log included.
     if (!$CaptureFileLog -and $Step.Timing) { $arguments = "-NoFileLog $arguments" }
     if ($Step.Timing) { $arguments = "-gutimingstage=$($Step.Stage) $arguments" }
-    if (!$Step.Renderer) { $arguments = '-headless ' + $arguments }
+    if (!$Step.Renderer) { $arguments = '-headless -NoCrashDialog ' + $arguments }
     if ($Step.Fresh) { $arguments = '-quicktest ' + $arguments }
     if ($Step.Extra) { $arguments = "$($Step.Extra) $arguments" }
     $launch = @{
@@ -851,7 +869,15 @@ function Start-Launch($Unit, $Step) {
         RedirectStandardError = Join-Path $Unit.SaveData "$($Step.Stage).stderr.txt"
     }
     $Step.LaunchUtc = [DateTime]::UtcNow
-    $process = Start-Process @launch
+    # Waylith initializes diagnostics before applying -savedatafolder. Give this child its own crash directory.
+    $previousDumpPath = $env:DOTNET_DbgMiniDumpName
+    try {
+        $env:DOTNET_DbgMiniDumpName = Join-Path $Unit.SaveData 'Crashes/.pending/%p/crash.dmp'
+        $process = Start-Process @launch
+    }
+    finally {
+        $env:DOTNET_DbgMiniDumpName = $previousDumpPath
+    }
     $null = $process.Handle  # Keeps the handle so the exit code and times stay readable after exit.
     $Step.ProcessId = $process.Id
     $Step.Slot = $Unit.Slot

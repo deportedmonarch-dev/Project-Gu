@@ -115,6 +115,10 @@ public sealed partial class LiveLifecycleChecks
         Find.Selector.ClearSelection();
 
         // B. Right-click harvesting of a wild orchid with the colonist selected (no designation, no growing zone).
+        // Native low-skill harvest failures can spend the flowering without yield. Use a competent grower for this positive control.
+        disciple.skills.GetSkill(SkillDefOf.Plants).Level = 8;
+        float harvestYield = disciple.GetStatValue(StatDefOf.PlantHarvestYield);
+        Check(harvestYield >= 1f, $"Fixture grower has full native plant harvest yield ({harvestYield:P0})");
         int petals0 = AllItems(PetalDef);
         Plant harvested = null;
         int yield = 0;

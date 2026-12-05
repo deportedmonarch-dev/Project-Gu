@@ -143,6 +143,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
             Find.TickManager.Pause();
             Prefs.DevMode = true;
             Check(GuUndergroundLifecycleGuards.Installed, "Harmony protections installed");
+            if (GenCommandLine.CommandLineArgPassed("guenginepatchaudit")) VerifyEnginePatches();
             run();
             StageTiming.Record("test.end");
             Report($"PASS {stage}");
