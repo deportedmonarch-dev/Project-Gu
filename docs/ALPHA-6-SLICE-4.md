@@ -6,10 +6,22 @@ Development continues on `feature/alpha6-spring-diversity` from the published pu
 
 - The Southern Border clan scenario explicitly requests the authored Moon Orchid cavern. Its Hope Gu, Moonlight Gu, Liquor Worm, plant targets, output cells and prototype reserve use the established Alpha 5B values. Development Mode has separate ordinary and authored entrance tools.
 - Ordinary generation samples water within 12 cells of the original entrance and uses the source tile's native biome, temperature, hilliness and rock. An ordinary wet cavern has shallow basins and patches of qi-rich soil. A dry cavern keeps its walkable rock plan. Profile eligibility uses those physical facts before deterministic weighted selection.
-- The grass seep uses the existing Spirit Grass and Hope Gu. The rocky seep establishes reserve without seeding flora or Gu. A site with no eligible profile records an empty founding claim. Natural seeding includes neither Moon Orchids nor rare Liquor Worms. The first profile thresholds are prototype tuning, with no new species or artwork.
-- The cultivated prototype is a Development Mode authoring operation on an independently owned spring level. It requires an unused flowering, deliberately sown Moon Orchid on roofed qi-rich soil and a reachable vacant footprint. Its first claim grants no reserve or Gu. The Orchid continues to exist as physical support. The culture profile defines a habitat, with existing-source introductions and player construction outside this prototype path.
+- The **spirit grass seep** requires surface water in the entrance's 25×25 sampling square, a mean of the tile's native minimum and maximum temperatures of at least −8 °C, and at least 12 shallow-water, 16 qi-soil and 12 roofed cells near the underground core. It targets 36 Spirit Grass patches and starts with two adult Hope Gu.
+- The **rock seep** requires Small Hills or higher and at least 12 roofed cells near the core. It establishes a reserve without seeding plants or Gu. Water and qi-rich soil depend on the entrance environment, so dry hills produce a stone-floor cavern. Wet hills can qualify for both profiles, with weights of 3 for grass and 1 for rock. A site with no eligible profile records an empty claim with zero reserve. Both eligible ordinary profiles start with 100,000 reserve and 75% purity. Natural seeding includes neither Moon Orchids nor rare Liquor Worms.
+- The cultivated prototype is a Development Mode authoring operation on an independently owned spring level. It requires a usable surface route, an unclaimed flowering, deliberately sown Moon Orchid on roofed qi-rich soil, and a reachable vacant 2×2 dry footprint within five cells of the plant. Its first claim grants no reserve or Gu. The orchid continues to exist as physical support.
 - A level saves each new resource claim under a separate ID. Existing cohorts, receipts, reserve and production clocks follow that claim through detachment. Replacing an anchor at its recorded cell reuses its balances. An authorized level regeneration uses the saved layout seed, reattaches existing claims and skips founding flora and cohorts. A rebuilt surface entrance reuses its existing site, level and endpoint at the recorded geography and cell. Overlapping compatible plants go to the nearest spring by squared horizontal distance with a stable spring-ID tie for new springs. Two legacy anchors retain the native Thing ID tie.
 - Established springs continue to save their anchor-owned cohorts and existing Scribe keys. The new rows apply to newly established claims and do not retrofit Alpha 5B spring profiles.
+
+Profile and flora Defs support additional eligibility and stock rules. Automatic world discovery, ordinary construction, Gu introduction and breeding, specialized Earth and Water Path stock, and spring relocation remain extension points. This slice adds no species or artwork.
+
+## Owner gameplay check
+
+Use a disposable save with Core, Harmony and Project GU. Enable Development Mode in Options and use the **Project GU** category of the debug actions menu.
+
+1. Start **Southern Border Clan**, or use **Place authored moon orchid cavern entrance** on a clear surface home map. Select a colonist, right-click the entrance and choose **Enter underground level**. Select the spring. Expect **moon orchid cavern**, budding or mature Spirit Grass and Moon Orchids, and starting adults of three Hope Gu, two Moonlight Gu and two Liquor Worms. Check the return passage with **Use underground passage**.
+2. Use **Place spirit spring cavern entrance** on a warm, flat surface settlement within 12 cells of visible water. Enter and check for the grass seep, shallow water, qi-rich soil, Spirit Grass and two adult Hope Gu before drawing stock. A separate Small Hills or higher settlement with no water within that square gives the dry rock seep, with walkable stone, a reserve, and no seeded plants or Gu. Dry flat ground provides a quick empty-profile control.
+3. In the authored cavern, right-click a flowering orchid and choose **Gather moon orchid seeds**. Carry the seeds into the ordinary grass cavern. Sow a Moon Orchid in a growing zone on qi-rich soil and let it flower. Use **Establish cultivated spring** within five cells on a clear, dry, roofed 2×2 footprint. Inspect the new cultivated spring and the original grass seep. Expect separate balances, a living orchid and zero initial Gu and reserve at the cultivated spring.
+4. Optional stock check in the disposable save. Select each spring and use **GU: seed secondary test cohort**. With one spring selected, use **Materialize adult Gu from selected spring** on an open nearby cell. Expect that spring's test adults to fall from two to one, with two still at the other spring. Save under a new name, quit to desktop, restart, and verify both balances, the visible flora and the return route. Use a copy if checking a pre-Slice 4 colony.
 
 ## Verification
 
@@ -18,6 +30,16 @@ Development continues on `feature/alpha6-spring-diversity` from the published pu
 `Core`, `Alpha5B` and `Alpha5BLogistics` passed on the profile and ownership candidate in `ea94f5ce5431414e878d5908a8a743a2`. Core passed again on the production payload with level regeneration in `fb6671f411f24743b9400253c50eeb9a`. The diversity fixture's initial surface-route control tried to destroy a native indestructible passage. The corrected control despawns it in the disposable map to exercise route reconstruction.
 
 The final `SpringDiversity` campaign `7d05b1b4207d4524a5bab2487a494ebb` passed new, fresh-process reload and the archived Alpha 5B save. It verified the authored, wet, rocky, empty and cultivated cases, separate receipts, duplicate-claim refusal, both anchor rebuilds and level regeneration using the saved reserve and clock. The legacy load matched the original site route, plant counts, cohort revisions and receipts, and reserve and production history. All three stages used a read-only game copy. The runner recorded zero game-copy changes, zero isolation problems and no normal user-data timestamp change.
+
+## Closeout payload
+
+The review of `008cacd` added a live-route check for cultivated founding. The native fixture checks refusal when only the saved landing cell remains, and checks exclusive allocation when both spring profiles accept the same live plant. The full managed suite passed on rerun after a timing-sensitive aperture assertion. Installer checks passed clean deployment, Alpha 5A upgrade, manifest-aware retirement and exact installation from a prepared payload.
+
+Closeout campaign `5506bf7b2030437994bac4496b2cd4f4` passed 20 stages across `SpringDiversity`, `Core`, `IdeologyOdyssey`, `Alpha5B`, `Alpha5BLogistics`, `Botanical`, `Awakening`, and `Slice3B5A`. It preserved the original archived Alpha 5B save hash and recorded zero game-copy changes, zero isolation problems, and no normal user-data timestamp change.
+
+The campaign used the 131-file package at `tests/obj/Install-4ef56b9183e64c10a42e72283598a653/Clean/Mods/ProjectGU-LivingCultivation`. Every prepared file matched the native copy's SHA-256. The production `ProjectGu.dll` SHA-256 is `1AD3FED14DED9C491E46F588E6CB10EB053B27985C8A8D6A6D401C24CB41DFCF` and its portable PDB SHA-256 is `D57FE1A65114DD18EF791233B3CA32E74A5730073AC952690C3C90A590ABEDA6`.
+
+All 20 artwork provenance hashes matched. The production package contains the 12 integrated directional sprites. The eight Bronze Skin and Iron Skin archive sprites remain in `ArtInbox`.
 
 ## Continuation
 
@@ -29,3 +51,5 @@ Run the same profiles when changing spring selection, founding, route authorizat
 ```
 
 `$legacy5B` is the original `Alpha5B/Saves/alpha5b-midway.rws` from the Slice 3C campaign `089a2faf356c4a119fa41cd9c631ce37`. Its expected SHA-256 is `39388D9E4DFD01C41968F3CCCA103108137D4A09586DBB9B27524F00B372A953`. The evidence above is automated and headless.
+
+For an exact deployment, reuse the verified prepared mod directory with `scripts/install.ps1 -PreparedPayload $prepared`. This path checks the package manifest and requires RimWorld to be closed. It deploys the saved bytes directly. The local `tests/obj/slice4-install-receipt.json` records the verified installed hashes and the backup location after deployment.

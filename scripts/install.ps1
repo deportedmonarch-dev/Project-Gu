@@ -1,6 +1,7 @@
 param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
-    [string]$HarmonyPath = ''
+    [string]$HarmonyPath = '',
+    [string]$PreparedPayload = ''
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -24,12 +25,12 @@ function Assert-InstallPath([string]$Path) {
     }
 }
 
-function Get-InstallPath([string]$RelativePath) {
+function Get-InstallPath([string]$RelativePath, [string]$BasePath = $target) {
     $parts = $RelativePath -split '/'
     if ($parts.Count -lt 2 -or $parts[0] -notin $managedFolders) {
         throw "Invalid managed Project GU path: $RelativePath"
     }
-    $path = $target
+    $path = $BasePath
     foreach ($part in $parts) {
         if (!$part -or $part -match '[\x00-\x1f<>:"\\|?*]|[. ]$|^\s|^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(\.|$)') {
             throw "Invalid managed Project GU path: $RelativePath"
@@ -38,6 +39,28 @@ function Get-InstallPath([string]$RelativePath) {
         Assert-InstallPath $path
     }
     return $path
+}
+
+function Read-InstallManifest([string]$Path) {
+    $record = Get-Content -LiteralPath $Path -Raw | ConvertFrom-Json
+    if ($record.packageId -ne $packageId -or $record.version -ne 1 -or !$record.files) {
+        throw "Unrecognized Project GU install manifest: $Path"
+    }
+    $entries = @{}
+    foreach ($entry in $record.files) {
+        if ($entry.sha256 -notmatch '^[0-9a-fA-F]{64}$' -or !$entry.path -or $entries.ContainsKey($entry.path)) {
+            throw "Invalid Project GU install manifest entry: $($entry.path)"
+        }
+        $null = Get-InstallPath $entry.path
+        $entries.Add($entry.path, $entry.sha256)
+    }
+    return $entries
+}
+
+function Assert-RimWorldClosed {
+    if (Get-Process -Name RimWorld,RimWorldWin64 -ErrorAction SilentlyContinue) {
+        throw 'Close RimWorld before deploying the prepared Project GU payload.'
+    }
 }
 
 function Publish-InstallFile([string]$Source, [string]$Destination) {
@@ -70,17 +93,7 @@ if (Test-Path -LiteralPath (Join-Path $target 'Assemblies\ProjectGu.dll')) {
 
 $previous = @{}
 if (Test-Path -LiteralPath $manifest) {
-    $record = Get-Content -LiteralPath $manifest -Raw | ConvertFrom-Json
-    if ($record.packageId -ne $packageId -or $record.version -ne 1 -or !$record.files) {
-        throw "Unrecognized Project GU install manifest: $manifest"
-    }
-    foreach ($entry in $record.files) {
-        if ($entry.sha256 -notmatch '^[0-9a-fA-F]{64}$' -or !$entry.path -or $previous.ContainsKey($entry.path)) {
-            throw "Invalid Project GU install manifest entry: $($entry.path)"
-        }
-        $null = Get-InstallPath $entry.path
-        $previous.Add($entry.path, @($entry.sha256))
-    }
+    $previous = Read-InstallManifest $manifest
 }
 $legacyRetirements.GetEnumerator() | ForEach-Object {
     $previous[$_.Key] = @($previous[$_.Key] | Where-Object { $_ }) + $_.Value
@@ -90,21 +103,39 @@ $tempRoot = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\', '/')
 $buildOutput = Join-Path $tempRoot ('ProjectGuInstall-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $buildOutput | Out-Null
 try {
-    & (Join-Path $PSScriptRoot 'build.ps1') -RimWorldPath $RimWorldPath -HarmonyPath $HarmonyPath -OutputDirectory $buildOutput
-    $payload = @{}
-    foreach ($folder in $managedFolders) {
-        $source = Join-Path $root $folder
-        if (!(Test-Path -LiteralPath $source -PathType Container)) { continue }
-        foreach ($file in (Get-ChildItem -LiteralPath $source -File -Recurse -Force)) {
-            $relative = $file.FullName.Substring($root.Length + 1).Replace('\', '/')
-            if ($relative -like '1.7/Assemblies/*') { continue }
-            $payload.Add($relative, $file.FullName)
-        }
-    }
     $assemblyPath = '1.7/Assemblies/ProjectGu.dll'
-    $payload.Add($assemblyPath, (Join-Path $buildOutput 'ProjectGu.dll'))
-    $symbols = Join-Path $buildOutput 'ProjectGu.pdb'
-    if (Test-Path -LiteralPath $symbols -PathType Leaf) { $payload.Add('1.7/Assemblies/ProjectGu.pdb', $symbols) }
+    $payload = @{}
+    $preparedHashes = $null
+    if ($PreparedPayload) {
+        Assert-RimWorldClosed
+        $preparedRoot = (Resolve-Path -LiteralPath $PreparedPayload).Path
+        Assert-InstallPath $preparedRoot
+        $preparedManifest = Join-Path $preparedRoot '.projectgu-install.json'
+        Assert-InstallPath $preparedManifest
+        $preparedHashes = Read-InstallManifest $preparedManifest
+        if (!$preparedHashes.ContainsKey('About/About.xml') -or !$preparedHashes.ContainsKey($assemblyPath)) {
+            throw 'The prepared payload is missing its metadata or RimWorld 1.7 assembly.'
+        }
+        foreach ($relative in $preparedHashes.Keys) {
+            $payload.Add($relative, (Get-InstallPath $relative $preparedRoot))
+        }
+        $metadata = [xml](Get-Content -LiteralPath $payload['About/About.xml'] -Raw)
+        if ($metadata.ModMetaData.packageId -ne $packageId) { throw 'The prepared payload belongs to another mod.' }
+    } else {
+        & (Join-Path $PSScriptRoot 'build.ps1') -RimWorldPath $RimWorldPath -HarmonyPath $HarmonyPath -OutputDirectory $buildOutput
+        foreach ($folder in $managedFolders) {
+            $source = Join-Path $root $folder
+            if (!(Test-Path -LiteralPath $source -PathType Container)) { continue }
+            foreach ($file in (Get-ChildItem -LiteralPath $source -File -Recurse -Force)) {
+                $relative = $file.FullName.Substring($root.Length + 1).Replace('\', '/')
+                if ($relative -like '1.7/Assemblies/*') { continue }
+                $payload.Add($relative, $file.FullName)
+            }
+        }
+        $payload.Add($assemblyPath, (Join-Path $buildOutput 'ProjectGu.dll'))
+        $symbols = Join-Path $buildOutput 'ProjectGu.pdb'
+        if (Test-Path -LiteralPath $symbols -PathType Leaf) { $payload.Add('1.7/Assemblies/ProjectGu.pdb', $symbols) }
+    }
 
     foreach ($asset in @('SpiritSpring.png','SpringPitEntrance.png','SpringRopeExit.png',
                         'SpiritGrass\PatchA.png','SpiritGrass\PatchB.png','SpiritGrass\PatchC.png','SpiritGrass\PatchD.png',
@@ -120,7 +151,9 @@ try {
         if (Test-Path -LiteralPath $destinations[$relative] -PathType Container) {
             throw "A directory blocks the managed Project GU file: $relative"
         }
-        @{ path = $relative; sha256 = (Get-FileHash -LiteralPath $payload[$relative]).Hash }
+        $hash = (Get-FileHash -LiteralPath $payload[$relative]).Hash
+        if ($preparedHashes -and $hash -ne $preparedHashes[$relative]) { throw "Prepared payload hash mismatch: $relative" }
+        @{ path = $relative; sha256 = $hash }
     })
     $retirements = @(foreach ($relative in ($previous.Keys | Sort-Object)) {
         if ($payload.ContainsKey($relative)) { continue }
@@ -135,6 +168,7 @@ try {
     $newManifest = Join-Path $buildOutput 'install-manifest.json'
     @{ version = 1; packageId = $packageId; files = $files } |
         ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $newManifest -Encoding UTF8
+    if ($PreparedPayload) { Assert-RimWorldClosed }
     foreach ($relative in ($payload.Keys | Where-Object { $_ -ne $assemblyPath } | Sort-Object)) {
         Publish-InstallFile $payload[$relative] $destinations[$relative]
     }

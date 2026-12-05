@@ -21,7 +21,8 @@ namespace ProjectGu.Underground
 
         internal CompGuSpiritSpring TryCultivateSpring(Map map, IntVec3 cell)
         {
-            if (map?.Parent is not GuUndergroundLevelParent parent || !TryGetIndependentArrival(map, out var approach)
+            if (map?.Parent is not GuUndergroundLevelParent parent || !HasPlayerEncounterRoute(map)
+                || !TryGetIndependentArrival(map, out var approach)
                 || !cell.InBounds(map) || cell.Fogged(map) || !cell.Roofed(map)) return null;
             var sites = independentSites.Where(site => site?.Kind == GuPocketSiteDef.SpiritSpring
                 && site.Level(parent.LevelId)?.LiveMap == map).Take(2).ToArray();

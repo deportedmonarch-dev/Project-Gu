@@ -71,6 +71,14 @@ public sealed partial class LiveLifecycleChecks
         Check(Registry.TryCultivateSpring(cave, candidate.Cell) == null, "Painting a growing zone around a wild orchid grants no claim");
         orchid.sown = true;
         Check(orchid.DeliberatelyCultivated(), "The support fixture is in a native Moon Orchid growing zone");
+        var savedExit = exit.Anchor;
+        try
+        {
+            exit.Anchor = null;
+            Check(Registry.TryCultivateSpring(cave, candidate.Cell) == null,
+                "A saved landing cell without its live route cannot authorize founding");
+        }
+        finally { exit.Anchor = savedExit; }
         var cultivated = Registry.TryCultivateSpring(cave, candidate.Cell);
         Check(cultivated != null, $"The mature sown orchid at {orchid.Position} supported founding at {candidate.Cell}");
         Check(cultivated?.Resource?.ProfileName == "GU_CultivatedMoonOrchidSpring" && cultivated.Reserve == 0
@@ -82,6 +90,18 @@ public sealed partial class LiveLifecycleChecks
             && ecology.HabitatOwnerAt(orchid.Position, NativeOrchid) == cultivated
             && ecology.HabitatOwnerAt(grass.Position, NativeGrass) == natural,
             "Overlapping catchments credit each compatible plant once");
+        // Make the same live orchid compatible with both claims for this allocation control.
+        var additionalSupport = natural.Resource.Profile.additionalSupport;
+        additionalSupport.Add(NativeOrchid);
+        try
+        {
+            var preferred = new[] { natural, cultivated }.OrderBy(spring => spring.parent.Position.DistanceToSquared(orchid.Position))
+                .ThenBy(spring => spring.HabitatId, StringComparer.Ordinal).First();
+            Check(natural.AcceptsSupport(NativeOrchid) && cultivated.AcceptsSupport(NativeOrchid)
+                && ecology.HabitatOwnerAt(orchid.Position, NativeOrchid) == preferred,
+                "One shared compatible plant is assigned by distance and then spring ID");
+        }
+        finally { additionalSupport.Remove(NativeOrchid); }
 
         string firstReceipt = DrawSpringProof(natural);
         string secondReceipt = DrawSpringProof(cultivated);

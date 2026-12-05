@@ -78,11 +78,12 @@ if ((Test-Path -LiteralPath (Join-Path $upgradedMod $managed)) -or (Get-FileHash
     throw 'Manifest-aware retirement did not respect recorded file ownership.'
 }
 $first = Assert-InstalledPayload $upgradedMod
-& $installer -RimWorldPath $upgrade -HarmonyPath $HarmonyPath
+& $installer -RimWorldPath $upgrade -PreparedPayload $cleanMod
 $second = Assert-InstalledPayload $upgradedMod
 if ((Compare-Object $first.files $second.files -Property path, sha256) -or
+    (Compare-Object $cleanManifest.files $second.files -Property path, sha256) -or
     (Get-FileHash -LiteralPath $sentinel).Hash -ne $sentinelHash -or
-    (Get-FileHash -LiteralPath $editedPath).Hash -ne $editedHash) { throw 'Repeated installation changed the installed payload or local files.' }
-Write-Host 'PASS manifest-aware retirement and repeated install.'
+    (Get-FileHash -LiteralPath $editedPath).Hash -ne $editedHash) { throw 'Prepared-payload installation changed the manifest bytes or local files.' }
+Write-Host 'PASS manifest-aware retirement and exact prepared-payload install.'
 Write-Host "Clean Project GU deployment: $cleanMod"
 Write-Host "Upgraded Project GU deployment: $upgradedMod"
