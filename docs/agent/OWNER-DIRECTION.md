@@ -1,0 +1,27 @@
+# Owner direction — cultivation sandbox (December 2026)
+
+Status: OWNER DIRECTION for the intended experience, not a feature delivery authorization. The following is a curated paraphrase of the owner's recent clarification; reconcile against the original private conversation when available. This clarifies the broad language of PROJECT-VISION.md; it does not replace tested technical contracts.
+
+## The intended experience
+A twenty-year Southern Border campaign should remain enjoyable as a RimWorld colony. Build a clan around its spirit spring; disciples live closer to the spring, mortals farm or serve disciples, elders or the leader. The player can observe or actively shape individual destinies. Pawns should pursue cultivation themselves, not merely perform player-assigned jobs. Society Core is an exception to the general preference for simple off-map simulation: meaningful local autonomy is fundamental.
+
+Players can search for, capture, purchase and refine Gu; unusual wild appearances and caravans diversify the clan's Gu. Dormant Gu in clan storage support academy distribution and rewards. Ordinary RimWorld farming, construction, research and defense remain. Consider era-limited technology, Gu research categories and separate refinement research for production methods, including artificial habitats such as the Bone Scholar's milk spring. These are desired directions; exact progression and interfaces are undecided.
+
+Local mortal refugees (e.g. 2–5 displaced people) can join society, serve, be traded or be exploited through cultivation resource and refinement mechanics. Auctions should be tangible event opportunities, player/clan hosted or attended off-map by selected pawns or caravans, not simply a permanent shop. Quest-like sites and departures should matter.
+
+Wildlife should include ordinary and unusual Gu-world creatures (e.g. fire snakes, lava crocodiles, iron cranes), mutated/desolate beasts as local encounters or world sites, possible taming/subjugation or resource recovery. Dens and beast tides can be regional incident sources, potentially via a native faction-like mechanism. No requirement to simulate every beast globally.
+
+## Regional and greater world
+Use actual geographical relevance for raids, delegations, ordinary trade and refugees; an arbitrary distant faction should not raid or send routine delegations across the world. Interregional caravans require a convincing justification. Five regions should have meaningful boundaries and travel restrictions. Progression Worlds is a research candidate, not a dependency.
+
+Foreign clan/sect leaders and relevant subleaders may periodically decide on diplomacy, conflict or maneuvers based on interests and prior treatment of the player's clan/pawns. Most foreign populations need no continuous detailed simulation. A destroyed major clan base or capital can reduce the availability of its specialty Gu, generate refugees (not necessarily the original native pawns), change regional politics and create exploration opportunities. Temporary random shortages (e.g. Longevity Gu), other economic events, and causal consequences can alter trade stock. Do not construct a comprehensive global economy merely to achieve this.
+
+A significant departing hero pawn may become a persistent world individual with periodic developments: lone cultivation, travel, joining another clan or sect, founding one, and potentially returning. Perspective and faction-leader mods are candidates for investigation, not authorized integrations.
+
+Heaven's Will should actively affect the experience, potentially as a storyteller. Heavenly Court is desired as an actual faction; Fate Gu may be mostly symbolic. Extreme physiques, variants of humans, immortal cultivation, blessed lands, grotto heavens and longevity are desired. Treasure Yellow Heaven can use dynamic listings and relevant participants rather than a detailed global marketplace. Exact systems remain to be designed.
+
+## Engineering implications
+Deep native local gameplay; sparse consequential regional state; selective global events. No requirement to continuously simulate distant societies, households or immortals. Important known individuals should retain continuity; anonymous populations may be abstract or generated on demand when appropriate. Persistence does not require continuously ticking maps. Materialize detail only when required by gameplay and preserve meaningful modifications and identity. Performance must be considered in every architectural discussion. Reuse native systems; research external dependencies selectively. Avoid replacing existing accepted systems without evidence and owner approval.
+
+## Visual direction
+Owner prefers vanilla or vanilla-adjacent RimWorld UI and creature sprites. Current aperture interface feels excessively generic/AI-styled. Owner intends to revisit Gu sprite silhouettes/proportions; AI may handle selected crafting ingredient assets and other suitable work. Do not modify owner artwork without approval. Detailed UI/art skills are initial proposed standards pending real screenshots and owner feedback.

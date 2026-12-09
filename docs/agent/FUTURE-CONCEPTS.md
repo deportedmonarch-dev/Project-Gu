@@ -1,0 +1,11 @@
+# Deferred concepts — not implementation instructions
+
+## Spring Autumn Cicada (owner proposal; Immortal Gu era)
+Owner proposes hidden bounded checkpoints for a genuine rewind using the native persistence system. Commitment mode: day 3 original-clan anchor and rolling checkpoints intended to allow about three days of regression; delete older slots as newer ones mature. Exceptional Heaven's Will intervention might return to the original day-3 anchor in a desperate situation (destroyed aperture, severe condition, lost clan/allies, universal hostility, imminent death). Probability and costs unresolved. Reload-anytime mode: independent hidden six-day bookmarks, retaining an older eligible bookmark and a newer one; example day 18 retires day 6 and permits day 12. Manual save freedom remains; exceptional regression in this mode is unresolved, not approved.
+
+Assistant proposals, not owner decisions: unified checkpoint service; actual three-day interval gives a return age roughly 3–6 days, six-day interval roughly 6–12; retain anchor plus two rotating slots; safe replacement; branch invalidation; out-of-timeline activation transaction with exactly-once costs and identity reconciliation; eventual NPC rebirth knowledge. Investigate save APIs, failure, security of custody, manual timeline branching, versioning, storage and save stutter before committing to architecture. Lore claim about unusually long regression remains unverified. No implementation during mortal campaign.
+
+## Other deferred work
+Blessed lands and grotto heavens: hybrid persistent environments, selective off-map production/events and different time flow; map dormancy needs research. Treasure Yellow Heaven: dynamic relevant listings. Artificial Gu breeding/introductions, milk springs, advanced Gu ecology and specialized creatures: design later against approved gameplay. Slice 4 supports claims/profile extension points, not finished breeding or automatic discovery.
+
+Giant Creature Framework and Kindred | Visceral Anatomy explicitly parked for future owner-authorized research. Combat Extended selectively interesting, no automatic dependency. Separate 19-mod review is in progress; do not infer decisions from popularity or this list. No new research campaign authorized here.
