@@ -47,13 +47,21 @@ On RimWorld 1.7.5028 rev893, `scripts/verify.ps1 -Focused` passed. Native campai
 
 The gameplay-zoom capture and exact installable payload are at `tests/obj/Slice4Pool/Review`. All 131 packaged files match the native test copy and a disposable installation. The package's `.projectgu-install.json` SHA-256 is `D59CECE4560FA52A784B904BF2ABFB5932CF9CA4FC9F3F1B0217B3BF14008AE0`. Rendered acceptance remains with the owner.
 
-### Final owner visual refinements
+### Initial pool and tuft refinements
 
 The pool highlight uses an original radial texture with a smooth falloff and clear water underneath. RimWorld 1.7.5028 Grass and Anima Grass both use nine mesh copies per plant, with size ranges of `0.4~0.6` and `0.3~0.45`. Spirit Grass now draws one mesh at `0.52~0.90`. Native section rendering chooses among four original 128-pixel sprites by cell. The tufts vary in blade count, height, width, lean, and cyan intensity, with staggered bases and narrower tufts that expose more soil. This uses the existing clustered grass population and incurs no per-tick rendering work. The four existing fixed shore lights and faint garden light are slightly brighter and more neutral. Their radii, the pool light, and orchid accents stay at their existing settings.
 
 Focused structural, game-linked and managed checks passed. The first managed run tripped a timing assertion in the Aperture interface benchmark and passed on retry. Native campaign `e8f96845a3de4263aed6d23e1350eb62` passed Alpha5BVisual, Botanical, and SpringDiversity, including fresh-process reloads and a pre-Slice 4 save. The botanical test checked the original 110 plants and seven support, all four tuft variants, dry outputs and reserve conservation. The runner could not inspect system sleep events, so campaign timings are unverified.
 
 The owner review captures and exact installable payload are under `tests/obj/Slice4Final/VariedReview`. All 134 files matched the disposable native copy and installation. The prepared manifest SHA-256 is `8237EB4DD3F3A7B6BEB10CBFB327995D76B794CF20317602ACDA05FC66DA98BC`.
+
+### Owner-approved Spirit Grass artwork
+
+The owner approved the four original 64-pixel Spirit Grass sprites and draw settings from `tests/obj/SpiritGrassReview/Preview-Thicker`. The approved tufts use narrow, slightly curved blades with staggered roots, uneven heights and subtle cyan tips. Native section rendering scales the tufts by growth over `0.35~0.47` and draws up to nine meshes per plant. The review folder retains the local side-by-side with native grass and the approved gameplay captures.
+
+`scripts/verify.ps1 -Focused` passed structural checks, game-linked compilation, and managed checks. Native campaign `7d8a378129684be6bd9b05f152535967` passed Botanical and SpringDiversity, including fresh-process reloads and a pre-Slice 4 save. Botanical verified all four variants, the approved draw settings, 110 plants, seven habitat support, regrowth, dry-shore production, and blocked-output reserve conservation. The runner could not inspect system sleep events, so campaign timings are unverified.
+
+The installable payload is preserved at `tests/obj/SpiritGrassApproved/ProjectGU-LivingCultivation`. All 134 packaged files matched the approved preview, the native test copy, and a disposable installation. The prepared `.projectgu-install.json` SHA-256 is `AFC4834EF12D92F4C8799EA927DEB716136393FA3955348904D95A1A222D2A99`.
 
 ## Owner gameplay check
 

@@ -76,7 +76,7 @@ Assert-Gu ($null -ne $grass.SelectSingleNode('//graphicData[texPath="ProjectGU/S
 Assert-Gu ($null -ne $orchid.SelectSingleNode('//graphicData[texPath="ProjectGU/MoonOrchid" and graphicClass="Graphic_Random"]')) 'Orchid variants missing'
 $botanical = Read-GuXml 'Defs\ThingDefs\GU_BotanicalPlants.xml'
 $qiSoil = Read-GuXml 'Defs\TerrainDefs\GU_PrimevalQiRichSoil.xml'
-Assert-Gu ($null -ne $botanical.SelectSingleNode('//ThingDef[@ParentName="PlantBaseNonEdible" and defName="GU_SpiritGrass" and graphicData/graphicClass="Graphic_Random" and graphicData/texPath="ProjectGU/SpiritGrassBank" and plant/maxMeshCount="1" and plant/visualSizeRange="0.52~0.90"]')) 'Native Spirit Grass draws one varied tuft per plant'
+Assert-Gu ($null -ne $botanical.SelectSingleNode('//ThingDef[@ParentName="PlantBaseNonEdible" and defName="GU_SpiritGrass" and graphicData/graphicClass="Graphic_Random" and graphicData/texPath="ProjectGU/SpiritGrassBank" and plant/maxMeshCount="9" and plant/visualSizeRange="0.35~0.47"]')) 'Native Spirit Grass uses the approved tuft scatter and scale'
 Assert-Gu ($null -ne $botanical.SelectSingleNode('//ThingDef[defName="GU_MoonOrchid" and plant/sowTags/li="Ground" and plant/wildTerrainTags/li="GU_PrimevalQiRich"]')) 'Native Moon Orchid sowing and soil requirement'
 Assert-Gu ($null -ne $qiSoil.SelectSingleNode('//TerrainDef[defName="GU_PrimevalQiRichSoil" and tags/li="GU_PrimevalQiRich" and affordances/li="GrowSoil"]')) 'Primeval qi-rich soil tag and growing affordance'
 Assert-Gu ($null -ne $cavern.SelectSingleNode('//genStep[qiSoil="GU_PrimevalQiRichSoil"]')) 'New caverns need qi-rich soil'

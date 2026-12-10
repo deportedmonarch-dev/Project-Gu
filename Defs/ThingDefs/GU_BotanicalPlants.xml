@@ -21,8 +21,8 @@
       <minOptimalGrowthTemperature>5</minOptimalGrowthTemperature>
       <fertilityMin>0.7</fertilityMin>
       <fertilitySensitivity>0.3</fertilitySensitivity>
-      <maxMeshCount>1</maxMeshCount>
-      <visualSizeRange>0.52~0.90</visualSizeRange>
+      <maxMeshCount>9</maxMeshCount>
+      <visualSizeRange>0.35~0.47</visualSizeRange>
       <topWindExposure>0.2</topWindExposure>
       <neverBlightable>true</neverBlightable>
     </plant>

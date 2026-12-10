@@ -12,7 +12,7 @@ Across 5,760 seeded layouts, shallow water covered 258–310 cells. The main bas
 
 ## Flora and carrying capacity
 
-New caverns target 110 native Spirit Grass plants and five Moon Orchids within 16 cells of the spring. Distance to the connected main basin, distance to the spring and overlapping seeded noise fields shape the planting. The scoring favors irregular bands along both ends of the basin. Wild seeding and regrowth leave the dry approach and cultivation pad clear. Each Spirit Grass plant draws one broad-bladed tuft in native map sections, chosen by cell from four variants. The grass is standable and uses the native long-tick schedule. Moon Orchids accept native growing-zone sowing on terrain with the qi-rich tag. Both plants can grow in darkness and use cold-tolerant growth thresholds. A sown orchid uses native growth and persistence, including outside a spring's habitat.
+New caverns target 110 native Spirit Grass plants and five Moon Orchids within 16 cells of the spring. Distance to the connected main basin, distance to the spring and overlapping seeded noise fields shape the planting. The scoring favors irregular bands along both ends of the basin. Wild seeding and regrowth leave the dry approach and cultivation pad clear. Native map sections draw up to nine small, narrow-bladed tufts per Spirit Grass plant, selected from four owner-approved variants. The grass is standable and uses the native long-tick schedule. Moon Orchids accept native growing-zone sowing on terrain with the qi-rich tag. Both plants can grow in darkness and use cold-tolerant growth thresholds. A sown orchid uses native growth and persistence, including outside a spring's habitat.
 
 | Flora | Target | Support policy | Units at target |
 |---|---:|---|---:|
