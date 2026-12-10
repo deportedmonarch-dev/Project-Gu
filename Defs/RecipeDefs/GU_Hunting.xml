@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <RecipeDef>
+    <defName>GU_MakeAlcoholSoakedLure</defName>
+    <label>make alcohol-soaked lure</label>
+    <jobString>Making an alcohol-soaked lure.</jobString>
+    <researchPrerequisite>GU_BasicGuHunting</researchPrerequisite>
+    <workAmount>300</workAmount>
+    <workSpeedStat>GeneralLaborSpeed</workSpeedStat>
+    <workSkill>Crafting</workSkill>
+    <ingredients>
+      <li>
+        <filter><thingDefs><li>Cloth</li></thingDefs></filter>
+        <count>5</count>
+      </li>
+      <li>
+        <filter><thingDefs><li>Beer</li></thingDefs></filter>
+        <count>1</count>
+      </li>
+    </ingredients>
+    <fixedIngredientFilter><thingDefs><li>Cloth</li><li>Beer</li></thingDefs></fixedIngredientFilter>
+    <products><GU_AlcoholSoakedLure>1</GU_AlcoholSoakedLure></products>
+    <recipeUsers><li>GU_GuHuntingWorkbench</li></recipeUsers>
+  </RecipeDef>
+</Defs>

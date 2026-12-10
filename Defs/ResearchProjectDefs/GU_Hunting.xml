@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ResearchTabDef>
+    <defName>GU_Cultivation</defName>
+    <label>cultivation</label>
+  </ResearchTabDef>
+  <ResearchProjectDef>
+    <defName>GU_BasicGuHunting</defName>
+    <label>basic Gu hunting</label>
+    <description>Learn to make simple scent lures from cloth and beer at a Gu hunting workbench.</description>
+    <tab>GU_Cultivation</tab>
+    <baseCost>200</baseCost>
+    <techLevel>Neolithic</techLevel>
+    <researchViewX>0</researchViewX>
+    <researchViewY>0</researchViewY>
+  </ResearchProjectDef>
+</Defs>

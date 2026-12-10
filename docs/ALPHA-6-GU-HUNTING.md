@@ -36,4 +36,14 @@ Keep the workbench visibly primitive. Group scissors beside the cloth and coarse
 
 For the lure, round the silhouette beyond the flatter pemmican outline. Use a couple of broad fabric shapes and one clearly readable band of rope. Indicate saturation with a restrained cloth value shift if it helps the sprite read. The current `GU_PrimevalStone` Def uses a warm tint on the native silver stack sprites. The separate `Textures/ProjectGU/PrimevalStone.png` serves as a visual reference.
 
-The reference pass ends at the sheets and these production recommendations. Review actual equipment sprites beside native assets at ordinary gameplay zoom once the owner authorizes artwork production.
+## Approved artwork and equipment implementation
+
+The owner approved workbench A and B and lure A and B as visual variants of their respective objects. Both workbench variants use a small single cloth piece and slightly protruding, squared tabletop supports based on the native hand tailoring bench. The two lure silhouettes carry over from the approved artwork. The workbench retains its 3 × 1 footprint and 3.5 × 1.5-cell draw size. Both lure sprites draw at 0.85 × 0.85 cells. The artwork sources, comparison sheets and map captures are local under `local-references/gu-hunting-candidates/`.
+
+Each object has one gameplay ThingDef. Waylith's native `Graphic_Random` groups workbench sprites by their common filename prefix and resolves each instance's variant from its saved thing ID. Each bench variant supplies all four facings. Lure stacks show the surviving thing's artwork. A split creates a new thing ID and can show the other variant. The production menu and stockpile filter use a representative A icon.
+
+The Cultivation research tab lists Basic Gu Hunting for 200 research points. Finishing it unlocks the 40-wood workbench and its Crafting bill. The bill uses 300 work units to turn five cloth and one beer into one lure. The lure stacks to 75, appears under Manufactured in stockpile filters, and is accepted by native traders that buy special utility items. The data for later deployment lives on the lure ThingDef as a `GuLureProperties` extension.
+
+Native verification on RimWorld 1.7.5028 rev893 covered research and bill gating, exact ingredient consumption, native stockpile delivery, cross-variant stacking, trader eligibility and fresh-process reload of the research, bill, object IDs and all variant textures. The corrected bench artwork was rendered in all four facings beside the native hand tailoring bench in daylight and torchlight. The local payload manifest records the staged Defs, assembly and PNG hashes.
+
+Deferred visual convention for future lure artwork: use light brown damp patches for alcohol, muted green for vegetation-based attractants, and red for wine or blood. Additional lure variants and broader lure family visuals are also deferred.
