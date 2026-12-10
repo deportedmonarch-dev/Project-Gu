@@ -1,6 +1,17 @@
 # Alpha 6 Slice 4 spring diversity
 
-Development continues on `feature/alpha6-spring-diversity` from the published public-engine checkpoint `9f0fcc9`. The target is RimWorld `1.7.5028 rev893`, Windows Steam build `27117547`. [Engine compatibility evidence](COMPATIBILITY-1.7.md#public-17-checkpoint-for-alpha-6-slice-4)
+The owner accepted Slice 4 at `4faad1f` on `feature/alpha6-spring-diversity`. The target is RimWorld `1.7.5028 rev893`, Windows Steam build `27117547`. [Engine compatibility evidence](COMPATIBILITY-1.7.md#public-17-checkpoint-for-alpha-6-slice-4)
+
+## Final owner acceptance
+
+On December 10, 2026, the owner reported observing natural Hope Gu and Moonlight Gu manifestation after one in-game day, confirmed that Liquor Worm luring was available, and gave general final acceptance of `4faad1f`. These are the individual observations reported by the owner.
+
+## Deferred follow-ups
+
+- Replace the temporary spring Liquor Worm lure gizmo with physical hunting equipment.
+- Replace the wild Hope Gu placeholder artwork.
+- Move technical Gu identity and custody information into developer diagnostics.
+- Revisit the rule reserving the last mature Hope Gu for awakening during hunting design.
 
 ## Mechanical closeout
 
@@ -13,6 +24,8 @@ The December 10, 2026 owner decisions apply from baseline `781cb0f`.
 - [Owner direction](agent/OWNER-DIRECTION.md#gu-hunting-and-spring-exhaustion) records future hunting and spring decline. This slice leaves the approved optics and artwork intact.
 
 The closeout payload and its `.projectgu-install.json` are preserved under `tests/obj/Slice4Mechanical/Package/Mods/ProjectGU-LivingCultivation`. The package contains 134 files. All 132 assets and definitions outside the assembly directory match the prior approved package, including all 71 textures. The manifest SHA-256 is `0E630B56317D3DC0D9E25756A2389C5B5C50F0E420DA244C03D98EE232E6C551`.
+
+### Automated verification
 
 The full `scripts/verify.ps1` suite passed. On RimWorld `1.7.5028 rev893`, campaign `e0919c98925e4d20aada2bf08e6ddf48` passed Botanical, SpringDiversity, Awakening, SurfaceManifestation, StoneSkin, Slice3B5A, Slice0 and historical Alpha 5A checks. Botanical exercised the final stone debit, habitat recount, exhausted-spring acquisition and awakening, and fresh-process restoration of the manifestation deadline, individual IDs and cohort receipts. SpringDiversity loaded the hash-matched pre-Slice 4 Alpha 5B fixture and preserved its original reserve, clock, flora, ownership and route.
 
