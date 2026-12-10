@@ -456,12 +456,12 @@ public sealed partial class LiveLifecycleChecks
             + $"(adults {adults} -> {Adults()}, non-surface records {records} -> {NonSurfaceRecords()}, "
             + $"wild {wildBefore} -> {WildCount()}, dormant {dormantBefore} -> {DormantCount()})");
         string inspect = springThing.GetInspectString();
-        Check(inspect.Contains("Encounters:") && inspect.Contains("Liquor Worm: lure with beer") && inspect.Contains("Hope Gu: appears naturally"),
+        Check(inspect.Contains("Encounters:") && inspect.Contains("Liquor Worm: deploy a compatible Gu lure") && inspect.Contains("Hope Gu: appears naturally"),
             $"The spring explains how each population is met:\n{inspect}");
         var gizmos = springThing.GetGizmos().OfType<Command_Action>().ToList();
-        Check(gizmos.Any(g => g.defaultLabel == "Lure Liquor Worm")
+        Check(!gizmos.Any(g => g.defaultLabel == "Lure Liquor Worm")
             && !gizmos.Any(g => g.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
-            "The spring explains the Liquor Worm lure and has no instant searches");
+            "The spring inspector offers guidance for physical deployment");
 
         if (adults <= 1) return (adults, spirits);
         var hopeGu = ManifestSpringGu(spring, hope);

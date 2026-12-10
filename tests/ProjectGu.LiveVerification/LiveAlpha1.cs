@@ -28,9 +28,9 @@ public sealed partial class LiveLifecycleChecks
             && !JobDriver_GuPocketProbeTravel.CanLand(cave, exit.Position, null),
             "Ordinary descent arrived on a live independent cavern's rope-exit cell and occupied it");
         var commands = springThing.GetGizmos().OfType<Command_Action>().ToArray();
-        Check(commands.Any(command => command.defaultLabel == "Lure Liquor Worm")
+        Check(!commands.Any(command => command.defaultLabel == "Lure Liquor Worm")
             && !commands.Any(command => command.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
-            "The spring offers its Liquor Worm lure information and no instant search commands");
+            "The spring no longer offers a direct lure or instant search");
         string inspect = springThing.GetInspectString();
         Check(inspect.Contains("Hope Gu: 3 mature + 0 juvenile")
             && inspect.Contains("Moonlight Gu: 2 mature + 0 juvenile")
@@ -41,9 +41,6 @@ public sealed partial class LiveLifecycleChecks
         surfaceEnd.Anchor = null;
         try
         {
-            Check(!springThing.GetGizmos().OfType<Command_Action>()
-                .Any(command => command.defaultLabel == "Lure Liquor Worm"),
-                "A missing entrance binding hides lure information even with a colonist in the cavern");
             var hope = DefDatabase<GuSpeciesDef>.GetNamed("GU_HopeGu");
             Check(!spring.TryManifestWildGu(hope, IndividualRegistry, out _, out string reason)
                 && reason.Contains("accessible map")

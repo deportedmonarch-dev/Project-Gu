@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using ProjectGu.Domain;
+using ProjectGu.Hunting;
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using Verse;
@@ -61,6 +62,11 @@ namespace ProjectGu
                             return "A lure needs the bait in a colonist's hands at this spring.";
                         return species.UsesLureEncounter && species.encounterLures.Any(def => def?.defName == lure.Scope)
                             ? null : "That lure does not attract this species.";
+                    case GuSourceTriggers.PhysicalLure:
+                        if (asset is not GuDeployedLureAsset deployed || deployed.Spring != habitat || !deployed.CanIssueFor(species)
+                            || habitat is not CompGuSpiritSpring liveSpring)
+                            return "The deployed lure cannot attract from this spring.";
+                        return liveSpring.PhysicalLureRefusal(species);
                     default:
                         return "This spring does not authorize that encounter trigger.";
                 }

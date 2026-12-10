@@ -36,14 +36,12 @@ public sealed partial class LiveLifecycleChecks
         Map cave = disciple.Map;
         Check(!Prefs.DevMode && spring.MatureCountFor(LiquorSpecies) == 2 && spring.MatureCountFor("GU_MoonlightGu") == 2 && !Alpha3Records(registry).Any(),
             "The new cavern spring holds two mature Liquor Worms beside the Moonlight and Hope Gu cohorts");
-        // Alpha 5B: the spring explains the lure with an informational command, but never offers a plain search.
         Check(!springThing.GetGizmos().OfType<Command_Action>().Any(command => command.defaultLabel == "Search for Liquor Worm")
-            && springThing.GetGizmos().OfType<Command_Action>().Any(command => command.defaultLabel == "Lure Liquor Worm"),
-            "Liquor Worm is not offered as a plain search; the spring explains its lure instead");
-        Check(springThing.GetFloatMenuOptions(disciple).Any(option => option.Label.StartsWith("Lure Liquor Worm (requires", StringComparison.Ordinal) && option.Disabled),
-            "Without beer the lure is shown but unavailable");
+            && !springThing.GetGizmos().OfType<Command_Action>().Any(command => command.defaultLabel == "Lure Liquor Worm")
+            && !springThing.GetFloatMenuOptions(disciple).Any(option => option.Label.StartsWith("Lure Liquor Worm", StringComparison.Ordinal)),
+            "Player-facing spring orders use physical deployment guidance");
 
-        // 1. Acquire through the lure: the ordinary vanilla pick-up puts beer in inventory, then the spring's lure option.
+        // 1. Retain coverage for the saved legacy job and the refinement sequence it feeds.
         var beer = SpawnItem(cave, ThingDefOf.Beer, 1, disciple.Position, 3);
         var pickUp = beer.GetFloatMenuOptions(disciple).Concat(FloatMenuMakerMap.GetOptions(new List<Pawn> { disciple }, beer.DrawPos, out _))
             .FirstOrDefault(option => option.Label.StartsWith("Pick up", StringComparison.OrdinalIgnoreCase) && option.Label.Contains(beer.LabelNoCount) && option.action != null);
@@ -54,7 +52,7 @@ public sealed partial class LiveLifecycleChecks
         // An interrupted lure keeps the beer and the cohort.
         var spare = SpawnItem(cave, ThingDefOf.Beer, 1, disciple.Position, 5);
         int beerBefore = TotalBeer(cave);
-        Order(disciple, springThing, "Lure Liquor Worm with beer");
+        OrderLure(disciple, springThing);
         TickUntil(() => disciple.CurJobDef?.defName == "GU_LureWildGu" && disciple.Position.AdjacentTo8WayOrInside(springThing), 1500, "The lure job reached the spring");
         TickUntil(() => false, 120);
         disciple.drafter.Drafted = true;
@@ -63,7 +61,7 @@ public sealed partial class LiveLifecycleChecks
         Check(TotalBeer(cave) == beerBefore && spring.MatureCountFor(LiquorSpecies) == 2 && !Alpha3Records(registry).Any(),
             "Interrupting the lure kept every beer and drew no Liquor Worm");
 
-        Order(disciple, springThing, "Lure Liquor Worm with beer");
+        OrderLure(disciple, springThing);
         TickUntil(() => Alpha3Records(registry).Any(), 2500, "The completed lure drew a wild Liquor Worm");
         var liquor = Alpha3Records(registry).Single();
         var wild = (Pawn_GuWildProjection)registry.ProjectionOf(liquor);

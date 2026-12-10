@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <JobDef>
+    <defName>GU_DeployLure</defName>
+    <driverClass>ProjectGu.Hunting.JobDriver_GuDeployLure</driverClass>
+    <reportString>deploying a Gu lure.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+    <suspendable>false</suspendable>
+  </JobDef>
+</Defs>

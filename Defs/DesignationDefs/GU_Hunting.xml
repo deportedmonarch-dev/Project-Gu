@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <DesignationDef>
+    <defName>GU_DeployLure</defName>
+    <texturePath>ProjectGU/Items/AlcoholSoakedLure/LureA</texturePath>
+    <targetType>Cell</targetType>
+  </DesignationDef>
+</Defs>

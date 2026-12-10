@@ -12,4 +12,16 @@
     <requiredCapacities><li>Manipulation</li></requiredCapacities>
     <prioritizeSustains>true</prioritizeSustains>
   </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>GU_DeployLure</defName>
+    <label>deploy Gu lures</label>
+    <giverClass>ProjectGu.Hunting.WorkGiver_GuDeployLure</giverClass>
+    <workType>Hauling</workType>
+    <priorityInType>105</priorityInType>
+    <scanThings>false</scanThings>
+    <scanCells>true</scanCells>
+    <verb>deploy a lure at</verb>
+    <gerund>deploying a lure at</gerund>
+    <requiredCapacities><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
 </Defs>

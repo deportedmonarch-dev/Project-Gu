@@ -160,6 +160,7 @@ namespace ProjectGu.Domain
         internal const string SpringAmbient = "spring-ambient";
         internal const string SpringSearch = "spring-search";
         internal const string SpringLure = "spring-lure";
+        internal const string PhysicalLure = "physical-lure";
         internal const string Development = "development";
     }
 

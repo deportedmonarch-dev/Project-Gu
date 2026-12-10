@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectGu.Domain;
+using ProjectGu.Hunting;
 using ProjectGu.Underground;
 using RimWorld;
 using RimWorld.Planet;
@@ -291,13 +292,50 @@ namespace ProjectGu
             }
         }
 
+        internal bool TryAttractLocal(Building_GuDeployedLure lure, GuSpeciesDef species, int now)
+        {
+            var map = lure.Map;
+            if (!species.HasSurfacePopulation || !GuPocketProbeComponent.IsSurfaceSettlement(map) || Suitability(map, species) == 0)
+                return false;
+            var key = Key(map);
+            if (!sites.TryGetValue(key, out var site) || site.ActiveManifestation != null
+                || !site.Populations.TryGetValue(species.defName, out var locality) || locality.Unloaded
+                || locality.LastMap != map.GetUniqueLoadID() || !UniqueMap(map, key) || !HasManifestationRoom(map, species.defName))
+                return false;
+
+            var residents = Residents(key, species.defName);
+            var returning = residents.FirstOrDefault(record => IsWorldResident(record) && record.LastKnown is { } location
+                && location.IsAt(map) && location.MapId == map.GetUniqueLoadID() && location.Cell.IsValid && lure.InRange(location.Cell));
+            if (returning == null && locality.Cohort.MatureCount <= 0) return false;
+            foreach (var cell in GenRadial.RadialCellsAround(lure.Position, lure.Properties.scentRadius, false))
+            {
+                if (!lure.CanAttractFrom(cell) || !AmbientHabitat(map, cell, species.surfaceHabitat)
+                    || !GuIndividualRegistry.CanPlaceSurfaceWild(map, cell, null)) continue;
+
+                site.ActiveManifestation = new Manifestation(map, cell, locality, species, lure);
+                try
+                {
+                    var source = new Source(key, site);
+                    if (returning == null) return lure.TryDraw(source, species, cell, now);
+                    if (!Registry.TryRecoverSurfaceResident(returning, map, cell,
+                        () => source.PlacementReady(map, cell, GuSourceTriggers.PhysicalLure)
+                            && Countable(returning, map.Tile, map) && HasManifestationRoom(map, species.defName), out _)
+                        || Registry.ProjectionOf(returning) is not Pawn_GuWildProjection wild) return false;
+                    lure.BindAttraction(returning, wild, now);
+                    return true;
+                }
+                finally { site.ActiveManifestation = null; }
+            }
+            return false;
+        }
+
         void IGuPopulationSourceDirectory.CollectSources(string ownerKind, string sourceId, List<IGuPopulationSource> into)
         {
             if (ownerKind == SourceKind && sites.TryGetValue(sourceId, out var site))
                 into.Add(new Source(sourceId, site));
         }
 
-        private sealed record Manifestation(Map Map, IntVec3 Cell, Locality Locality, GuSpeciesDef Species);
+        private sealed record Manifestation(Map Map, IntVec3 Cell, Locality Locality, GuSpeciesDef Species, Building_GuDeployedLure Lure = null);
 
         private sealed class Site : IExposable
         {
@@ -329,16 +367,23 @@ namespace ProjectGu
                 const string refusal = "No qualifying surface manifestation can issue this Gu.";
                 if (species?.HasSurfacePopulation != true || Active?.Species != species
                     || Active.Locality != site.Populations.GetValueOrDefault(species.defName) || rank != 1
-                    || stage != GuCohortStage.Mature || asset != null || trigger != AmbientTrigger
+                    || stage != GuCohortStage.Mature || !ValidTrigger(trigger, asset)
                     || !HasUniqueIdentity || !HasManifestationRoom(Active.Map, species.defName)) return refusal;
                 var residents = Residents(key, species.defName);
                 return Active.Locality.Cohort.TotalCount + residents.Length <= Capacity
                     && residents.All(resident => Countable(resident, Active.Map.Tile, Active.Map)) ? null : refusal;
             }
+
+            private bool ValidTrigger(string trigger, IGuSourceAsset asset) => Active.Lure == null
+                ? trigger == AmbientTrigger && asset == null
+                : trigger == GuSourceTriggers.PhysicalLure && asset is GuDeployedLureAsset deployed
+                    && deployed.Matches(Active.Lure, Active.Cell) && deployed.CanIssueFor(Active.Species);
+
             public string PlacementRefusal => "The Gu needs open, suitable natural habitat.";
-            public bool PlacementReady(Map map, IntVec3 cell, string trigger) => trigger == AmbientTrigger
-                && Active is { } active && active.Map == map && active.Cell == cell && HasUniqueIdentity
-                && AmbientHabitat(map, cell, active.Species.surfaceHabitat);
+            public bool PlacementReady(Map map, IntVec3 cell, string trigger) => Active is { } active
+                && active.Map == map && active.Cell == cell && HasUniqueIdentity && AmbientHabitat(map, cell, active.Species.surfaceHabitat)
+                && (active.Lure == null ? trigger == AmbientTrigger
+                    : trigger == GuSourceTriggers.PhysicalLure && active.Lure.CanAttractFrom(cell));
         }
     }
 }

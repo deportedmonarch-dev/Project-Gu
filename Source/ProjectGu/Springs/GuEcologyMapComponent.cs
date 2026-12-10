@@ -42,6 +42,10 @@ namespace ProjectGu.Springs
 
         internal bool ContainsSpring(CompGuSpiritSpring spring) => springs.Contains(spring);
 
+        internal CompGuSpiritSpring[] SpringsInRange(IntVec3 cell, float radius) => springs
+            .Where(spring => spring.parent.Spawned && spring.parent.Position.DistanceToSquared(cell) <= radius * radius)
+            .OrderBy(spring => spring.parent.Position.DistanceToSquared(cell)).ThenBy(spring => spring.parent.thingIDNumber).ToArray();
+
         internal bool HasOtherSpringWithId(CompGuSpiritSpring spring) => springs.Any(other =>
             other != spring && other.parent.Spawned && other.parent.Map == map && other.HabitatId == spring.HabitatId);
 

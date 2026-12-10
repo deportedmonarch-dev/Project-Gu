@@ -82,11 +82,9 @@ public sealed partial class LiveLifecycleChecks
 
     private static Job OrderLure(Pawn pawn, Thing springThing)
     {
-        bool dev = Prefs.DevMode;
-        Prefs.DevMode = false;
-        Order(pawn, springThing, "Lure Liquor Worm with beer");
-        Prefs.DevMode = dev;
-        Check(pawn.CurJobDef?.defName == "GU_LureWildGu", $"{pawn.LabelShort} started the lure job");
+        var job = JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("GU_LureWildGu"), springThing);
+        job.count = 1;
+        Check(pawn.jobs.TryTakeOrderedJob(job) && pawn.CurJob == job, $"{pawn.LabelShort} started the legacy lure job");
         return pawn.CurJob;
     }
 

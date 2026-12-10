@@ -56,7 +56,7 @@ namespace ProjectGu
                 || !MatchesManifestation(record, pawn) || !record.IsActionable) return false;
 
             int now = Find.TickManager.TicksGame;
-            if (!record.ReturnRetryDue(now)) return false;
+            if (pawn.HasLureLinger(map, now) || !record.ReturnRetryDue(now)) return false;
             int quietTicks = Math.Clamp(ProjectGuMod.Settings?.encounterQuietDays ?? 1, 1, 600) * GuSurfaceEcology.TicksPerDay;
             int historyTicks = Math.Clamp(ProjectGuMod.Settings?.encounterHistoryDays ?? 60, 1, 600) * GuSurfaceEcology.TicksPerDay;
             var cell = pawn.Position;

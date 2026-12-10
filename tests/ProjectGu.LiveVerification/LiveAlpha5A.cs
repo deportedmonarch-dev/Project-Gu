@@ -267,7 +267,7 @@ public sealed partial class LiveLifecycleChecks
         Check(disciple.IsColonistPlayerControlled && disciple.Map == cave && !disciple.Downed,
             $"The disciple can act at the spring (controlled {disciple.IsColonistPlayerControlled}, downed {disciple.Downed}, mental {disciple.MentalStateDef?.defName}, drafted {disciple.Drafted}, map {disciple.Map}, food {disciple.needs?.food?.CurLevelPercentage:P0})");
         var known = registry.Records.ToHashSet();
-        Order(disciple, springThing, "Lure Liquor Worm with beer");
+        OrderLure(disciple, springThing);
         TickUntil(() => registry.Records.Count > known.Count, 3000, "The lure drew a wild Liquor Worm");
         var second = registry.Records.Single(record => !known.Contains(record));
         Check(TotalItems(cave, ThingDefOf.Beer) == beer - 1 && spring.MatureCountFor(LiquorSpecies) == mature - 1 && second.GetState<GuNourishment>() == null

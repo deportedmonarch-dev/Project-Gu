@@ -59,18 +59,24 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         if (ClanSession) StartClanSessionGame();
         else if (GenCommandLine.CommandLineArgPassed("gupriority0bootstrap"))
             Run(() => GameDataSaveLoader.SaveGame(SaveName), "bootstrap");
+        else if (Hunting) Run(ExerciseHunting, "new");
         else Run(NewCheck, "new");
     }
 
     public override void LoadedGame()
     {
         if (ClanStart) NoteClanLoadedGame();
+        if (Hunting) Find.TickManager.Pause();
         pending = LoadedGameCheck;
     }
 
     private void LoadedGameCheck()
     {
-        if (GenCommandLine.CommandLineArgPassed("gupriority0fixture")) Run(NewCheck, "new");
+        if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntingvisual")) huntingVisual = HuntingVisual().GetEnumerator();
+        else if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntinglegacy")) Run(VerifyHuntingLegacy, "legacy");
+        else if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntingfinish")) Run(FinishHunting, "finish");
+        else if (Hunting) Run(ResolveHunting, "resolution");
+        else if (GenCommandLine.CommandLineArgPassed("gupriority0fixture")) Run(NewCheck, "new");
         else if (C3Stage is { } c3Stage) Run(VerifyCultivatorMigration, c3Stage);
         else if (CultivatorLifecycle && GenCommandLine.CommandLineArgPassed("gucultivatorreload2")) Run(VerifyCultivatorLifecycleSecondReload, "reload2");
         else if (CultivatorLifecycle && GenCommandLine.CommandLineArgPassed("gucultivatorinvalid")) Run(VerifyCultivatorInvalidSave, "invalid");
@@ -129,6 +135,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
     public override void GameComponentUpdate()
     {
         UpdateAlpha2Visual();
+        UpdateHuntingVisual();
         if (pending == null || LongEventHandler.AnyEventNowOrWaiting) return;
         Action run = pending;
         pending = null;

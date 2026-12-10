@@ -229,9 +229,7 @@ namespace ProjectGu
                 string ownerId = record.Refinement?.CultivatorId;
                 string ownerStatus = string.IsNullOrWhiteSpace(ownerId) ? "Unrefined; no cultivator recognizes this Gu."
                     : $"Recognized cultivator: {Current.Game?.GetComponent<GuWorldComponent>()?.FindCultivator(ownerId)?.CachedName ?? ownerId}";
-                binding = $"Species: {record.Species?.label ?? record.SpeciesDefName}\nIndividual identity: {record.Id}"
-                    + $"\nPhysical custody: {observed.Form}" + (observed.HolderId == null ? "" : $" ({observed.HolderId})")
-                    + $"\nRefinement allegiance: {ownerStatus}";
+                binding = $"Species: {record.Species?.label ?? record.SpeciesDefName}\nRefinement allegiance: {ownerStatus}";
                 var nourishment = Sustenance.GuSustenance.Snapshot(registry, record);
                 if (nourishment.Simulated)
                     binding += $"\nNourishment: {Interface.ITab_Pawn_Aperture.LevelLabel(nourishment.Level)}, "
@@ -242,7 +240,9 @@ namespace ProjectGu
                 if (record.RefinementProcess is { IsValid: true } process)
                     binding += $"\nWill-enforcement: {process.CompletedWorkTicks * 100 / process.TotalWorkTicks}% complete; "
                         + $"{process.EssenceSpent:0.0}/{process.TotalEssenceCost:0.0} essence spent";
-                if (Prefs.DevMode) binding += "\n" + record.DebugDescription;
+                if (Prefs.DevMode)
+                    binding += $"\nIndividual identity: {record.Id}\nPhysical custody: {observed.Form}"
+                        + (observed.HolderId == null ? "" : $" ({observed.HolderId})") + "\n" + record.DebugDescription;
             }
             else
             {

@@ -18,6 +18,11 @@ namespace ProjectGu
         private Pawn curiosityTarget;
         private int curiosityUntil;
         private int nextEvadeTick;
+        private string lureDeployment;
+        private int lureMap = -1;
+        private IntVec3 lureCell = IntVec3.Invalid;
+        private int lureUntil;
+        private int lureRevision;
         private GuSpeciesDef Species => Current.Game?.GetComponent<GuIndividualRegistry>()?.Resolve(this)?.Species;
         internal bool UsesSurfaceEncounter => Species?.HasSurfacePopulation == true;
 
@@ -68,6 +73,11 @@ namespace ProjectGu
             Scribe_References.Look(ref curiosityTarget, "guCuriosityTarget");
             Scribe_Values.Look(ref curiosityUntil, "guCuriosityUntil");
             Scribe_Values.Look(ref nextEvadeTick, "guNextEvadeTick");
+            Scribe_Values.Look(ref lureDeployment, "guLureDeployment");
+            Scribe_Values.Look(ref lureMap, "guLureMap", -1);
+            Scribe_Values.Look(ref lureCell, "guLureCell", IntVec3.Invalid);
+            Scribe_Values.Look(ref lureUntil, "guLureUntil");
+            Scribe_Values.Look(ref lureRevision, "guLureRevision");
         }
 
         public override void SpawnSetup(Map map, bool respawningAfterLoad)
@@ -98,9 +108,44 @@ namespace ProjectGu
         {
             if (releaseSuppressed) return;
             base.TickInterval(delta);
+            if (HasLureLinger(Map, Find.TickManager.TicksGame))
+            {
+                if (Spawned && !Downed && !InMentalState && this.IsHashIntervalTick(250, delta))
+                    ReturnTowardLure();
+                return;
+            }
             if (Spawned && Faction == null && !Downed && !InMentalState && !Position.Fogged(Map) && this.IsHashIntervalTick(250, delta)
                 && Species is { HasSurfacePopulation: true, wildCuriosityChancePerHour: > 0f } species)
                 ObserveCuriosity(species);
+        }
+
+        internal bool HasLureLinger(Map map, int now) => now < lureUntil && lureDeployment != null
+            && !releaseSuppressed && !Dead && Faction == null && lureRevision == GuRevision
+            && map != null && lureMap == map.uniqueID && lureCell.InBounds(map);
+
+        internal void BeginLureLinger(int mapId, IntVec3 cell, int deadline, string deployment)
+        {
+            lureMap = mapId;
+            lureCell = cell;
+            lureUntil = deadline;
+            lureDeployment = deployment;
+            lureRevision = GuRevision;
+        }
+
+        private void ReturnTowardLure()
+        {
+            if (Position.DistanceToSquared(lureCell) <= 9 || CurJob?.def == JobDefOf.Flee
+                || !jobs.IsCurrentJobPlayerInterruptible()
+                || CurJob?.def == JobDefOf.Goto && CurJob.targetA.Cell.DistanceToSquared(lureCell) <= 9) return;
+            foreach (var cell in GenRadial.RadialCellsAround(lureCell, 3f, true))
+            {
+                if (!cell.InBounds(Map) || !cell.Standable(Map) || cell.GetFirstPawn(Map) != null
+                    || !this.CanReach(cell, PathEndMode.OnCell, Danger.Some)) continue;
+                var move = JobMaker.MakeJob(JobDefOf.Goto, cell);
+                move.expiryInterval = Math.Max(1, lureUntil - Find.TickManager.TicksGame);
+                jobs.StartJob(move, JobCondition.InterruptOptional);
+                break;
+            }
         }
 
         private bool CuriousAbout(Pawn pawn) => pawn != null && pawn == curiosityTarget && Find.TickManager.TicksGame < curiosityUntil;
@@ -190,6 +235,12 @@ namespace ProjectGu
             });
         }
 
-        public override string GetInspectString() => GuIndividualRegistry.InspectProjection(this, base.GetInspectString());
+        public override string GetInspectString()
+        {
+            string text = base.GetInspectString();
+            if (Spawned && HasLureLinger(Map, Find.TickManager.TicksGame))
+                text += $"\nLingering near a lure site for {(lureUntil - Find.TickManager.TicksGame).ToStringTicksToPeriod()}.";
+            return GuIndividualRegistry.InspectProjection(this, text);
+        }
     }
 }

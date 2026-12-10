@@ -12,9 +12,35 @@ Basic Gu Hunting research gates the alcohol-soaked lure recipe at a primitive Gu
 | Successful Gu lingering duration | 60,000 ticks |
 | Consumption | Entire lure |
 
-These values describe the later deployment behavior. The equipment slice is limited to research, the workbench, the physical lure, the recipe and the data definition. Keep the temporary Liquor Worm spring lure until its physical replacement is operational in Slice 5A-2. Preserve the current species roster and accepted spirit spring behavior.
+Slice 5A-1 delivered the research, workbench, physical lure, recipe and deployment data. Slice 5A-2 applies the values above to each deployed lure.
 
-Before equipment acceptance, check research availability and recipe gating, exact ingredient consumption and output through a native bill, ordinary storage, stacking and hauling, and persistence after a fresh-process reload. Regress existing Gu acquisition, awakening and spring behavior. Equipment data needs no periodic scanning. Preserve the verified installable payload and manifest.
+The equipment verification covers research and recipe gating, exact consumption and output through a native bill, ordinary storage, stacking and hauling, and persistence after a fresh-process reload. It also covers existing Gu acquisition, awakening and spring behavior.
+
+### Owner acceptance of Slice 5A-1
+
+The owner confirmed all six gameplay checks passed and accepted Slice 5A-1 at baseline `faf5a40455f0e3e3773a8be096604f1e761f9913` in the Slice 5A-2 handoff on 2026-12-10. The automated equipment verification is recorded separately below.
+
+## Slice 5A-2 physical deployment and attraction
+
+After Basic Gu Hunting, use **Architect → Orders → Deploy Gu lure** to mark one cell. A colonist assigned to Hauling reserves the cell and one reachable, unforbidden alcohol-soaked lure. The pawn carries it in the native carry tracker and sets it out at the marked cell. The active lure retains the exact single item. Completing the job removes the designation. Native Cancel withdraws a pending order. Both mortals and Gu Masters can do the work.
+
+The active lure has one attraction opportunity at 30,000 ticks. Its saved identity and deployment tick determine the roll. A spent lure stays in place until its 60,000-tick expiration. Selection shows the active radius, and inspection shows whether an opportunity remains and when the lure expires. A successful draw consumes the whole lure and leaves an independently saved lingering target at the deployment cell for 60,000 ticks.
+
+Compatible species are declared on the lure Def. A reachable compatible wild Gu within the radius has priority and keeps its identity. Hidden attraction uses the registry's source transaction, with a receipt linking the exact lure, source and cohort debit. A spring needs its anchor within range, a reachable open manifestation cell within both the lure radius and six cells of the spring, and an eligible mature adult. An already manifested Gu of the same species from that spring limits additional emergence. Surface attraction uses established local cohorts and suitable ground within range. Exhausted springs can still supply eligible adults. Attraction issues at most one claim per deployment, and a Gu under a valid lingering claim is unavailable to another lure.
+
+Lingering Gu use native movement when they stray from the site. They can move, flee and be captured. Lingering suspends ordinary surface return through the saved deadline. Pending legacy spring-luring jobs retain their original driver, bait and receipt semantics across load. The spring inspector directs new acquisition to the physical lure order.
+
+Each map maintains a transient due queue rebuilt from its deployed objects. Each active position adds one queued event at a time and each map services up to eight due events per tick. Attraction checks nearby cells and eligible sources only when that opportunity is due. Scent is a small native fleck on the visible map.
+
+### Slice 5A-2 automated verification
+
+The managed suite and game-linked build passed. The native Hunting profile on RimWorld 1.7.5028 rev893 exercised the research gate, native recipe, exact stack split, forbidden and blocked placement, competing orders, cancellation, mortal and Gu Master deployment, and production lure parameters. Fresh processes loaded the saves immediately before and after attraction. The fixture verified one settled hidden draw from overlapping lures, existing Gu attraction under the original identity, a failed roll followed by expiration, an empty source, capture during lingering, ordinary surface return after lingering, and a pending legacy order that spent one beer and debited one adult after reload. A deliberately interrupted surface materialization preserved the stock, the lure and the registry.
+
+An additional run on the same package roofed every eligible surface cell within range. Even with a guaranteed successful roll and a compatible cohort, unsuitable habitat left the population and lure intact. Rendered native inspection checks covered the active radius, spent status and the lingering Gu's countdown.
+
+Awakening, Spring Diversity, Botanical, Encounter Return and Slice 0 passed on a separate native campaign using the same gameplay implementation before the final inspection and selection refinements. Slice 0's historical Alpha 5A and owner-logistics inputs were unavailable in this checkout. The Hunting fixture saved and reloaded the legacy job with its shipped driver and save shape.
+
+The exact tested installable package, SHA-256 manifest, native logs and rendered inspection images are retained locally under `local-references/gu-hunting-slice-5a2/`. The package requires the normal Project GU RimWorld 1.7 and Harmony setup.
 
 ## Approved direction for later slices
 
@@ -22,6 +48,7 @@ Before equipment acceptance, check research availability and recipe gating, exac
 - Local attraction draws from existing eligible populations and creates no additional individuals. A future advanced or border-compatible lure may probabilistically introduce at most one external Gu into the local hidden population without generating neighboring maps or simulating their populations. External attraction may fail or bring an alternative arrival such as an ordinary bear, a wild man or one vagrant mortal. Reuse native wildlife and quest behavior where practical.
 - Individually designated lure positions and hunting zones use shared deployment mechanics. Zones support active lure quotas, a minimum undeployed reserve, automatic replacement, one-time deployment and pausing. Assigned hunters autonomously capture suitable Gu within their capabilities. Generic scouting should resemble native wandering or exploration.
 - Project GU owns the hunting mechanics. Society Core governs institutional assignments, budgets, permissions and autonomous priorities. Preserve ecological conservation, individual identity and settled attraction outcomes across save/load. Persist the outcome of the deployment-cycle roll so repeated checks and reloads cannot reroll it.
+- New Gu species and artificial propagation remain deferred.
 
 ## Native visual reference study
 

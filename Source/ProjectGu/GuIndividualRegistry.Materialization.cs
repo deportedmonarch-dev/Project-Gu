@@ -645,6 +645,15 @@ namespace ProjectGu
         /// guard, so no save can capture a half-settled state. A failed spend is a durable <see cref="GuAssetSettlement.Interrupted"/>
         /// outcome that a replay of the same intent retries with the same asset.
         /// </summary>
+        internal void RetryDeployedLureSettlement(GuRecord record, Hunting.GuDeployedLureAsset asset)
+        {
+            if (!CanUseCustody || record?.CreationEvidence?.Trigger != GuSourceTriggers.PhysicalLure) return;
+            CustodyTransitionInProgress = true;
+            string reason = null;
+            try { SettleAsset(record, asset, ref reason); }
+            finally { CustodyTransitionInProgress = false; }
+        }
+
         private static void SettleAsset(GuRecord record, IGuSourceAsset asset, ref string reason)
         {
             if (record.CreationEvidence is not { Settlement: GuAssetSettlement.Pending or GuAssetSettlement.Interrupted } receipt

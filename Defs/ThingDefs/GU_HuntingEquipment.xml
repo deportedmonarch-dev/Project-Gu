@@ -64,7 +64,35 @@
         <attractionChance>0.5</attractionChance>
         <successfulLingerTicks>60000</successfulLingerTicks>
         <consumeEntireLure>true</consumeEntireLure>
+        <compatibleSpecies><li>GU_LiquorWorm</li></compatibleSpecies>
       </li>
     </modExtensions>
+  </ThingDef>
+  <ThingDef>
+    <defName>GU_DeployedLure</defName>
+    <label>deployed lure</label>
+    <description>A lure set out to attract nearby wild Gu.</description>
+    <thingClass>ProjectGu.Hunting.Building_GuDeployedLure</thingClass>
+    <category>Building</category>
+    <graphicData>
+      <texPath>ProjectGU/Items/AlcoholSoakedLure</texPath>
+      <graphicClass>Graphic_Random</graphicClass>
+      <drawSize>(0.85,0.85)</drawSize>
+    </graphicData>
+    <drawerType>MapMeshOnly</drawerType>
+    <altitudeLayer>Item</altitudeLayer>
+    <passability>Standable</passability>
+    <tickerType>Rare</tickerType>
+    <selectable>true</selectable>
+    <statBases>
+      <MaxHitPoints>50</MaxHitPoints>
+      <Flammability>1</Flammability>
+    </statBases>
+    <building>
+      <canLandGravshipOn>true</canLandGravshipOn>
+      <deconstructible>false</deconstructible>
+      <claimable>false</claimable>
+      <draftAttackNonDeconstructable>false</draftAttackNonDeconstructable>
+    </building>
   </ThingDef>
 </Defs>

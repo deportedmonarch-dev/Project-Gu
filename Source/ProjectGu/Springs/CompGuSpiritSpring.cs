@@ -231,28 +231,6 @@ namespace ProjectGu.Springs
                     MessageTypeDefOf.NeutralEvent, false);
         }
 
-        private IEnumerable<Gizmo> EncounterGizmos()
-        {
-            if (!PopulationAvailable || parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map)) yield break;
-            foreach (GuPopulationRecord cohort in Cohorts)
-            {
-                if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)
-                    || !species.UsesLureEncounter) continue;
-                string speciesName = species.label;
-                string lures = string.Join(" or ", species.encounterLures.Select(lure => lure.label));
-                var lureInfo = new Command_Action
-                {
-                    defaultLabel = $"Lure {speciesName}",
-                    defaultDesc = $"Select a colonist and right-click the spring to lure {speciesName} with {lures}. "
-                        + $"The bait is spent when a Gu from this spring appears.\n\nMature {speciesName} here: {cohort.MatureCount}.",
-                    action = () => Messages.Message($"Select a colonist, then right-click the spring to lure a {speciesName} with {lures}.",
-                        new LookTargets(parent), MessageTypeDefOf.NeutralEvent, false)
-                };
-                if (cohort.MatureCount <= 0) lureInfo.Disable($"No mature {speciesName} remain at this spring.");
-                yield return lureInfo;
-            }
-        }
-
         /// <summary>A species whose wild individuals a player may encounter from a spring (never developer test species).</summary>
         private static bool EncounterableSpecies(string defName, out GuSpeciesDef species)
         {
@@ -270,7 +248,7 @@ namespace ProjectGu.Springs
             {
                 if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)) continue;
                 string how = species.UsesLureEncounter
-                    ? $"lure with {string.Join(" or ", species.encounterLures.Select(lure => lure.label))} (right-click the spring with a colonist)"
+                    ? "deploy a compatible Gu lure within range (Architect > Orders)"
                     : species.defName == HopeSpecies
                         ? "appears naturally near the spring when there is an adult beyond the one kept for awakening"
                         : "appears naturally near the spring";
@@ -312,12 +290,19 @@ namespace ProjectGu.Springs
             if (MatureCountFor(species.defName) <= retainedAdults)
                 return $"No mature {species.label} is available to emerge.";
 
-            var registry = Current.Game.GetComponent<GuIndividualRegistry>();
-            if (parent.Map.mapPawns.AllPawnsSpawned.Any(pawn => pawn is Pawn_GuWildProjection
-                { Dead: false, Faction: null, ReleaseSuppressed: false } wild
-                && registry.Resolve(wild) is { } record && record.OriginId == HabitatId && record.SpeciesDefName == species.defName))
+            if (HasManifestedGu(species))
                 return $"A wild {species.label} from this spring is already present.";
             return null;
+        }
+
+        private bool HasManifestedGu(GuSpeciesDef species)
+        {
+            var registry = Current.Game.GetComponent<GuIndividualRegistry>();
+            return parent.Map.mapPawns.AllPawnsSpawned.Any(pawn => pawn is Pawn_GuWildProjection
+                { Dead: false, Faction: null, ReleaseSuppressed: false } wild
+                && registry.FindRecord(wild.GuId) is { } record && registry.ProjectionOf(record) == wild
+                && GuIndividualRegistry.IsAuthorized(record, wild) && record.OriginId == HabitatId
+                && record.SpeciesDefName == species.defName);
         }
 
         internal bool TryManifestWildGu(GuSpeciesDef species, GuIndividualRegistry registry, out GuRecord individual, out string reason)
@@ -387,7 +372,6 @@ namespace ProjectGu.Springs
         public override IEnumerable<Gizmo> CompGetGizmosExtra()
         {
             foreach (Gizmo g in base.CompGetGizmosExtra()) yield return g;
-            foreach (Gizmo gizmo in EncounterGizmos()) yield return gizmo;
             if (Prefs.DevMode && parent.Spawned)
             {
                 foreach (Gizmo gizmo in ProductionGizmos())
@@ -445,7 +429,6 @@ namespace ProjectGu.Springs
         }
         public override IEnumerable<FloatMenuOption> CompFloatMenuOptions(Pawn selPawn)
         {
-            foreach (var lure in LureFloatMenuOptions(selPawn)) yield return lure;
             if (selPawn == null || !selPawn.IsColonistPlayerControlled || !parent.Spawned) yield break;
             GuWorldComponent world = Current.Game?.GetComponent<GuWorldComponent>();
             var record = world?.GetOrCreate(selPawn);
