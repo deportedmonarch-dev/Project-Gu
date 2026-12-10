@@ -12,9 +12,11 @@ Development continues on `feature/alpha6-spring-diversity` from the published pu
 - A level saves each new resource claim under a separate ID. Existing cohorts, receipts, reserve and production clocks follow that claim through detachment. Replacing an anchor at its recorded cell reuses its balances. An authorized level regeneration uses the saved layout seed, reattaches existing claims and skips founding flora and cohorts. A rebuilt surface entrance reuses its existing site, level and endpoint at the recorded geography and cell. Overlapping compatible plants go to the nearest spring by squared horizontal distance with a stable spring-ID tie for new springs. Two legacy anchors retain the native Thing ID tie.
 - Established springs continue to save their anchor-owned cohorts and existing Scribe keys. The new rows apply to newly established claims and do not retrofit Alpha 5B spring profiles.
 
-Profile and flora Defs support additional eligibility and stock rules. Automatic world discovery, ordinary construction, Gu introduction and breeding, specialized Earth and Water Path stock, and spring relocation remain extension points. This slice adds no species or artwork.
+Profile and flora Defs support additional eligibility and stock rules. Automatic world discovery, ordinary construction, Gu introduction and breeding, specialized Earth and Water Path stock, and spring relocation remain extension points.
 
 ## Owner acceptance corrections
+
+The owner accepted the functionality of commit `49620ed`. The grass and soil visuals have a separate rendered acceptance gate.
 
 - Ambient Hope Gu use cached, spaced cells across the spring habitat, with suitable water and nearby banks first. Each available mature Hope Gu occupies one presentation slot up to the 14-spirit limit. The renderer checks each slot for fog and obstructions before drawing. Juvenile growth and awakening affect the count through the existing spring ledger and ecology clock.
 - The authored Gu Yue profile supplies wild Moon Orchids and its starting Moonlight Gu. Legacy spring defaults no longer start those cohorts or refill orchid vacancies. Existing plants and saved Gu remain in place. A grower can sow Moon Orchids with seeds on qi-rich soil, and the existing harvest jobs still collect seeds and petals. Planting and cultivated spring founding do not add Moonlight Gu.
@@ -22,6 +24,18 @@ Profile and flora Defs support additional eligibility and stock rules. Automatic
 The correction passed `scripts/verify.ps1` and the headless `Awakening`, `Botanical`, `Core`, and `Alpha5B` profiles in campaign `ef758c69823d4db7bedb2476331246be`. The original diversity fixture assumed a temperate quicktest tile. Campaign `4638dfd55c7b4a33860d871bc21cd8fe` passed `SpringDiversity` new generation, fresh-process reload and the archived Alpha 5B save with the fixture's wet source conditions controlled. Both campaigns used identical 131-file Project GU payloads and recorded zero game-copy changes and zero isolation problems. The original archived save hash matched before and after the final run.
 
 The exact payload is preserved locally under `tests/obj/Slice4-Acceptance-Payload/ProjectGU-LivingCultivation`. Its `ProjectGu.dll` SHA-256 is `2F7F05B0E08C5DB61651AED8C8AD49E022CE59C02C1CD6647C15849103E85839`. Native checks covered the slot count, habitat selection, and fog rejection. Rendered visual acceptance remains with the owner.
+
+## Spirit Grass and qi-rich soil visual correction
+
+- Spirit Grass uses original green tufts with staggered blades and cyan tips. Following owner feedback, three blade tips per tuft have stronger cool highlights for dim cavern lighting. The legacy patch Def uses the same treatment across its four existing variants.
+- Qi-rich soil uses an original seamless brown earth texture with sparse muted flecks. Local vanilla Grass, Anima Grass and Soil served as visual references for the independently drawn assets.
+- The authored and wet cavern layouts already use `GU_PrimevalQiRichSoil` for their soil cells. Dry caverns use stone. Water, exposed stone and natural rock keep their existing placement. Additional qi-rich cells could expand flora and sowing eligibility or satisfy a spring profile's minimum qi-soil count, so the correction uses the existing terrain footprint. Save data and fertility, density and population rules are identical to the accepted baseline.
+
+The exact 131-file visual payload is preserved locally at `tests/obj/Slice4Visual/OwnerReview/ProjectGU-LivingCultivation`. Its `.projectgu-install.json` SHA-256 is `DC2FF0AD0721AC3F150E9B6CF64FA5EB1DD74C2F2263A958CAFDA04EDA3CC8EA`. It reuses the production assembly from the accepted baseline.
+
+On RimWorld `1.7.5028 rev893`, `scripts/verify.ps1 -Focused` passed structural checks, game-linked compilation and managed verification. All 131 payload entries matched both the disposable installation and native campaign `973d9378f8c84ff2827b29327259a4fb`. The campaign passed SpringDiversity generation, fresh-process reload and the copied Alpha 5B save. The new and reload stages checked the soil Def across the generated habitats. All 20 owner artwork hashes matched.
+
+The final campaign also passed rendered inspection using a known-good copied Alpha 5B save. The wider visual run on the previous palette stopped before the screenshot stage because its randomized grower had 98% harvest yield and the fixture expected full yield. The final gameplay-zoom capture shows green tufts with visible cyan tips in the dim authored cavern. The captures and logs are under `tests/obj/Slice4Visual/OwnerReview` for rendered owner acceptance.
 
 ## Owner gameplay check
 

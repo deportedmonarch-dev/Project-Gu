@@ -46,6 +46,8 @@ public sealed partial class LiveLifecycleChecks
             "A dry rocky spring owns a separate mineral reserve and no unsupported stock");
         Check(noMatch.Resource is { ProfileName: null } && noMatch.Reserve == 0 && noMatch.HopeGuAvailable == 0,
             "A flat dry site records an established empty spring when no profile qualifies");
+        foreach (var spring in new[] { featured, natural, rocky, noMatch })
+            VerifySpringHabitatSoil(spring);
         rocky = RegenerateRockyFixture(pawn, home, rock, rocky);
         foreach (var ordinary in new[] { natural, rocky, noMatch })
         {
@@ -285,6 +287,15 @@ public sealed partial class LiveLifecycleChecks
         spring.HopeGuAvailable, spring.HopeGuJuvenile, DisplayedAdults(spring), spring.MatureCountFor("GU_MoonlightGu"),
         spring.parent.Map.listerThings.ThingsOfDef(NativeOrchid).Count);
 
+    private static void VerifySpringHabitatSoil(CompGuSpiritSpring spring)
+    {
+        Map cave = spring.parent.Map;
+        var habitat = cave.AllCells.Where(spring.HabitatContains).Select(cell => cell.GetTerrain(cave)).ToArray();
+        int soil = habitat.Count(terrain => terrain.categoryType == TerrainDef.TerrainCategoryType.Soil);
+        int qiRich = habitat.Count(terrain => terrain == QiSoil);
+        Check(soil == qiRich, $"All {soil} soil cells in {spring.HabitatId} are qi-rich ({qiRich} found)");
+    }
+
     private static void VerifySpringDiversityReload()
     {
         var expected = JsonSerializer.Deserialize<SpringProof[]>(File.ReadAllText(DiversityStatePath));
@@ -296,6 +307,7 @@ public sealed partial class LiveLifecycleChecks
             var spring = springs[proof.Id];
             Check(Proof(spring, proof.ReceiptId) == proof && spring.Resource?.Anchor == spring.parent,
                 $"Fresh load restored stock, ownership and support at {proof.Id}");
+            VerifySpringHabitatSoil(spring);
             if (proof.ReceiptId is { } id)
                 Check(IndividualRegistry.FindRecord(id)?.OriginId == proof.Id, "The issued Gu still resolves to its exact spring claim");
         }
