@@ -22,7 +22,7 @@ namespace ProjectGu.Springs
             {
                 IntVec3 garden = ActiveApproach + new IntVec3(4, 0, 0);
                 if (garden.InBounds(map) && garden.Standable(map))
-                    fixedGlowers.Add(map.glowGrid.RegisterCustomGlower(garden, 8f, new ColorInt(76, 95, 94), 0f, false));
+                    fixedGlowers.Add(map.glowGrid.RegisterCustomGlower(garden, 8f, new ColorInt(87, 99, 106), 0f, false));
                 var shore = GuSpringCavernLayout.MainBasinDistances(parent.OccupiedRect(), cell => cell.InBounds(map),
                     cell => cell.GetTerrain(map).IsWater);
                 var used = new HashSet<IntVec3>();
@@ -34,7 +34,7 @@ namespace ProjectGu.Springs
                         .Select(entry => entry.Key).OrderBy(candidate => (candidate - origin).LengthHorizontalSquared)
                         .FirstOrDefault(IntVec3.Invalid);
                     if (!cell.IsValid || !used.Add(cell)) continue;
-                    fixedGlowers.Add(map.glowGrid.RegisterCustomGlower(cell, 9f, new ColorInt(59, 86, 97), 0f, false));
+                    fixedGlowers.Add(map.glowGrid.RegisterCustomGlower(cell, 9f, new ColorInt(86, 99, 110), 0f, false));
                 }
             }
 

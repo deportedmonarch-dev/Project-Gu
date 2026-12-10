@@ -65,6 +65,10 @@ public sealed partial class LiveLifecycleChecks
         foreach (var wait in Shot("02-hope-spirits-off")) yield return wait;
         ProjectGuMod.Settings.ambientSpirits = true;
 
+        Find.CameraDriver.SetRootPosAndSize(spring.PoolFocalCell.ToVector3Shifted() + new Vector3(0f, 0f, -4f), 15f);
+        yield return Frames(14);
+        foreach (var wait in Shot("03-spring-pool-and-banks")) yield return wait;
+
         // 2. On-screen multi-selection of orchids, as a double-click selects them.
         var orchids = cave.listerThings.ThingsOfDef(OrchidDef).OfType<Plant>().ToList();
         var focus = orchids.OrderBy(plant => plant.Position.DistanceTo(springThing.Position)).First();

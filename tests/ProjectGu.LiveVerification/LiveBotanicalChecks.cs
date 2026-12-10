@@ -141,8 +141,10 @@ public sealed partial class LiveLifecycleChecks
     {
         var grass = cave.listerThings.ThingsOfDef(NativeGrass);
         var orchids = cave.listerThings.ThingsOfDef(NativeOrchid);
-        Check(grass.Count == 110 && grass.All(plant => plant is Plant) && NativeGrass.plant.maxMeshCount == 9
-            && NativeGrass.pathCost == 0, "The new cavern contains a dense native grass field with bounded meshes");
+        Check(grass.Count == 110 && grass.All(plant => plant is Plant) && NativeGrass.pathCost == 0,
+            "The new cavern keeps 110 standable native Spirit Grass plants");
+        Check(NativeGrass.plant.maxMeshCount == 1 && grass.All(plant => plant.Graphic is Graphic_Random { SubGraphicsCount: 4 }),
+            "Native section rendering uses four tuft variants with one mesh per plant");
         Check(orchids.Count == expectedOrchids && orchids.All(plant => plant is Plant && plant.Position.GetTerrain(cave) == QiSoil),
             "The native orchids are rooted in Qi-rich soil");
         Check(spring.HabitatSupport == 7, "The botanical field preserves the seven-support baseline");
