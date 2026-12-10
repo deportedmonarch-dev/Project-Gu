@@ -75,10 +75,19 @@ public sealed partial class LiveLifecycleChecks
         Check(PlantUtility.CanNowPlantAt(NativeOrchid, surfaceCell, home, false),
             "The same empty surface cell accepts Moon Orchid on Qi soil without a spring");
         Check(GuPocketProbeComponent.TryGetIndependentEndpoint(exit, out _, out _), "Cave route remains registered");
-        VerifySouthernProduction(spring, pawn);
+        VerifyShoreProduction(spring, pawn);
         Current.Game.CurrentMap = cave;
+        var selection = new TargetingParameters
+        {
+            mustBeSelectable = true,
+            canTargetBuildings = true,
+            mapObjectTargetsMustBeAutoAttackable = false
+        };
+        var focus = spring.PoolFocalCell;
+        Check(!focus.Fogged(cave) && GenUI.ThingsUnderMouse(focus.ToVector3Shifted(), 1f, selection).Contains(spring.parent),
+            "The normal native selector finds the saved spring building when clicking its visible water focus");
         GameDataSaveLoader.SaveGame(SaveName);
-        Report("Native flora, garden sowing, ecosystem lighting, wet outputs, dry fallback and blocked-output conservation passed.");
+        Report("Native flora, garden sowing, pool lighting, dry shore outputs and blocked-output conservation passed.");
     }
 
     private static void VerifyNativeGrowth(Plant grass, Plant orchid)
@@ -113,10 +122,11 @@ public sealed partial class LiveLifecycleChecks
         Check(spring.HopeGuAvailable == 3 && cave.listerThings.ThingsOfDef(NativeOrchid).Cast<Plant>()
             .Count(plant => plant.DeliberatelyCultivated()) == 1, "Cohort and native sown plant survived reload");
         var outlets = spring.CavernOutputs().ToArray();
-        Check(outlets[0].Cell.GetTerrain(cave).IsWater && cave.listerThings.ThingsOfDef(StoneDef)
-            .Any(thing => thing.Position == outlets[0].Cell && thing.stackCount == 200)
-            && cave.listerThings.ThingsOfDef(StoneDef).Sum(thing => thing.stackCount) == 202,
-            "The original wet and shoreline stacks survived reload");
+        var stones = cave.listerThings.ThingsOfDef(StoneDef);
+        Check(stones.Any(thing => thing.Position == outlets[0] && thing.stackCount == 200)
+            && stones.All(thing => !thing.Position.GetTerrain(cave).IsWater)
+            && stones.Sum(thing => thing.stackCount) == 201,
+            "Both dry shoreline stacks survived reload");
         var pawn = cave.mapPawns.FreeColonistsSpawned.First();
         var exit = cave.listerThings.ThingsOfDef(GuPocketSiteDef.SpiritSpring.ExitDef)
             .OfType<Building_GuPocketProbeEndpoint>().Single();
@@ -144,46 +154,49 @@ public sealed partial class LiveLifecycleChecks
         Check(approach.All(cell => cell.GetTerrain(cave) == QiSoil) && grass.All(plant => !approach.Contains(plant.Position)),
             "Plantable Qi soil keeps the approach free of wild Spirit Grass");
         cave.glowGrid.GlowGridUpdate_First();
-        var core = cave.glowGrid.VisualGlowAt(spring.parent.Position);
+        var focus = spring.PoolFocalCell;
+        var core = cave.glowGrid.VisualGlowAt(focus);
         var reflection = cave.glowGrid.VisualGlowAt(exit.Position + new IntVec3(4, 0, 0));
-        Check(core.b > core.r && core.b > 100, "The ecosystem alone lights the spring focal point");
+        Check(focus.GetTerrain(cave).IsWater && core.b > core.r && core.b > 95,
+            "The neutral-cool spring focal point lights real water");
+        Check(cave.listerThings.ThingsInGroup(ThingRequestGroup.WithCustomRectForSelector).Contains(spring.parent)
+            && (focus.Fogged(cave) || spring.parent.CustomRectForSelector?.Contains(focus) == true),
+            "The native click target uses the same existing spring anchor at the visible water focus");
         Check(reflection.g > 40 && reflection.b < core.b, "The open garden has soft reflected light below the spring focal point");
     }
 
-    private static void VerifySouthernProduction(CompGuSpiritSpring spring, Pawn pawn)
+    private static void VerifyShoreProduction(CompGuSpiritSpring spring, Pawn pawn)
     {
         Map cave = spring.parent.Map;
-        var outlets = spring.CavernOutputs().ToArray();
+        var outlets = spring.CavernOutputs().Where(cell => cell.Standable(cave)).ToArray();
         var produce = spring.CompGetGizmosExtra().OfType<Command_Action>()
             .Single(action => action.defaultLabel == "GU: Produce stone now");
         int reserve = spring.Reserve;
+        int lifetime = spring.ProductionLifetime;
+        int deadline = spring.ProductionDeadline;
 
         produce.action();
         Thing first = cave.listerThings.ThingsOfDef(StoneDef).Single();
-        Check(first.Position == outlets[0].Cell && first.Position.GetTerrain(cave) == TerrainDefOf.WaterShallow
+        Check(first.Position == outlets[0] && first.Position.GetTerrain(cave) == QiSoil
+            && GenAdj.CardinalDirections.Any(offset => (first.Position + offset).GetTerrain(cave).IsWater)
             && pawn.CanReach(first, PathEndMode.ClosestTouch, Danger.None)
             && pawn.CanReserve(first) && first.def.selectable && first.def.EverHaulable,
-            "First emergence is a selectable, reachable, haulable stack in actual shallow water");
+            "First emergence is a selectable, reachable and haulable stack on the dry shore");
         first.stackCount = 199;
         produce.action();
-        Check(first.stackCount == 200, "Wet output merges to the native stack limit");
+        Check(first.stackCount == 200, "Shore output merges to the native stack limit");
         produce.action();
         Thing second = cave.listerThings.ThingsOfDef(StoneDef).Single(thing => thing != first);
-        Check(second.Position == outlets[1].Cell && second.Position.GetTerrain(cave).IsWater,
-            "Available second water outlet precedes the dry shore");
+        Check(second.Position == outlets[1] && !second.Position.GetTerrain(cave).IsWater,
+            "A full first shore stack sends production to another dry shore cell");
         second.stackCount = 200;
-        produce.action();
-        Thing fallback = cave.listerThings.ThingsOfDef(StoneDef).Single(thing => thing != first && thing != second);
-        Check(fallback.Position == outlets[2].Cell && fallback.Position.GetTerrain(cave) == QiSoil,
-            "Two full water stacks send production to the adjacent dry shore");
-        fallback.stackCount = 200;
-        Thing blocker = GenSpawn.Spawn(ThingDefOf.WoodLog, outlets[3].Cell, cave);
+        var blockers = outlets.Skip(2).Select(cell => GenSpawn.Spawn(ThingDefOf.WoodLog, cell, cave)).ToArray();
         int count = cave.listerThings.ThingsOfDef(StoneDef).Sum(thing => thing.stackCount);
         produce.action();
-        Check(spring.Reserve == reserve - 4 && cave.listerThings.ThingsOfDef(StoneDef).Sum(thing => thing.stackCount) == count,
-            "Four actual products debit four reserve and blocked outputs debit zero");
-        blocker.Destroy();
+        Check(spring.Reserve == reserve - 3 && spring.ProductionLifetime == lifetime + 3
+            && spring.ProductionDeadline == deadline && cave.listerThings.ThingsOfDef(StoneDef).Sum(thing => thing.stackCount) == count,
+            "Three actual products debit three reserve; blocking every dry output leaves reserve and schedule intact");
+        foreach (var blocker in blockers) blocker.Destroy();
         second.stackCount = 1;
-        fallback.stackCount = 1;
     }
 }

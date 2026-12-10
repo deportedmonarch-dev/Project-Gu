@@ -37,22 +37,17 @@
     <thingClass>Building</thingClass>
     <graphicData>
       <texPath>ProjectGU/SpiritSpringSeep</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
-      <drawSize>(2.5,2.5)</drawSize>
+      <graphicClass>ProjectGu.Presentation.Graphic_GuSpringWater</graphicClass>
+      <shaderType>TransparentPostLight</shaderType>
+      <drawSize>(4.4,4.4)</drawSize>
     </graphicData>
+    <hasCustomRectForSelector>true</hasCustomRectForSelector>
     <size>(2,2)</size>
     <passability>PassThroughOnly</passability>
     <fillPercent>0.1</fillPercent>
     <tickerType>Rare</tickerType>
     <comps>
-      <li Class="ProjectGu.Underground.CompProperties_GuCavernGlower">
-        <glowRadius>8.4</glowRadius>
-        <glowColor>(62,178,163,0)</glowColor>
-      </li>
-      <li Class="ProjectGu.Underground.CompProperties_GuBotanicalGlower">
-        <glowRadius>19</glowRadius>
-        <glowColor>(96,126,175,0)</glowColor>
-      </li>
+      <li Class="ProjectGu.Underground.CompProperties_GuCavernGlower" />
       <li Class="ProjectGu.Springs.CompProperties_GuSpiritSpring">
         <productionIntervalTicks>60000</productionIntervalTicks>
         <stonesPerCycle>1</stonesPerCycle>

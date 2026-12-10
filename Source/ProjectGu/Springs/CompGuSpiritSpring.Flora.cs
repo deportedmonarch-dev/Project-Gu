@@ -105,8 +105,6 @@ namespace ProjectGu.Springs
             usesBotanicalFlora = true;
             cavernApproach = arrival;
             FloraDeadline = Find.TickManager.TicksGame + Math.Max(250, Props.cavernGrowthIntervalTicks);
-            parent.GetComp<CompGuCavernGlower>()?.UpdateLit(parent.Map);
-            parent.GetComp<CompGuBotanicalGlower>()?.UpdateLit(parent.Map);
             habitatDirty = true;
             parent.Map.GetComponent<GuEcologyMapComponent>().NotifyHabitatRangeChanged(this);
             GrowCavernFlora(int.MaxValue, seed, initial: true);

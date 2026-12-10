@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using ProjectGu.Underground;
 using RimWorld;
 using Verse;
@@ -85,6 +86,8 @@ namespace ProjectGu.Springs
             int inaccessible = 0;
             int wrongTerrain = 0;
             int refused = 0;
+            bool shore = cavern && NearbyPoolSeed().IsValid;
+            string outputKind = shore ? "dry shore" : "dry seep";
             IntVec3 position = IntVec3.Invalid;
             void RecordPlacement(Thing physical, int count)
             {
@@ -100,12 +103,12 @@ namespace ProjectGu.Springs
                 {
                     if (!GuPocketProbeComponent.TryGetCavernArrival(map, out IntVec3 arrival))
                         return "Production failed: there is no live passage to the basin.";
-                    foreach (var candidate in CavernOutputs())
+                    foreach (var candidate in CavernOutputs(shore))
                     {
-                        switch (CavernOutputStatus(map, stone, arrival, candidate.Cell, candidate.Water))
+                        switch (CavernOutputStatus(map, stone, arrival, candidate))
                         {
                             case OutputStatus.Ready:
-                                GenPlace.TryPlaceThing(stone, candidate.Cell, map, ThingPlaceMode.Direct, RecordPlacement);
+                                GenPlace.TryPlaceThing(stone, candidate, map, ThingPlaceMode.Direct, RecordPlacement);
                                 if (placed == 0) refused++;
                                 break;
                             case OutputStatus.Blocked: blocked++; break;
@@ -137,12 +140,10 @@ namespace ProjectGu.Springs
 
             if (placed == 0)
                 return cavern
-                    ? $"Production failed: {blocked} blocked, {inaccessible} inaccessible, "
+                    ? $"Production failed at {outputKind} outputs: {blocked} blocked, {inaccessible} inaccessible, "
                         + $"{wrongTerrain} wrong terrain, {refused} refused by native placement."
-                    : "Production failed: native nearby placement found no reachable cell for the full batch.";
+                    : "Production failed: native nearby placement found no reachable dry cell for the full batch.";
             output = position;
-            if (cavern && Find.CurrentMap == map && position.GetTerrain(map).IsWater)
-                FleckMaker.WaterSplash(position.ToVector3Shifted(), map, 0.65f, 1.5f);
 
             return placed == requested
                 ? $"Produced {placed} primeval stone(s) at {position}."
@@ -164,19 +165,24 @@ namespace ProjectGu.Springs
                 yield return new IntVec3(footprint.maxX + 2, 0, z);
         }
 
-        internal IEnumerable<(IntVec3 Cell, bool Water)> CavernOutputs()
+        internal IEnumerable<IntVec3> CavernOutputs() => CavernOutputs(NearbyPoolSeed().IsValid);
+
+        private IEnumerable<IntVec3> CavernOutputs(bool shore)
         {
             CellRect footprint = parent.OccupiedRect();
-            if (UsesCavernComposition)
+            if (shore)
             {
-                foreach (IntVec3 cell in GuSpringCavernLayout.SouthernOutputs(footprint)) yield return (cell, true);
-                foreach (IntVec3 cell in GuSpringCavernLayout.SouthernShore(footprint)) yield return (cell, false);
+                var map = parent.Map;
+                bool IsShore(IntVec3 cell) => cell.InBounds(map) && !IsWaterAt(cell)
+                    && GenAdj.CardinalDirections.Any(offset => IsWaterAt(cell + offset));
+                var near = footprint.ExpandedBy(3).Cells.Where(cell => !footprint.Contains(cell))
+                    .OrderBy(cell => cell.DistanceToSquared(parent.Position));
+                foreach (var cell in GuSpringCavernLayout.SouthernShore(footprint).Concat(near).Where(IsShore).Distinct())
+                    yield return cell;
                 yield break;
             }
-            foreach (IntVec3 cell in BasinWaterOutputs(footprint))
-                yield return (cell, true);
             for (int x = footprint.minX - 1; x <= footprint.maxX + 1; x++)
-                yield return (new IntVec3(x, 0, footprint.minZ - 1), false);
+                yield return new IntVec3(x, 0, footprint.minZ - 1);
         }
 
         private enum OutputStatus { Ready, Blocked, Inaccessible, WrongTerrain }
@@ -184,12 +190,12 @@ namespace ProjectGu.Springs
         internal static bool CanMergeProductionBatch(Thing existing, Thing batch) =>
             existing.CanStackWith(batch) && existing.def.stackLimit - existing.stackCount >= batch.stackCount;
 
-        private static OutputStatus CavernOutputStatus(Map map, Thing stone, IntVec3 arrival, IntVec3 cell, bool water)
+        private static OutputStatus CavernOutputStatus(Map map, Thing stone, IntVec3 arrival, IntVec3 cell)
         {
             if (!cell.InBounds(map))
                 return OutputStatus.Inaccessible;
             TerrainDef terrain = cell.GetTerrain(map);
-            if (water ? terrain != TerrainDefOf.WaterShallow : terrain.IsWater)
+            if (terrain.IsWater)
                 return OutputStatus.WrongTerrain;
             if (!cell.Standable(map) || !GenSpawn.CanSpawnAt(stone.def, cell, map) || cell.GetMaxItemsAllowedInCell(map) < 1)
                 return OutputStatus.Blocked;
@@ -205,7 +211,11 @@ namespace ProjectGu.Springs
 
         private OutputStatus SurfaceOutputStatus(Map map, IntVec3 cell, Thing stone)
         {
-            if (!cell.InBounds(map) || !GenSpawn.CanSpawnAt(stone.def, cell, map))
+            if (!cell.InBounds(map))
+                return OutputStatus.Inaccessible;
+            if (cell.GetTerrain(map).IsWater)
+                return OutputStatus.WrongTerrain;
+            if (!GenSpawn.CanSpawnAt(stone.def, cell, map))
                 return OutputStatus.Blocked;
             bool fullBatchMerge = false;
             foreach (Thing thing in cell.GetThingList(map))
@@ -236,20 +246,24 @@ namespace ProjectGu.Springs
             if (GuPocketSiteDef.IsSpringCavern(map))
             {
                 GuPocketProbeComponent.TryGetCavernArrival(map, out IntVec3 arrival);
-                foreach (var candidate in CavernOutputs())
-                    if (candidate.Cell.InBounds(map))
-                        FlashOutput(map, candidate.Cell, CavernOutputStatus(map, sample, arrival, candidate.Cell, candidate.Water),
-                            candidate.Water ? "Water" : "Shore");
+                bool shore = NearbyPoolSeed().IsValid;
+                foreach (var cell in CavernOutputs(shore))
+                    if (cell.InBounds(map))
+                        FlashOutput(map, cell, CavernOutputStatus(map, sample, arrival, cell),
+                            shore ? "Dry shore" : "Dry seep");
                 sample.Destroy();
-                Messages.Message("The spring tries ready water outputs first, then the dry shore.", MessageTypeDefOf.NeutralEvent, false);
+                Messages.Message(shore
+                        ? "The spring places stones on reachable dry shore cells beside the pool."
+                        : "The rock seep places stones on reachable dry ground beside the spring.",
+                    MessageTypeDefOf.NeutralEvent, false);
                 return;
             }
 
             foreach (IntVec3 cell in GenRadial.RadialCellsAround(parent.Position, 6f, true))
                 if (cell.InBounds(map))
-                    FlashOutput(map, cell, SurfaceOutputStatus(map, cell, sample), "Nearby");
+                    FlashOutput(map, cell, SurfaceOutputStatus(map, cell, sample), "Nearby dry");
             sample.Destroy();
-            Messages.Message("Preview of nearby surface cells. Native placement ranks candidates and can search farther.",
+            Messages.Message("Preview of nearby dry surface outputs. Native placement ranks candidates and can search farther.",
                 MessageTypeDefOf.NeutralEvent, false);
         }
 

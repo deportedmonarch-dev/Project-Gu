@@ -15,7 +15,11 @@ namespace ProjectGu.Springs
         public override void MapComponentDraw()
         {
             ProjectGu.Presentation.GuSpringAmbience.BeginFrame();
-            foreach (var spring in springs) ProjectGu.Presentation.GuSpringAmbience.Draw(spring);
+            foreach (var spring in springs)
+            {
+                spring.DrawPoolSurface();
+                ProjectGu.Presentation.GuSpringAmbience.Draw(spring);
+            }
         }
 
         /// <summary>Alpha 6: the registry resolves a spring source through the component that registers the spring (RFC-0007).</summary>

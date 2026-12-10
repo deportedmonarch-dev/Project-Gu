@@ -79,11 +79,13 @@ namespace ProjectGu.Springs
                 if (freshSpring && allowLegacyFounding) SeedInitialCohorts();
             }
             parent.Map?.GetComponent<GuEcologyMapComponent>()?.Register(this);
+            RegisterPoolLight();
             habitatDirty = true;
         }
         public override void PostDeSpawn(Map previousMap, DestroyMode mode = DestroyMode.Vanish)
         {
             ProjectGu.Presentation.GuSpringAmbience.ForgetHabitat(this);
+            ClearPoolLight(previousMap);
             ClearCavernLighting(previousMap);
             previousMap?.GetComponent<GuEcologyMapComponent>()?.Unregister(this);
             if (resource?.Anchor == parent) resource.Anchor = null;
@@ -95,6 +97,7 @@ namespace ProjectGu.Springs
         {
             base.PostMapInit();
             if (ManagedSpring && resource == null) BindSavedSpring(respawningAfterLoad: true);
+            RefreshPoolLight();
             if (UsesCavernComposition) EnsureHabitatFresh();
         }
         public override void PostExposeData()
@@ -402,6 +405,7 @@ namespace ProjectGu.Springs
         {
             base.CompTickRare();
             if (!parent.Spawned || parent.Map == null || Find.TickManager == null || ManagedSpring && !UniqueHabitat) return;
+            RefreshPoolLight();
             int now = Find.TickManager.TicksGame;
             if (UsesCavernFlora && now >= FloraDeadline)
             {

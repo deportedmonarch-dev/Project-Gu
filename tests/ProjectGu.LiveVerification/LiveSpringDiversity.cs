@@ -68,6 +68,7 @@ public sealed partial class LiveLifecycleChecks
         Map cave = natural.parent.Map;
         var exit = wet.Endpoints.Single(end => !end.IsSurface);
         TransferToFixture(pawn, cave, exit.Cell + East);
+        VerifyProfileDryOutput(natural, pawn, hasPool: true);
         VerifyAmbientHabitat(natural);
         var ecology = cave.GetComponent<GuEcologyMapComponent>();
         var candidate = (from cell in CellRect.CenteredOn(natural.parent.Position, 11).Cells
@@ -221,9 +222,25 @@ public sealed partial class LiveLifecycleChecks
         Check(level.LiveMap != oldMap && rebound.Resource == claim && rebound.Reserve == 99993
             && rebound.ProductionLifetime == 7 && rebound.ProductionDeadline == Now + 1200 && level.Springs.Count == 1,
             "Regeneration rebound the existing reserve, production history and clock without rerolling");
+        VerifyProfileDryOutput(rebound, pawn, hasPool: false);
         var exit = site.Endpoints.Single(end => !end.IsSurface).Anchor;
         Check(JobDriver_GuPocketProbeTravel.TryTravel(pawn, exit, out reason), $"The regenerated level return route works. {reason}");
         return rebound;
+    }
+
+    private static void VerifyProfileDryOutput(CompGuSpiritSpring spring, Pawn pawn, bool hasPool)
+    {
+        Map map = spring.parent.Map;
+        int reserve = spring.Reserve;
+        spring.CompGetGizmosExtra().OfType<Command_Action>()
+            .Single(command => command.defaultLabel == "GU: Produce stone now").action();
+        var stone = map.listerThings.ThingsOfDef(StoneDef).Single();
+        Check(spring.PoolFocalCell.GetTerrain(map).IsWater == hasPool
+            && !stone.Position.GetTerrain(map).IsWater && spring.Reserve == reserve - 1
+            && pawn.CanReach(stone, PathEndMode.ClosestTouch, Danger.None)
+            && (!hasPool || GenAdj.CardinalDirections.Any(offset => (stone.Position + offset).InBounds(map)
+                && (stone.Position + offset).GetTerrain(map).IsWater)),
+            "The natural wet spring or rock seep produces one reachable dry stone at the cost of one reserve");
     }
 
     private static GuIndependentSite OpenNaturalSpring(Pawn pawn, Map home, bool wet, Hilliness hills)

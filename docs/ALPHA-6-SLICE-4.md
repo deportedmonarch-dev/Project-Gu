@@ -4,7 +4,7 @@ Development continues on `feature/alpha6-spring-diversity` from the published pu
 
 ## Foundation and profile rules
 
-- The Southern Border clan scenario explicitly requests the authored Moon Orchid cavern. Its Hope Gu, Moonlight Gu, Liquor Worm, plant targets, output cells and prototype reserve use the established Alpha 5B values. Development Mode has separate ordinary and authored entrance tools.
+- The Southern Border clan scenario explicitly requests the authored Moon Orchid cavern. Its Hope Gu, Moonlight Gu, Liquor Worm, plant targets and prototype reserve use the established Alpha 5B values. Development Mode has separate ordinary and authored entrance tools.
 - Ordinary generation samples water within 12 cells of the original entrance and uses the source tile's native biome, temperature, hilliness and rock. An ordinary wet cavern has shallow basins and patches of qi-rich soil. A dry cavern keeps its walkable rock plan. Profile eligibility uses those physical facts before deterministic weighted selection.
 - The **spirit grass seep** requires surface water in the entrance's 25×25 sampling square, a mean of the tile's native minimum and maximum temperatures of at least −8 °C, and at least 12 shallow-water, 16 qi-soil and 12 roofed cells near the underground core. It targets 36 Spirit Grass patches and starts with two adult Hope Gu.
 - The **rock seep** requires Small Hills or higher and at least 12 roofed cells near the core. It establishes a reserve without seeding plants or Gu. Water and qi-rich soil depend on the entrance environment, so dry hills produce a stone-floor cavern. Wet hills can qualify for both profiles, with weights of 3 for grass and 1 for rock. A site with no eligible profile records an empty claim with zero reserve. Both eligible ordinary profiles start with 100,000 reserve and 75% purity. Natural seeding includes neither Moon Orchids nor rare Liquor Worms.
@@ -36,6 +36,16 @@ The exact 131-file visual payload is preserved locally at `tests/obj/Slice4Visua
 On RimWorld `1.7.5028 rev893`, `scripts/verify.ps1 -Focused` passed structural checks, game-linked compilation and managed verification. All 131 payload entries matched both the disposable installation and native campaign `973d9378f8c84ff2827b29327259a4fb`. The campaign passed SpringDiversity generation, fresh-process reload and the copied Alpha 5B save. The new and reload stages checked the soil Def across the generated habitats. All 20 owner artwork hashes matched.
 
 The final campaign also passed rendered inspection using a known-good copied Alpha 5B save. The wider visual run on the previous palette stopped before the screenshot stage because its randomized grower had 98% harvest yield and the fixture expected full yield. The final gameplay-zoom capture shows green tufts with visible cyan tips in the dim authored cavern. The captures and logs are under `tests/obj/Slice4Visual/OwnerReview` for rendered owner acceptance.
+
+### Spring pool and stone production
+
+The authored spring's visible highlight follows the center of the connected main basin. The saved building, bank footprint, and awakening, search and lure targets stay in place. The visible water also selects the same building. The neutral-cool native light has an 11-cell radius. Its new position and falloff can change native light readings around the pool and the bank. No terrain, fertility or habitat rules change in this pass.
+
+New stones from water-bearing caverns go to reachable dry shore cells. Rocky seeps retain dry output beside the footprint. Saved stone stacks stay in their original cells. Haulers collect new stone from the shore, and fully blocked production leaves reserve and lifetime output unchanged. The interval, batch size and native stack limit still use the existing settings.
+
+On RimWorld 1.7.5028 rev893, `scripts/verify.ps1 -Focused` passed. Native campaign `74f2d5c643b54d34a6c10adca50431e9` passed Botanical generation and fresh-process reload, SpringDiversity generation, reload and pre-Slice 4 save, and the authored cavern render from a copied Alpha 5B save. Botanical checked the normal selector at the illuminated water, reachable dry output, stacking to 200, and zero debit with all dry outputs blocked. The first run caught an unregistered selection patch. The final run exercised the installed hook through the native selector.
+
+The gameplay-zoom capture and exact installable payload are at `tests/obj/Slice4Pool/Review`. All 131 packaged files match the native test copy and a disposable installation. The package's `.projectgu-install.json` SHA-256 is `D59CECE4560FA52A784B904BF2ABFB5932CF9CA4FC9F3F1B0217B3BF14008AE0`. Rendered acceptance remains with the owner.
 
 ## Owner gameplay check
 
