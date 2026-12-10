@@ -346,7 +346,7 @@ public sealed partial class LiveLifecycleChecks
 
         scout.DeSpawn();
         GenSpawn.Spawn(scout, map.Center, map);
-        ExerciseSurfaceSearch(scout, before, white, habitat);
+        AssertNoGroundSearchOrder(scout, before);
         long revision = habitat.Cohort.Revision;
         int count = habitat.Cohort.MatureCount;
         scout.DeSpawn();
@@ -393,55 +393,16 @@ public sealed partial class LiveLifecycleChecks
         return new IntVec3(target.x, 0, target.z);
     }
 
-    private static void ExerciseSurfaceSearch(Pawn scout, Pawn_GuWildProjection wild, Pawn_GuWildProjection other,
-        GuSurfaceEcology.Locality habitat)
+    private static void AssertNoGroundSearchOrder(Pawn scout, Pawn_GuWildProjection wild)
     {
         Map map = scout.Map;
         Current.Game.CurrentMap = map;
-        foreach (var resident in new[] { wild, other })
-            resident.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait, 2200), JobCondition.InterruptForced);
-        var position = wild.Position;
-        var center = GenRadial.RadialCellsAround(position, JobDriver_GuSearchSurface.SearchRadius, false)
-            .First(cell => GuSurfaceEcology.SearchGround(map, cell) && cell.GetFirstPawn(map) == null
-                && cell.DistanceToSquared(position) >= 4 && cell.DistanceToSquared(position) < cell.DistanceToSquared(other.Position)
-                && map.reachability.CanReach(cell, wild, PathEndMode.Touch, TraverseMode.PassDoors));
-        var distant = map.AllCells.First(cell => GuSurfaceEcology.SearchGround(map, cell) && cell.GetFirstPawn(map) == null
-            && cell.DistanceToSquared(position) > 100 && cell.DistanceToSquared(other.Position) > 100);
-        var jobDef = DefDatabase<JobDef>.GetNamed("GU_SearchSurface");
-        void SearchAt(IntVec3 cell, bool ordered)
-        {
-            scout.jobs.EndCurrentJob(JobCondition.InterruptForced);
-            scout.Position = cell;
-            scout.Notify_Teleported();
-            var option = new FloatMenuOptionProvider_GuSearchSurface().GetOptions(new FloatMenuContext(new List<Pawn> { scout },
-                cell.ToVector3Shifted(), map)).SingleOrDefault(entry => entry.Label == "Search for wild Gu");
-            Check(option != null, "An ordinary terrain right-click exposes Search for wild Gu");
-            if (ordered) option.action();
-            else scout.jobs.StartJob(JobMaker.MakeJob(jobDef, cell), JobCondition.InterruptForced);
-            TickUntil(() => scout.CurJobDef == jobDef, 20, "The surface search job started");
-            TickUntil(() => scout.CurJobDef != jobDef, 400, "The surface search job finished");
-        }
-
-        Find.CameraDriver.JumpToCurrentMapLoc(distant);
-        long revision = habitat.Cohort.Revision;
-        int recordCount = IndividualRegistry.Records.Count;
-        Check(GuSurfaceEcology.FindWildGu(scout, distant, JobDriver_GuSearchSurface.SearchRadius) == null,
-            "Detection excludes living Gu outside the search radius");
-        SearchAt(distant, ordered: true);
-        Check(SurfaceCameraTarget() == distant && LiveMessages().Any(message => message.text == "You found no signs of wild Gu here."),
-            "An unsuccessful player search reported the result without moving the camera");
-        SearchAt(center, ordered: false);
-        Check(SurfaceCameraTarget() == distant && GuSurfaceEcology.FindWildGu(scout, center, JobDriver_GuSearchSurface.SearchRadius) == wild,
-            "The same detection is available to autonomous searches without changing the player's camera");
-
-        SearchAt(center, ordered: true);
-        var arrows = (List<UnityEngine.Vector3>)AccessTools.Field(typeof(TargetHighlighter), "arrowPositions").GetValue(null);
-        map.GetComponent<GuFxMapComponent>().MapComponentUpdate();
-        Check(SurfaceCameraTarget() == position && arrows.Contains(new LocalTargetInfo(wild).CenterVector3)
-            && LiveMessages().Any(message => message.text.Contains($"discovered a wild {wild.LabelShort}")),
-            "The player order moved the native camera to the actual Gu and queued its native target highlight");
-        Check(wild.Position == position && IndividualRegistry.Records.Count == recordCount && habitat.Cohort.Revision == revision,
-            "Search preserved the exact Pawn, its position, registry count and cohort revision");
+        var ground = GenRadial.RadialCellsAround(wild.Position, 6f, false).First(cell =>
+            GuSurfaceEcology.SearchGround(map, cell) && cell.GetThingList(map).Count == 0
+            && scout.CanReach(cell, PathEndMode.Touch, scout.NormalMaxDanger()));
+        var options = FloatMenuMakerMap.GetOptions(new List<Pawn> { scout }, ground.ToVector3Shifted(), out _);
+        Check(!options.Any(option => option.Label == "Search for wild Gu"),
+            "Ordinary right-click on eligible natural ground offers no Gu search order");
     }
 
     private static void GenMapParent(Settlement parent) =>

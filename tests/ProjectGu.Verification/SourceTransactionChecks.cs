@@ -300,7 +300,11 @@ internal static class SourceTransactionChecks
         Check(!job.Contains(".Destroy()") && !job.Contains("SplitOff") && job.Contains("TryLureWildGu(species, registry, pawn, job, lure"),
             "The lure job no longer spends bait itself; the transaction spends the exact held bait once");
         string spring = File.ReadAllText(Path.Combine(root, "Source/ProjectGu/GuIndividualRegistry.Sources.cs"));
-        Check(spring.Contains("if (species.UsesLureEncounter)") && spring.Contains("asset is not GuHeldLureAsset lure"),
+        string encounters = File.ReadAllText(Path.Combine(root, "Source/ProjectGu/Springs/CompGuSpiritSpring.cs"));
+        Check(spring.Contains("ambientSpring.ManifestationRefusal(species)")
+            && !spring.Contains("case GuSourceTriggers.SpringSearch:")
+            && encounters.Contains("|| species.UsesLureEncounter)")
+            && spring.Contains("asset is not GuHeldLureAsset lure"),
             "The spring adapter enforces lure-only species and requires the exact held bait for a lure");
     }
 

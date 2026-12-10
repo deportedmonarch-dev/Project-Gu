@@ -27,6 +27,7 @@ namespace ProjectGu.Springs
         private ref int ActiveReserve => ref (resource == null ? ref reserve : ref resource.Reserve);
         internal ref int ProductionDeadline => ref (resource == null ? ref nextProductionTick : ref resource.NextProductionTick);
         internal ref int ProductionLifetime => ref (resource == null ? ref lifetimeProduced : ref resource.LifetimeProduced);
+        internal ref int ManifestationDeadline => ref (resource == null ? ref nextManifestationTick : ref resource.NextManifestationTick);
         private ref int FloraDeadline => ref (resource == null ? ref nextFloraGrowthTick : ref resource.NextFloraTick);
         private IntVec3 ActiveApproach => resource?.Approach ?? cavernApproach;
 

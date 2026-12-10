@@ -51,12 +51,10 @@ namespace ProjectGu
                 {
                     case GuSourceTriggers.Development:
                         return asset == null ? null : "A development draw from a spring carries no lure.";
-                    case GuSourceTriggers.SpringSearch:
-                        if (habitat is not CompGuSpiritSpring) return "Wild Gu can only be encountered from a live spirit spring.";
-                        // Lure-only species are authorized here, at the source boundary, not merely hidden from the search command.
-                        if (species.UsesLureEncounter)
-                            return $"A {species.label} answers only a lure. Set out {string.Join(" or ", species.encounterLures.Select(lure => lure.label))} at the spring with a colonist.";
-                        return asset == null ? null : "A spring search carries no lure.";
+                    case GuSourceTriggers.SpringAmbient:
+                        if (habitat is not CompGuSpiritSpring ambientSpring || asset != null)
+                            return "A natural encounter requires a live spirit spring.";
+                        return ambientSpring.ManifestationRefusal(species);
                     case GuSourceTriggers.SpringLure:
                         if (habitat is not CompGuSpiritSpring spring) return "Wild Gu can only be encountered from a live spirit spring.";
                         if (asset is not GuHeldLureAsset lure || lure.Spring != spring)

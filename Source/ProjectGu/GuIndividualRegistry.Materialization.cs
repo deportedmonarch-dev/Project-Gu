@@ -170,11 +170,6 @@ namespace ProjectGu
             out GuRecord individual, out string reason) => TryMaterializeSpringCohort(habitat, request, GuSourceTriggers.Development,
                 null, map, cell, out individual, out reason);
 
-        /// <summary>A player's search of a spring.</summary>
-        internal bool TryEncounterWildCohort(IGuCohortHabitat habitat, GuCohortMaterializationRequest request, Map map,
-            IntVec3 cell, out GuRecord individual, out string reason) => TryMaterializeSpringCohort(habitat, request,
-                GuSourceTriggers.SpringSearch, null, map, cell, out individual, out reason);
-
         /// <summary>A player encounter with an explicit trigger and the exact asset it spends, for example a lure's bait.</summary>
         internal bool TryEncounterWildCohort(IGuCohortHabitat habitat, GuCohortMaterializationRequest request, string trigger,
             IGuSourceAsset asset, Map map, IntVec3 cell, out GuRecord individual, out string reason) =>

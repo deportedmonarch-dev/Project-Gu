@@ -148,9 +148,7 @@ public sealed partial class LiveLifecycleChecks
 
         // 7. A third Gu: will-enforcement with its visible effect, interruption, cancellation and effects-off.
         var springThing = cave.listerThings.AllThings.First(thing => thing.TryGetComp<CompGuSpiritSpring>() != null);
-        var known = registry.Records.ToHashSet();
-        springThing.GetGizmos().OfType<Command_Action>().Single(c => c.defaultLabel == "Search for Moonlight Gu").action();
-        var third = registry.Records.Single(record => !known.Contains(record));
+        var third = ManifestSpringGu(springThing.TryGetComp<CompGuSpiritSpring>(), "GU_MoonlightGu");
         Order(disciple, registry.ProjectionOf(third), "Capture Moonlight Gu (unrefined)");
         TickUntil(() => registry.ProjectionOf(third) is Thing_GuDormantProjection, 2400, "Captured the third Gu");
         var thirdThing = (Thing_GuDormantProjection)registry.ProjectionOf(third);

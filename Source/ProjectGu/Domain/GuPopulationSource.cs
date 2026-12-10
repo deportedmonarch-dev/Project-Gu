@@ -157,6 +157,7 @@ namespace ProjectGu.Domain
     /// <summary>Triggers the spring adapter authorizes. Other sources define their own.</summary>
     internal static class GuSourceTriggers
     {
+        internal const string SpringAmbient = "spring-ambient";
         internal const string SpringSearch = "spring-search";
         internal const string SpringLure = "spring-lure";
         internal const string Development = "development";

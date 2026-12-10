@@ -74,34 +74,8 @@ public sealed partial class LiveLifecycleChecks
         TransferStoneFixturePawn(pawn, map);
         Current.Game.CurrentMap = map;
         foreach (var wild in speciesNames.Select(Wild)) wild.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait, 700), JobCondition.InterruptForced);
-        position = stoneWild.Position;
-        var ground = GenRadial.RadialCellsAround(position, JobDriver_GuSearchSurface.SearchRadius, false).First(cell =>
-            GuSurfaceEcology.SearchGround(map, cell) && GuSurfaceEcology.FindWildGu(pawn, cell, JobDriver_GuSearchSurface.SearchRadius) == stoneWild);
-        pawn.Position = ground;
-        pawn.Notify_Teleported();
-        int recordsBefore = IndividualRegistry.Records.Count;
-        long[] revisions = localities.Select(locality => locality.Cohort.Revision).ToArray();
+        AssertNoGroundSearchOrder(pawn, stoneWild);
         long[] debits = localities.Select(locality => locality.Cohort.ReceiptDebits).ToArray();
-        var search = new FloatMenuOptionProvider_GuSearchSurface().GetOptions(new FloatMenuContext(new List<Pawn> { pawn },
-            ground.ToVector3Shifted(), map)).Single(option => option.Label == "Search for wild Gu");
-        var searchJob = DefDatabase<JobDef>.GetNamed("GU_SearchSurface");
-        var ecologyTick = AccessTools.Method(typeof(GuSurfaceEcology), nameof(GuSurfaceEcology.GameComponentTick));
-        var searchFixture = new Harmony("projectgu.priority0test.stone.search");
-        // Isolate the search job from concurrent ambient recruitment and counting on the two loaded sites.
-        searchFixture.Patch(ecologyTick, prefix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(SuppressAmbientInWildlifeControl)));
-        try
-        {
-            search.action();
-            TickUntil(() => pawn.CurJobDef == searchJob, 20);
-            TickUntil(() => pawn.CurJobDef != searchJob, 400);
-        }
-        finally { searchFixture.Unpatch(ecologyTick, HarmonyPatchType.Prefix, searchFixture.Id); }
-        var highlighted = AccessTools.Field(typeof(GuFxMapComponent), "searchResult").GetValue(map.GetComponent<GuFxMapComponent>());
-        Check(ReferenceEquals(highlighted, stoneWild) && stoneWild.Position == position && recordsBefore == IndividualRegistry.Records.Count
-            && revisions.SequenceEqual(localities.Select(locality => locality.Cohort.Revision)),
-            $"Rocky ground search detects the existing Stone Skin Gu without moving it or touching any cohort. "
-            + $"Highlight {highlighted}/{stoneWild}, position {stoneWild.Position}/{position}, records {IndividualRegistry.Records.Count}/{recordsBefore}, "
-            + $"cohort revisions [{string.Join(", ", localities.Select(locality => locality.Cohort.Revision))}]/[{string.Join(", ", revisions)}]");
 
         var stone = AcquireSurfaceGu(pawn, aperture, liquor, StoneSkin, captured =>
         {

@@ -248,6 +248,8 @@ internal static class ManagedEngineChecks
         map.info = new MapInfo { Size = new IntVec3(21, 1, 21) };
         map.cellIndices = new CellIndices(map);
         map.thingGrid = new ThingGrid(map);
+        map.edificeGrid = new EdificeGrid(map);
+        map.events = new MapEvents(map);
         map.components = new List<MapComponent>();
         return map;
     }

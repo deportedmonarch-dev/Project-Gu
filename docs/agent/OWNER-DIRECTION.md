@@ -11,6 +11,16 @@ Local mortal refugees (e.g. 2–5 displaced people) can join society, serve, be 
 
 Wildlife should include ordinary and unusual Gu-world creatures (e.g. fire snakes, lava crocodiles, iron cranes), mutated/desolate beasts as local encounters or world sites, possible taming/subjugation or resource recovery. Dens and beast tides can be regional incident sources, potentially via a native faction-like mechanism. No requirement to simulate every beast globally.
 
+## Gu hunting and spring exhaustion
+
+Owner direction from the December 10, 2026 Alpha 6 Slice 4 mechanical closeout.
+
+- Basic Gu Hunting research unlocks specialized hunting equipment and craftable lures. Alcohol-soaked cloth-and-rope lures attract compatible existing Gu populations. Pawns physically deploy and inspect lures within configurable deployment limits. Scent influence is abstract and bounded, with restrained visual effects.
+- Generic scouting should use jobs that feel like native wandering or exploration. Future species may add resource-associated discoveries and specialized acquisition methods. Capture difficulty is species-specific, and mortals may acquire suitable Gu.
+- Project GU owns hunting mechanics. Society Core governs autonomous assignments, budgets, quotas and access.
+- Natural spring reserves are finite. Exhaustion ends stone output and Gu replenishment. Existing Gu stay available and awakening can spend mature Hope Gu. Nondestructive harvest, ordinary stone collection and nearby construction leave habitat support intact. Plant destruction, unsuitable terrain and physical habitat obstruction can reduce support. Qi-rich soil retains 140% agricultural fertility independently of spiritual enrichment. Proximity grants no essence recovery bonus.
+- A future focused slice will make exhausted springs gradually lose illumination, spiritual vegetation and soil enrichment. Artificial spring creation, restoration and deliberate Gu propagation are deferred.
+
 ## Regional and greater world
 Use actual geographical relevance for raids, delegations, ordinary trade and refugees; an arbitrary distant faction should not raid or send routine delegations across the world. Interregional caravans require a convincing justification. Five regions should have meaningful boundaries and travel restrictions. Progression Worlds is a research candidate, not a dependency.
 

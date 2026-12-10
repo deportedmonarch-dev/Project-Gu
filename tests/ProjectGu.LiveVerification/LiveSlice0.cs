@@ -167,17 +167,17 @@ public sealed partial class LiveLifecycleChecks
         var moon = DefDatabase<GuSpeciesDef>.GetNamed("GU_MoonlightGu");
         var liquor = DefDatabase<GuSpeciesDef>.GetNamed("GU_LiquorWorm");
         long moonBefore = springSource.CohortFor(moon.defName).Revision;
-        Check(spring.TryEncounterWildGu(moon, registry, out var moonGu, out string reason), $"Ordinary spring search committed through the shared transaction. {reason}");
+        Check(spring.TryManifestWildGu(moon, registry, out var moonGu, out string reason), $"Ordinary spring search committed through the shared transaction. {reason}");
         var moonReceipt = moonGu.CreationEvidence;
-        Check(moonReceipt is { OwnerKind: "spring", Trigger: GuSourceTriggers.SpringSearch, AssetScope: null, Stage: GuCohortStage.Mature }
+        Check(moonReceipt is { OwnerKind: "spring", Trigger: GuSourceTriggers.SpringAmbient, AssetScope: null, Stage: GuCohortStage.Mature }
             && moonReceipt.RevisionBefore == moonBefore && moonReceipt.RevisionAfter == moonBefore + 1 && moonGu.Origin == GuRecord.CohortOrigin
             && moonGu.OriginId == spring.HabitatId && moonGu.OriginNativeId == spring.parent.GetUniqueLoadID() && moonGu.CohortDebitCommitted
-            && moonGu.CreationEventKey == $"player-encounter:{spring.HabitatId}:{moon.defName}:{moonBefore}" && moonGu.Rank == moonReceipt.Rank,
+            && moonGu.CreationEventKey == $"spring-ambient:{spring.HabitatId}:{moon.defName}:{moonBefore}" && moonGu.Rank == moonReceipt.Rank,
             "The spring search receipt names the legacy spring source, its anchor credential, trigger, debit revision and the record's rank");
         var springSearch = new GuSourceRequest(moonGu.CreationEventKey, "spring", spring.HabitatId, spring.parent.GetUniqueLoadID(),
-            moon.defName, moon.minRank, GuCohortStage.Mature, GuSourceTriggers.SpringSearch, null, moonBefore);
+            moon.defName, moon.minRank, GuCohortStage.Mature, GuSourceTriggers.SpringAmbient, null, moonBefore);
         var legacySearch = new GuCohortMaterializationRequest(springSearch.EventKey, spring.HabitatId, springSearch.Credential, moon.defName, moonBefore);
-        Check(registry.TryEncounterWildCohort(spring, legacySearch, cave, IntVec3.Invalid, out var moonReplay, out _) && moonReplay == moonGu
+        Check(registry.TryEncounterWildCohort(spring, legacySearch, GuSourceTriggers.SpringAmbient, null, cave, IntVec3.Invalid, out var moonReplay, out _) && moonReplay == moonGu
             && springSource.CohortFor(moon.defName).Revision == moonBefore + 1,
             "The stale spring search request replays the same Gu with no second debit");
         Check(registry.TryMaterializeFromSource(springSource, springSearch with { Trigger = GuSourceTriggers.SpringLure, AssetScope = "Beer" },
@@ -189,7 +189,7 @@ public sealed partial class LiveLifecycleChecks
         var liquorRow = springSource.CohortFor(liquor.defName);
         long liquorBefore = liquorRow.Revision;
         int liquorMature = liquorRow.MatureCount;
-        Check(!spring.TryEncounterWildGu(liquor, registry, out _, out reason) && reason.Contains("answers only a lure")
+        Check(!spring.TryManifestWildGu(liquor, registry, out _, out reason) && reason.Contains("cannot emerge")
             && liquorRow.Revision == liquorBefore && liquorRow.MatureCount == liquorMature,
             $"A direct spring search for the lure-only Liquor Worm is refused at the source boundary without a debit. {reason}");
         IntVec3 springCell = GenRadial.RadialCellsAround(spring.parent.Position, 6f, true).First(candidate => IsEmptyInventoryCell(cave, candidate)
@@ -687,13 +687,13 @@ public sealed partial class LiveLifecycleChecks
             var candidate = DefDatabase<GuSpeciesDef>.AllDefs.FirstOrDefault(def => def.wildPopulationEnabled && !def.UsesLureEncounter
                 && def.capabilityTags?.Contains("development_test") != true && spring.MatureCountFor(def.defName) > 0
                 && def.defName != HopeSpecies);
-            candidate ??= DefDatabase<GuSpeciesDef>.GetNamedSilentFail(HopeSpecies) is { } hope && spring.MatureCountFor(HopeSpecies) > 0 ? hope : null;
+            candidate ??= DefDatabase<GuSpeciesDef>.GetNamedSilentFail(HopeSpecies) is { } hope && spring.MatureCountFor(HopeSpecies) > 1 ? hope : null;
             if (candidate == null) continue;
             var source = GuIndividualRegistry.ForSpring(spring);
             long before = source.CohortFor(candidate.defName).Revision;
             total = source.CohortFor(candidate.defName).TotalCount + registry.Records.Count(record => record.CohortDebitCommitted
                 && record.OriginId == spring.HabitatId && record.SpeciesDefName == candidate.defName);
-            Check(spring.TryEncounterWildGu(candidate, registry, out var created, out string reason), $"A new search on a historical spring committed. {reason}");
+            Check(spring.TryManifestWildGu(candidate, registry, out var created, out string reason), $"A new search on a historical spring committed. {reason}");
             Check(created.CreationEvidence is { OwnerKind: "spring" } receipt && receipt.RevisionBefore == before
                 && created.OriginNativeId == spring.parent.GetUniqueLoadID(), "The new record on a historical spring carries an Alpha 6 receipt");
             (newId, newKey, springId, species) = (created.Id, created.CreationEventKey, spring.HabitatId, candidate.defName);
@@ -722,7 +722,7 @@ public sealed partial class LiveLifecycleChecks
             var source = GuIndividualRegistry.ForSpring(spring);
             Check(record is { CohortDebitCommitted: true, IsQuarantined: false } && record.CreationEvidence != null
                 && registry.TryMaterializeFromSource(source, new GuSourceRequest(saved.NewKey, "spring", saved.SpringId, record.OriginNativeId,
-                    record.SpeciesDefName, record.Rank, GuCohortStage.Mature, GuSourceTriggers.SpringSearch, null, 0),
+                    record.SpeciesDefName, record.Rank, GuCohortStage.Mature, GuSourceTriggers.SpringAmbient, null, 0),
                     spring.parent.Map, IntVec3.Invalid, out var replay, out _) == GuSourceOutcome.Replayed && replay == record,
                 "The new commit on the historical spring persisted with its receipt and replays");
             long units = source.CohortFor(saved.Species).TotalCount;

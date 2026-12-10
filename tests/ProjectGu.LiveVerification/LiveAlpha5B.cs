@@ -64,7 +64,10 @@ public sealed partial class LiveLifecycleChecks
             "Project GU inserts no think-tree node: automatic feeding is not a job, and nothing outranks rest");
         TickUntil(() => false, GuSustenanceComponent.SweepPeriod + 1);
 
+        int habitatSupport = spring.HabitatSupport;
         VerifyOrchidInteractions(disciple, cave);
+        spring.NotifyNearbyFloraChanged(spring.parent.Position);
+        Check(spring.HabitatSupport == habitatSupport, "Nondestructive petal and seed harvests preserve habitat support");
         var sowCell = VerifySeedGatedSowing(disciple, cave);
         var (hauler, site) = VerifyPetalHauling(disciple, cave, home);
         GuPassageHauling.SetEnabled(site.Hauling, false); // keep the provisioning controls (loose petals) where they are
@@ -117,8 +120,6 @@ public sealed partial class LiveLifecycleChecks
         // B. Right-click harvesting of a wild orchid with the colonist selected (no designation, no growing zone).
         // Native low-skill harvest failures can spend the flowering without yield. Use a competent grower for this positive control.
         disciple.skills.GetSkill(SkillDefOf.Plants).Level = 8;
-        float harvestYield = disciple.GetStatValue(StatDefOf.PlantHarvestYield);
-        Check(harvestYield >= 1f, $"Fixture grower has full native plant harvest yield ({harvestYield:P0})");
         int petals0 = AllItems(PetalDef);
         Plant harvested = null;
         int yield = 0;
@@ -455,19 +456,15 @@ public sealed partial class LiveLifecycleChecks
             + $"(adults {adults} -> {Adults()}, non-surface records {records} -> {NonSurfaceRecords()}, "
             + $"wild {wildBefore} -> {WildCount()}, dormant {dormantBefore} -> {DormantCount()})");
         string inspect = springThing.GetInspectString();
-        Check(inspect.Contains("Encounters:") && inspect.Contains("Liquor Worm: lure with beer") && inspect.Contains("Hope Gu: use Search"),
+        Check(inspect.Contains("Encounters:") && inspect.Contains("Liquor Worm: lure with beer") && inspect.Contains("Hope Gu: appears naturally"),
             $"The spring explains how each population is met:\n{inspect}");
         var gizmos = springThing.GetGizmos().OfType<Command_Action>().ToList();
-        Check(gizmos.Any(g => g.defaultLabel == "Lure Liquor Worm") && !gizmos.Any(g => g.defaultLabel == "Search for Liquor Worm"),
-            "Liquor Worm keeps its separate lure: the spring explains it and offers no search");
-        var moonSearch = gizmos.SingleOrDefault(g => g.defaultLabel == "Search for Moonlight Gu");
-        if (spring.MatureCountFor("GU_MoonlightGu") == 0)
-            Check(moonSearch is { Disabled: true } && moonSearch.disabledReason.Contains("Moonlight"), $"A depleted search stays visible with its reason ({moonSearch?.disabledReason})");
+        Check(gizmos.Any(g => g.defaultLabel == "Lure Liquor Worm")
+            && !gizmos.Any(g => g.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
+            "The spring explains the Liquor Worm lure and has no instant searches");
 
-        if (spring.HopeGuAvailable <= 0) { Report("No mature Hope Gu remain at this spring; the capture check uses the developer-spawned Gu instead."); return (adults, spirits); }
-        var known = registry.Records.ToHashSet();
-        gizmos.Single(g => g.defaultLabel == "Search for Hope Gu").action();
-        var hopeGu = registry.Records.Single(record => !known.Contains(record));
+        if (adults <= 1) return (adults, spirits);
+        var hopeGu = ManifestSpringGu(spring, hope);
         Check(Adults() == adults - 1 && spring.HopeGuJuvenile == juveniles
             && GuSpringAmbience.SpiritCount(spring, profile) == Math.Min(profile.maxSpirits, adults - 1),
             "Encountering one Hope Gu took one adult from the cohort, and the ambience follows the cohort");

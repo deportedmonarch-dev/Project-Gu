@@ -334,12 +334,8 @@ public sealed partial class LiveLifecycleChecks
         int springCellMinDistance = 4;
         var spring = SpawnAwakeningSpring(map, EmptyCargoCell(map, colonist.Position, colonist, springCellMinDistance));
         int beforeAdults = spring.MatureCountFor("GU_HopeGu");
-        var beforeIds = registry.Records.Select(record => record.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         Prefs.DevMode = false;
-        var search = spring.CompGetGizmosExtra().OfType<Command_Action>()
-            .Single(command => command.defaultLabel == "Search for Hope Gu");
-        search.action();
-        var record = registry.Records.Single(candidate => !beforeIds.Contains(candidate.Id));
+        var record = ManifestSpringGu(spring, "GU_HopeGu");
         var wild = registry.ProjectionOf(record) as Pawn_GuWildProjection;
         Check(wild is { Spawned: true } && record.SpeciesDefName == "GU_HopeGu" && record.Refinement == null
             && spring.MatureCountFor("GU_HopeGu") == beforeAdults - 1,

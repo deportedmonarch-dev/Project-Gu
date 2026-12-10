@@ -84,10 +84,8 @@ public sealed partial class LiveLifecycleChecks
         Check(!Prefs.DevMode && spring.MatureCountFor(MoonSpecies) == 2 && spring.HopeGuAvailable == 2 && !springRecords.Any(),
             "The new cavern spring holds two mature Moonlight Gu beside the Hope Gu cohort, with no individual Gu yet");
 
-        // 1. Acquire: the ordinary spring command, capture and pickup.
-        var search = springThing.GetGizmos().OfType<Command_Action>().Single(command => command.defaultLabel == "Search for Moonlight Gu");
-        search.action();
-        var record = springRecords.Single();
+        // 1. Acquire the naturally manifested Gu through capture and pickup.
+        var record = ManifestSpringGu(spring, MoonSpecies);
         var wild = (Pawn_GuWildProjection)registry.ProjectionOf(record);
         Check(record.SpeciesDefName == MoonSpecies && wild.kindDef.defName == "GU_WildMoonlightGu" && wild.Map == cave
             && record.CohortDebitCommitted && spring.MatureCountFor(MoonSpecies) == 1 && spring.HopeGuAvailable == 2 && record.Refinement == null,

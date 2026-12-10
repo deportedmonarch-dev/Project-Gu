@@ -2,6 +2,22 @@
 
 Development continues on `feature/alpha6-spring-diversity` from the published public-engine checkpoint `9f0fcc9`. The target is RimWorld `1.7.5028 rev893`, Windows Steam build `27117547`. [Engine compatibility evidence](COMPATIBILITY-1.7.md#public-17-checkpoint-for-alpha-6-slice-4)
 
+## Mechanical closeout
+
+The December 10, 2026 owner decisions apply from baseline `781cb0f`.
+
+- Spring reserves are finite. The last reserve unit can produce a dry-shore stone. At zero reserve, stone output and Hope Gu births stop. Existing juveniles can mature under the usual capacity rules. Exhaustion imposes no extra mortality or forced migration. Awakening still consumes an available mature Hope Gu.
+- Nondestructive harvesting preserves support because living patches count independently of growth or flowering. Unsuitable ground and direct habitat obstruction can reduce support. Ordinary collection and construction outside habitat impose no penalty. Qi-rich soil retains 140% agricultural fertility. Natural primeval essence recovery uses aptitude.
+- Accessible springs attempt natural encounters on their saved daily schedule when a colonist is present. An opportunity can manifest one mature adult per eligible species, with at most one active wild projection of that species from the spring on its map. The last mature Hope Gu is kept for awakening. Each successful appearance debits the cohort through the existing transaction and publishes one registered wild Gu for the ordinary capture job. The existing Liquor Worm beer lure and Development Mode materialization are available. Surface Gu continue to appear through existing surface ecology.
+- Instant spring searches and new ground-click search orders are removed. Historical issuance receipts keep their original trigger. The old surface job definition remains readable for active and queued jobs in existing saves.
+- [Owner direction](agent/OWNER-DIRECTION.md#gu-hunting-and-spring-exhaustion) records future hunting and spring decline. This slice leaves the approved optics and artwork intact.
+
+The closeout payload and its `.projectgu-install.json` are preserved under `tests/obj/Slice4Mechanical/Package/Mods/ProjectGU-LivingCultivation`. The package contains 134 files. All 132 assets and definitions outside the assembly directory match the prior approved package, including all 71 textures. The manifest SHA-256 is `0E630B56317D3DC0D9E25756A2389C5B5C50F0E420DA244C03D98EE232E6C551`.
+
+The full `scripts/verify.ps1` suite passed. On RimWorld `1.7.5028 rev893`, campaign `e0919c98925e4d20aada2bf08e6ddf48` passed Botanical, SpringDiversity, Awakening, SurfaceManifestation, StoneSkin, Slice3B5A, Slice0 and historical Alpha 5A checks. Botanical exercised the final stone debit, habitat recount, exhausted-spring acquisition and awakening, and fresh-process restoration of the manifestation deadline, individual IDs and cohort receipts. SpringDiversity loaded the hash-matched pre-Slice 4 Alpha 5B fixture and preserved its original reserve, clock, flora, ownership and route.
+
+The Alpha1 rerun `c4f51b60df024d639430aa3ee64b29f0` passed acquisition, interrupted refinement and stored reload after scoping the custody assertions to the tested Gu. The Core rerun `c9678e6aded340ee930e578ca1cbb0cb` passed after the patch audit included the existing spring selection hook. Alpha5B campaign `35fea839774e4e3ca5fae4d7a528ee76` recounted support after native petal and seed harvests. Both plants survived and habitat support stayed level. The campaign also passed fresh-process reload and the historical Alpha 5A fixture. All 134 package entries matched the native test copy. The campaigns reported zero game-copy changes and zero isolation problems. The optional Slice0 owner-logistics input was unavailable, and system sleep telemetry was unavailable for timing validation.
+
 ## Foundation and profile rules
 
 - The Southern Border clan scenario explicitly requests the authored Moon Orchid cavern. Its Hope Gu, Moonlight Gu, Liquor Worm, plant targets and prototype reserve use the established Alpha 5B values. Development Mode has separate ordinary and authored entrance tools.
@@ -39,7 +55,7 @@ The final campaign also passed rendered inspection using a known-good copied Alp
 
 ### Spring pool and stone production
 
-The authored spring's visible highlight follows the center of the connected main basin. The saved building, bank footprint, and awakening, search and lure targets stay in place. The visible water also selects the same building. The neutral-cool native light has an 11-cell radius. Its new position and falloff can change native light readings around the pool and the bank. No terrain, fertility or habitat rules change in this pass.
+The authored spring's visible highlight follows the center of the connected main basin. The saved building, bank footprint, and awakening and lure targets stay in place. The visible water also selects the same building. The neutral-cool native light has an 11-cell radius. Its new position and falloff can change native light readings around the pool and the bank. No terrain, fertility or habitat rules change in this pass.
 
 New stones from water-bearing caverns go to reachable dry shore cells. Rocky seeps retain dry output beside the footprint. Saved stone stacks stay in their original cells. Haulers collect new stone from the shore, and fully blocked production leaves reserve and lifetime output unchanged. The interval, batch size and native stack limit still use the existing settings.
 

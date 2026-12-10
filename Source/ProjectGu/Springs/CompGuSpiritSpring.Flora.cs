@@ -47,6 +47,14 @@ namespace ProjectGu.Springs
                 habitatDirty = true;
         }
 
+        internal void NotifyHabitatTerrainChanged(IntVec3 cell)
+        {
+            // A shoreline change can affect plants up to six cells inside the habitat.
+            int range = HabitatRadius + 6;
+            if (Math.Abs(parent.Position.x - cell.x) <= range && Math.Abs(parent.Position.z - cell.z) <= range)
+                habitatDirty = true;
+        }
+
         private void EnsureHabitatFresh()
         {
             if (habitatDirty) RefreshHabitat();
@@ -60,6 +68,7 @@ namespace ProjectGu.Springs
             var ecology = map.GetComponent<GuEcologyMapComponent>();
             bool managed = UsesCavernFlora;
             var orchids = UsesCavernComposition ? new List<IntVec3>(5) : null;
+            TerrainDef TerrainAt(IntVec3 cell) => cell.InBounds(map) ? cell.GetTerrain(map) : null;
             habitatBySpecies.Clear();
             currentHabitatPatches = 0;
             rawFloraUnits = 0;
@@ -71,11 +80,14 @@ namespace ProjectGu.Springs
                     if (thing.Position != cell || thing.TryGetComp<CompGuSpiritFlora>() is not { } flora
                         || ecology.HabitatOwnerAt(cell, thing.def) != this)
                         continue;
-                    currentHabitatPatches++;
-                    habitatBySpecies[thing.def] = habitatBySpecies.GetValueOrDefault(thing.def) + 1;
                     if (orchids != null && orchids.Count < 5 && flora.EcologyProfile == "moon"
                         && thing is Plant { Growth: >= 0.65f } plant && !plant.DeliberatelyCultivated())
                         orchids.Add(cell);
+                    // Count living patches independently of harvest or flowering state.
+                    if (cell.GetEdifice(map)?.def.passability == Traversability.Impassable || managed && !GuFloraGrowth.SuitableGround(
+                        thing.def.GetCompProperties<CompProperties_GuSpiritFlora>(), cell, TerrainAt)) continue;
+                    currentHabitatPatches++;
+                    habitatBySpecies[thing.def] = habitatBySpecies.GetValueOrDefault(thing.def) + 1;
                 }
             }
             foreach (var entry in habitatBySpecies)

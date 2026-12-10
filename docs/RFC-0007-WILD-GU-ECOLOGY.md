@@ -48,7 +48,7 @@ The profiles below are examples for configuration and fixtures. Species and bala
 | Forest understory | High forest-biome prior plus cover and mature woody plants, with shelter and temperature ranges per species. | A mobile inhabitant appears at the edge of a stand as a colonist travels nearby. |
 | Desert or dry grassland | Exposed dry terrain and warm seasonal bands. A rocky crevice can be required by one species and a preference for another. | A heat-sensitive species emerges at dusk, or the player searches a rock seam. |
 | River or swamp margin | Shore adjacency to a live water cell, water/terrain tags, and optional reeds or wetland plants. Regional hydrology biases occupancy. | Rain can cue a trace, with the actual commit on a walkable, reachable bank. |
-| Mountain cave or spring | Explicit underground site/level, roof and rock/shelter signals, cave temperature and optional qi or mature plant signals. Spring reserve or flora can matter for a species without being a universal rule. | A nocturnal or cave specialist appears near the route after descent. Existing spring search and lure continue to draw from their own stock. |
+| Mountain cave or spring | Explicit underground site/level, roof and rock/shelter signals, cave temperature and optional qi or mature plant signals. Spring reserve or flora can matter for a species without being a universal rule. | A nocturnal or cave specialist appears near the route after descent. Natural spring encounters and lures draw from their own stock. |
 
 ### Establishment and changing habitat suitability
 

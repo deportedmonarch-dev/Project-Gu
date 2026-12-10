@@ -79,9 +79,7 @@ public sealed partial class LiveLifecycleChecks
         Report($"Start: Liquor Worm {Days(Snap(liquor).NourishmentTicks)} ({Snap(liquor).Level}), Moonlight Gu {Days(Snap(moon).NourishmentTicks)} ({Snap(moon).Level}) at tick {Now}.");
 
         // 2. Hope Gu: no implemented policy, nothing invented, in any form.
-        var known = registry.Records.ToHashSet();
-        springThing.GetGizmos().OfType<Command_Action>().Single(command => command.defaultLabel == "Search for Hope Gu").action();
-        var hope = registry.Records.Single(record => !known.Contains(record));
+        var hope = ManifestSpringGu(springThing.TryGetComp<CompGuSpiritSpring>(), "GU_HopeGu");
         bool hopeDormant = CaptureWild(disciple, hope, "Capture Hope Gu (unrefined)", required: false);
         if (!hopeDormant) Report("The Hope Gu could not be captured (no open cell under it); its no-diet policy is checked in wild form.");
         TickUntil(() => false, GuSustenanceComponent.SweepPeriod + 1);
@@ -268,7 +266,7 @@ public sealed partial class LiveLifecycleChecks
         SustainColonists();
         Check(disciple.IsColonistPlayerControlled && disciple.Map == cave && !disciple.Downed,
             $"The disciple can act at the spring (controlled {disciple.IsColonistPlayerControlled}, downed {disciple.Downed}, mental {disciple.MentalStateDef?.defName}, drafted {disciple.Drafted}, map {disciple.Map}, food {disciple.needs?.food?.CurLevelPercentage:P0})");
-        known = registry.Records.ToHashSet();
+        var known = registry.Records.ToHashSet();
         Order(disciple, springThing, "Lure Liquor Worm with beer");
         TickUntil(() => registry.Records.Count > known.Count, 3000, "The lure drew a wild Liquor Worm");
         var second = registry.Records.Single(record => !known.Contains(record));

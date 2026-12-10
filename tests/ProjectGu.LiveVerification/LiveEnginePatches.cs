@@ -19,6 +19,7 @@ public sealed partial class LiveLifecycleChecks
             [prefix + "plants"] = (2, 2),
             [prefix + "sustained"] = (1, 1),
             [prefix + "aperturegizmos"] = (1, 1),
+            [prefix + "springselection"] = (1, 1),
             ["projectgu.starting-animals"] = (1, 1)
         };
         var production = typeof(GuIndividualRegistry).Assembly;

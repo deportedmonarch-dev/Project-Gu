@@ -229,9 +229,7 @@ public sealed partial class LiveLifecycleChecks
     private static GuRecord AcquireMoonlight(Pawn disciple, Hediff_Aperture aperture, Thing springThing)
     {
         var registry = IndividualRegistry;
-        var known = registry.Records.ToHashSet();
-        springThing.GetGizmos().OfType<Command_Action>().Single(command => command.defaultLabel == "Search for Moonlight Gu").action();
-        var moon = registry.Records.Single(record => !known.Contains(record));
+        var moon = ManifestSpringGu(springThing.TryGetComp<CompGuSpiritSpring>(), "GU_MoonlightGu");
         Order(disciple, registry.ProjectionOf(moon), "Capture Moonlight Gu (unrefined)");
         TickUntil(() => registry.ProjectionOf(moon) is Thing_GuDormantProjection, 2400, "Captured the Moonlight Gu");
         var dormant = (Thing_GuDormantProjection)registry.ProjectionOf(moon);

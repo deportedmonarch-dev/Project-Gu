@@ -19,6 +19,7 @@ namespace ProjectGu.Springs
     {
         private int nextProductionTick = -1;
         private int lifetimeProduced;
+        private int nextManifestationTick = -1;
         // Legacy 0.2.2/0.2.3 keys: do not rename or remove.
         private int hopeGuAvailable = 3;
         private int nextHopeRecoveryTick = -1;
@@ -108,6 +109,7 @@ namespace ProjectGu.Springs
             if (ManagedSpring) return;
             if (Scribe.mode == LoadSaveMode.Saving) SyncLegacyShadows();
             Scribe_Values.Look(ref nextProductionTick, "guNextProductionTick", -1);
+            Scribe_Values.Look(ref nextManifestationTick, "guNextSpringManifestation", -1);
             Scribe_Values.Look(ref lifetimeProduced, "guLifetimeProduced", 0);
             Scribe_Values.Look(ref hopeGuAvailable, "guHopeGuAvailable", 3);
             Scribe_Values.Look(ref nextHopeRecoveryTick, "guNextHopeRecoveryTick", -1);
@@ -234,37 +236,20 @@ namespace ProjectGu.Springs
             if (!PopulationAvailable || parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map)) yield break;
             foreach (GuPopulationRecord cohort in Cohorts)
             {
-                if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)) continue;
-                // Lure species are encountered through a colonist's lure job, never a plain search; the spring explains how.
+                if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)
+                    || !species.UsesLureEncounter) continue;
                 string speciesName = species.label;
-                if (species.UsesLureEncounter)
+                string lures = string.Join(" or ", species.encounterLures.Select(lure => lure.label));
+                var lureInfo = new Command_Action
                 {
-                    string lures = string.Join(" or ", species.encounterLures.Select(lure => lure.label));
-                    var lureInfo = new Command_Action
-                    {
-                        defaultLabel = $"Lure {speciesName}",
-                        defaultDesc = $"{species.LabelCap} cannot be found by searching. Select a colonist, then right-click this spring and choose "
-                            + $"\"Lure {speciesName} with ...\". The colonist sets out {lures} and waits; the lure is used up only when a {speciesName} "
-                            + $"from this spring's population appears.\n\nMature {speciesName} here: {cohort.MatureCount}.",
-                        action = () => Messages.Message($"Select a colonist, then right-click the spring to lure a {speciesName} with {lures}.",
-                            new LookTargets(parent), MessageTypeDefOf.NeutralEvent, false)
-                    };
-                    if (cohort.MatureCount <= 0) lureInfo.Disable($"No mature {speciesName} remain at this spring.");
-                    yield return lureInfo;
-                    continue;
-                }
-                var search = new Command_Action
-                {
-                    defaultLabel = $"Search for {speciesName}",
-                    defaultDesc = $"Draw one mature {speciesName} from this spring's population ({cohort.MatureCount} mature, {cohort.JuvenileCount} juvenile). "
-                        + "It appears as a wild, unrefined Gu near the spring: select a colonist and right-click it to capture it, then refine it.",
-                    action = () => EncounterWildGu(species)
+                    defaultLabel = $"Lure {speciesName}",
+                    defaultDesc = $"Select a colonist and right-click the spring to lure {speciesName} with {lures}. "
+                        + $"The bait is spent when a Gu from this spring appears.\n\nMature {speciesName} here: {cohort.MatureCount}.",
+                    action = () => Messages.Message($"Select a colonist, then right-click the spring to lure a {speciesName} with {lures}.",
+                        new LookTargets(parent), MessageTypeDefOf.NeutralEvent, false)
                 };
-                if (cohort.MatureCount <= 0)
-                    search.Disable(cohort.JuvenileCount > 0
-                        ? $"No mature {speciesName} remain here; {cohort.JuvenileCount} juvenile(s) are still maturing."
-                        : $"No {speciesName} remain at this spring.");
-                yield return search;
+                if (cohort.MatureCount <= 0) lureInfo.Disable($"No mature {speciesName} remain at this spring.");
+                yield return lureInfo;
             }
         }
 
@@ -286,46 +271,70 @@ namespace ProjectGu.Springs
                 if (cohort == null || !EncounterableSpecies(cohort.SpeciesDefName, out var species)) continue;
                 string how = species.UsesLureEncounter
                     ? $"lure with {string.Join(" or ", species.encounterLures.Select(lure => lure.label))} (right-click the spring with a colonist)"
-                    : "use Search on the spring, then capture it";
+                    : species.defName == HopeSpecies
+                        ? "appears naturally near the spring when there is an adult beyond the one kept for awakening"
+                        : "appears naturally near the spring";
                 string state = cohort.MatureCount > 0 ? $"{cohort.MatureCount} mature" : cohort.JuvenileCount > 0 ? "none mature yet" : "none remain";
                 text.Append($"\n  {species.LabelCap}: {how}; {state}");
             }
             return text.Length == 0 ? "" : "\nEncounters:" + text;
         }
 
-        private void EncounterWildGu(GuSpeciesDef species)
+        private void TickManifestations(int now)
         {
-            if (parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map) || species == null
-                || Current.Game?.GetComponent<GuIndividualRegistry>() is not { } registry)
+            if (!PopulationAvailable || now < ManifestationDeadline) return;
+            if (ManifestationDeadline < 0)
             {
-                Messages.Message("This spring cannot provide a wild Gu on an inaccessible map.", MessageTypeDefOf.RejectInput, false);
+                ManifestationDeadline = now + EcologyDay;
                 return;
             }
 
-            if (TryEncounterWildGu(species, registry, out var individual, out string reason))
-                Messages.Message($"A wild {species.label} emerged from the spring. Select a colonist and right-click the Gu to capture it.",
-                    new LookTargets(registry.ProjectionOf(individual)), MessageTypeDefOf.PositiveEvent, false);
-            else Messages.Message(reason ?? "The spring could not safely release a Gu.", MessageTypeDefOf.RejectInput, false);
+            if (parent.Map.mapPawns.FreeColonistsSpawnedCount == 0 || !PlayerCanAccessEncounterMap(parent.Map)
+                || Current.Game?.GetComponent<GuIndividualRegistry>() is not { } registry)
+            {
+                ManifestationDeadline = now + 2500;
+                return;
+            }
+
+            ManifestationDeadline = now + EcologyDay;
+            foreach (var cohort in Cohorts)
+                if (EncounterableSpecies(cohort.SpeciesDefName, out var species) && !species.UsesLureEncounter
+                    && TryManifestWildGu(species, registry, out var individual, out _))
+                    Messages.Message($"A wild {species.label} emerged near the spirit spring.",
+                        new LookTargets(registry.ProjectionOf(individual)), MessageTypeDefOf.NeutralEvent, false);
         }
 
-        /// <summary>
-        /// A player's search: draws one mature adult of the species from this spring's cohort through the registry's shared
-        /// source transaction. Lure-only species are refused by the spring's source authorization, whatever the caller.
-        /// </summary>
-        internal bool TryEncounterWildGu(GuSpeciesDef species, GuIndividualRegistry registry, out GuRecord individual, out string reason)
+        internal string ManifestationRefusal(GuSpeciesDef species)
+        {
+            if (!EncounterableSpecies(species.defName, out _) || species.UsesLureEncounter)
+                return $"A {species.label} cannot emerge through a natural spring encounter.";
+            int retainedAdults = species.defName == HopeSpecies ? 1 : 0;
+            if (MatureCountFor(species.defName) <= retainedAdults)
+                return $"No mature {species.label} is available to emerge.";
+
+            var registry = Current.Game.GetComponent<GuIndividualRegistry>();
+            if (parent.Map.mapPawns.AllPawnsSpawned.Any(pawn => pawn is Pawn_GuWildProjection
+                { Dead: false, Faction: null, ReleaseSuppressed: false } wild
+                && registry.Resolve(wild) is { } record && record.OriginId == HabitatId && record.SpeciesDefName == species.defName))
+                return $"A wild {species.label} from this spring is already present.";
+            return null;
+        }
+
+        internal bool TryManifestWildGu(GuSpeciesDef species, GuIndividualRegistry registry, out GuRecord individual, out string reason)
         {
             individual = null;
-            var cohort = GuPopulationLedger.Find(Cohorts, species.defName);
-            reason = $"No mature {species.label} remain in this spring cohort.";
-            if (!PopulationAvailable || cohort == null || cohort.MatureCount <= 0) return false;
+            reason = "The spring has no accessible map.";
+            if (parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map)) return false;
+            reason = ManifestationRefusal(species);
+            if (reason != null) return false;
 
             Map map = parent.Map;
             IntVec3 cell = EncounterCell(map);
-            string eventKey = $"player-encounter:{HabitatId}:{species.defName}:{cohort.Revision}";
+            string eventKey = $"spring-ambient:{HabitatId}:{species.defName}:{GuPopulationLedger.Find(Cohorts, species.defName).Revision}";
             reason = "No safe nearby place is available for a wild Gu.";
             if (!cell.IsValid) return false;
             return GuIndividualRegistry.TryPrepareMaterializationRequest(this, species.defName, eventKey, out var request)
-                && registry.TryEncounterWildCohort(this, request, map, cell, out individual, out reason);
+                && registry.TryEncounterWildCohort(this, request, GuSourceTriggers.SpringAmbient, null, map, cell, out individual, out reason);
         }
 
         /// <summary>
@@ -427,6 +436,7 @@ namespace ProjectGu.Springs
                     SyncLegacyShadows();
                 }
             }
+            TickManifestations(now);
             int interval = Math.Max(250, Props.productionIntervalTicks);
             if (ProductionDeadline < 0) { ProductionDeadline = now + interval; return; }
             if (now < ProductionDeadline) return;
@@ -464,10 +474,11 @@ namespace ProjectGu.Springs
             return "Spring profile: " + profile +
                 "\nPrimeval reserve: " + Math.Max(0, Reserve) + " / " + (ManagedSpring ? Profile?.initialReserve ?? 0 : Props.initialReserve) +
                 "\nPurity: " + (ManagedSpring ? Profile?.purityPercent ?? 0 : Props.purityPercent) + "%" +
-                "\nPrimeval stones produced: " + ProductionLifetime + "; next: " + ProductionDue +
+                "\nPrimeval stones produced: " + ProductionLifetime + "; next: " + (Reserve > 0 ? ProductionDue : "reserve exhausted") +
                 "\nSpirit flora: " + currentHabitatPatches + " patches (support " + floraSupport + ")" +
                 InspectPopulation() +
-                (floraSupport > 0 ? "\nHabitat supports Hope Gu reproduction" : "\nNo habitat: reproduction suspended") +
+                (Reserve <= 0 ? "\nReserve exhausted: Hope Gu reproduction suspended"
+                    : floraSupport > 0 ? "\nHabitat supports Hope Gu reproduction" : "\nNo habitat: reproduction suspended") +
                 InspectEncounters();
         }
 

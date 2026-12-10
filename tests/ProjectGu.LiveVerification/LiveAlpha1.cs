@@ -28,12 +28,9 @@ public sealed partial class LiveLifecycleChecks
             && !JobDriver_GuPocketProbeTravel.CanLand(cave, exit.Position, null),
             "Ordinary descent arrived on a live independent cavern's rope-exit cell and occupied it");
         var commands = springThing.GetGizmos().OfType<Command_Action>().ToArray();
-        Check(commands.Any(command => command.defaultLabel == "Search for Hope Gu")
-            && commands.Any(command => command.defaultLabel == "Search for Moonlight Gu")
-            && !commands.Any(command => command.defaultLabel == "Search for Liquor Worm"),
-            $"The occupied arrival must offer Hope and Moonlight searches with Liquor Worm reserved for luring. "
-            + $"Mature cohorts: Hope {spring.HopeGuAvailable}, Moonlight {spring.MatureCountFor("GU_MoonlightGu")}; "
-            + $"commands: {string.Join(", ", commands.Select(command => command.defaultLabel))}");
+        Check(commands.Any(command => command.defaultLabel == "Lure Liquor Worm")
+            && !commands.Any(command => command.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
+            "The spring offers its Liquor Worm lure information and no instant search commands");
         string inspect = springThing.GetInspectString();
         Check(inspect.Contains("Hope Gu: 3 mature + 0 juvenile")
             && inspect.Contains("Moonlight Gu: 2 mature + 0 juvenile")
@@ -45,17 +42,23 @@ public sealed partial class LiveLifecycleChecks
         try
         {
             Check(!springThing.GetGizmos().OfType<Command_Action>()
-                .Any(command => command.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
-                "A missing entrance binding hides searches even with a colonist in the cavern");
-            commands.Single(command => command.defaultLabel == "Search for Hope Gu").action();
+                .Any(command => command.defaultLabel == "Lure Liquor Worm"),
+                "A missing entrance binding hides lure information even with a colonist in the cavern");
             var hope = DefDatabase<GuSpeciesDef>.GetNamed("GU_HopeGu");
-            Check(!spring.TryEncounterWildGu(hope, IndividualRegistry, out _, out string reason)
-                && reason.Contains("protected map")
-                && spring.HopeGuAvailable == 3 && !IndividualRegistry.Records.Any() && !ActuallyProjectedGu().Any(),
-                "A stale search command and a direct encounter attempt cannot debit or materialize on a closed route");
+            Check(!spring.TryManifestWildGu(hope, IndividualRegistry, out _, out string reason)
+                && reason.Contains("accessible map")
+                && spring.HopeGuAvailable == 3 && !IndividualRegistry.Records.Any(record => record.OriginId == spring.HabitatId),
+                "A closed route cannot debit or manifest a Gu");
         }
         finally { surfaceEnd.Anchor = pit; }
-        Report("Spirit spring searches are available on arrival with Development Mode off, the inspector shows all three cohorts, and a missing entrance blocks encounters.");
+        Report("The inspector shows all three cohorts with Development Mode off, and a missing entrance blocks encounters.");
+    }
+
+    private static GuRecord ManifestSpringGu(CompGuSpiritSpring spring, string species)
+    {
+        Check(spring.TryManifestWildGu(DefDatabase<GuSpeciesDef>.GetNamed(species), IndividualRegistry,
+            out var record, out string reason), $"A {species} emerged from the spring. {reason}");
+        return record;
     }
 
     private static void ExerciseAlpha1(Pawn disciple, GuCultivatorRecord cultivator, Hediff_Aperture aperture,
@@ -64,25 +67,21 @@ public sealed partial class LiveLifecycleChecks
         var registry = IndividualRegistry;
         disciple.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Goto, exit.Position), JobTag.Misc);
         TickUntil(() => disciple.Position == exit.Position, 1800, "The disciple walked back to stand on the rope exit");
-        var search = springThing.GetGizmos().OfType<Command_Action>()
-            .Single(command => command.defaultLabel == "Search for Hope Gu");
-        Check(!Prefs.DevMode && !registry.Records.Any() && spring.HopeGuAvailable == 2,
-            "The ordinary spring command is available after awakening with two adults and no individual Gu");
-        search.action();
-
-        var record = registry.Records.Single();
+        Check(!Prefs.DevMode && !registry.Records.Any(record => record.OriginId == spring.HabitatId) && spring.HopeGuAvailable == 2,
+            "Two mature Hope Gu remain after awakening");
+        var record = ManifestSpringGu(spring, "GU_HopeGu");
         var wild = (Pawn_GuWildProjection)registry.ProjectionOf(record);
-        Check(wild.Spawned && wild.Map == disciple.Map && wild.GuId == record.Id && ActuallyProjectedGu().Single() == wild
+        Check(wild.Spawned && wild.Map == disciple.Map && wild.GuId == record.Id && Alpha1Projections(record).Single() == wild
             && record.SpeciesDefName == "GU_HopeGu" && record.IsActionable && record.Refinement == null
             && record.CohortDebitCommitted && record.OriginId == spring.HabitatId && spring.HopeGuAvailable == 1,
-            $"Searching with the rope exit occupied materialized one natural Hope Gu {record.Id} and consumed one adult");
+            $"Natural emergence with the rope exit occupied materialized one natural Hope Gu {record.Id} and consumed one adult");
         int wildRevision = record.CustodyRevision;
 
         Order(disciple, wild, "Capture Hope Gu (unrefined)");
         TickUntil(() => registry.ProjectionOf(record) is Thing_GuDormantProjection, 2400,
             "The ordinary capture job produced a dormant Gu");
         var dormant = (Thing_GuDormantProjection)registry.ProjectionOf(record);
-        Check(dormant.Spawned && !wild.Spawned && dormant.GuId == record.Id && ActuallyProjectedGu().Single() == dormant
+        Check(dormant.Spawned && !wild.Spawned && dormant.GuId == record.Id && Alpha1Projections(record).Single() == dormant
             && record.CustodyRevision == wildRevision + 1 && record.Refinement == null,
             "Capture replaced the wild Pawn with one unrefined ground Thing of the same identity");
 
@@ -176,11 +175,14 @@ public sealed partial class LiveLifecycleChecks
         return (state, disciple, aperture, record);
     }
 
+    private static IEnumerable<Thing> Alpha1Projections(GuRecord record) =>
+        ActuallyProjectedGu().Where(thing => thing is IGuProjection projection && projection.GuId == record.Id);
+
     private static void AssertAlpha1Inventory(Pawn disciple, Thing_GuDormantProjection dormant, GuRecord record, int revision)
     {
         Check(dormant != null && dormant.GuId == record.Id && dormant.GuRevision == revision && record.CustodyRevision == revision
             && dormant.stackCount == 1 && dormant.holdingOwner == disciple.inventory.GetDirectlyHeldThings()
-            && ActuallyProjectedGu().Single() == dormant && IndividualRegistry.Resolve(dormant) == record,
+            && Alpha1Projections(record).Single() == dormant && IndividualRegistry.Resolve(dormant) == record,
             "The exact disciple inventory owns the single physical manifestation at the same custody revision");
     }
 
@@ -190,7 +192,7 @@ public sealed partial class LiveLifecycleChecks
         Check(record.Refinement?.CultivatorId == state.CultivatorId && record.RefinementProcess == null
             && record.CustodyRevision == state.CustodyRevision + 1 && record.ContainerId == aperture.ApertureId
             && registry.ApertureClaimCount(aperture) == 1 && registry.ApertureOccupants(aperture).Single() == record
-            && registry.IsRecognizedByCultivator(record, aperture.pawn) && !ActuallyProjectedGu().Any(),
+            && registry.IsRecognizedByCultivator(record, aperture.pawn) && !Alpha1Projections(record).Any(),
             "One bond and aperture claim reference the original Gu with no remaining physical projection");
         AssertAlpha1Conservation(state, record);
     }
@@ -199,7 +201,7 @@ public sealed partial class LiveLifecycleChecks
     {
         var spring = Find.Maps.SelectMany(map => map.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("GU_SpiritSpring")))
             .Select(thing => thing.TryGetComp<CompGuSpiritSpring>()).Single(comp => comp.HabitatId == state.HabitatId);
-        Check(record is { IsActionable: true, CohortDebitCommitted: true } && IndividualRegistry.Records.Single() == record
+        Check(record is { IsActionable: true, CohortDebitCommitted: true } && IndividualRegistry.Records.Single(candidate => candidate.OriginId == state.HabitatId) == record
             && record.Id == state.GuId && record.CreationEventKey == state.EventKey && record.OriginId == state.HabitatId
             && spring.HopeGuAvailable == 1 && spring.HopeGuJuvenile == 0
             && spring.Reserve == state.SpringReserve && PhysicalStoneCount() == 60,

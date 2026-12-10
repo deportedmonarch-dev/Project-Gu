@@ -9,7 +9,21 @@ namespace ProjectGu.Springs
     public sealed class GuEcologyMapComponent : MapComponent, IGuPopulationSourceDirectory
     {
         private readonly HashSet<CompGuSpiritSpring> springs = new HashSet<CompGuSpiritSpring>();
-        public GuEcologyMapComponent(Map map) : base(map) { }
+        public GuEcologyMapComponent(Map map) : base(map)
+        {
+            map.events.TerrainChanged += cell =>
+            {
+                foreach (var spring in springs) spring.NotifyHabitatTerrainChanged(cell);
+            };
+            map.events.BuildingSpawned += NotifyObstructionChanged;
+            map.events.BuildingDespawned += NotifyObstructionChanged;
+        }
+
+        private void NotifyObstructionChanged(Building building)
+        {
+            if (building.def.passability != Traversability.Impassable) return;
+            foreach (var cell in building.OccupiedRect().Cells) NotifyFloraChanged(cell);
+        }
 
         /// <summary>Alpha 5B: draws each registered spring's ambient spirits (current map only; see GuSpringAmbience).</summary>
         public override void MapComponentDraw()

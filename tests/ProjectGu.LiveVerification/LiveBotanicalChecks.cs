@@ -1,3 +1,6 @@
+using System.Text.Json;
+using ProjectGu;
+using ProjectGu.Domain;
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using RimWorld;
@@ -86,8 +89,92 @@ public sealed partial class LiveLifecycleChecks
         var focus = spring.PoolFocalCell;
         Check(!focus.Fogged(cave) && GenUI.ThingsUnderMouse(focus.ToVector3Shifted(), 1f, selection).Contains(spring.parent),
             "The normal native selector finds the saved spring building when clicking its visible water focus");
+        ExerciseExhaustedSpring(spring);
         GameDataSaveLoader.SaveGame(SaveName);
         Report("Native flora, garden sowing, pool lighting, dry shore outputs and blocked-output conservation passed.");
+    }
+
+    private sealed record ExhaustedSpringProof(int Deadline, int Lifetime, string HopeId, string MoonId);
+
+    private static string ExhaustedSpringProofPath => Path.Combine(GenFilePaths.SaveDataFolderPath, "exhausted-spring.json");
+
+    private static void ExerciseExhaustedSpring(CompGuSpiritSpring spring)
+    {
+        Map cave = spring.parent.Map;
+        var produce = spring.CompGetGizmosExtra().OfType<Command_Action>()
+            .Single(action => action.defaultLabel == "GU: Produce stone now");
+        spring.Resource.Reserve = 1;
+        int lifetime = spring.ProductionLifetime;
+        produce.action();
+        Check(spring.Reserve == 0 && spring.ProductionLifetime == lifetime + 1
+            && cave.listerThings.ThingsOfDef(StoneDef).Sum(thing => thing.stackCount) == 202,
+            "The last reserve unit produces one final dry shore stone");
+        int juveniles = spring.HopeGuJuvenile;
+        for (int day = 0; day < 3; day++) spring.DebugSimulateEcologyDay();
+        spring.ProductionDeadline = Now;
+        spring.ManifestationDeadline = Now;
+        spring.CompTickRare();
+
+        var registry = IndividualRegistry;
+        var emerging = registry.Records.Where(record => record.OriginId == spring.HabitatId
+            && record.CreationEvidence?.Trigger == GuSourceTriggers.SpringAmbient).ToArray();
+        var hope = emerging.Single(record => record.SpeciesDefName == "GU_HopeGu");
+        var moon = emerging.Single(record => record.SpeciesDefName == "GU_MoonlightGu");
+        AssertExhaustedSpring(spring, hope, moon, lifetime + 1);
+        Check(emerging.Length == 2 && spring.HopeGuJuvenile == juveniles
+            && spring.MatureCountFor("GU_LiquorWorm") == 2
+            && !spring.CompGetGizmosExtra().OfType<Command_Action>().Any(command => command.defaultLabel.StartsWith("Search for ")),
+            "The rare tick draws one mature Hope and Moonlight, leaves lure stock alone, and offers no search gizmo");
+
+        int deadline = spring.ManifestationDeadline;
+        spring.CompTickRare();
+        Check(spring.ManifestationDeadline == deadline && spring.HopeGuAvailable == 2,
+            "Another tick before the deadline makes no debit");
+        spring.ManifestationDeadline = Now;
+        spring.CompTickRare();
+        AssertExhaustedSpring(spring, hope, moon, lifetime + 1);
+        File.WriteAllText(ExhaustedSpringProofPath,
+            JsonSerializer.Serialize(new ExhaustedSpringProof(spring.ManifestationDeadline, lifetime + 1, hope.Id, moon.Id)));
+    }
+
+    private static void AssertExhaustedSpring(CompGuSpiritSpring spring, GuRecord hope, GuRecord moon, int lifetime)
+    {
+        var source = GuIndividualRegistry.ForSpring(spring);
+        Check(spring.Reserve == 0 && spring.ProductionLifetime == lifetime
+            && spring.CompInspectStringExtra().Contains("Reserve exhausted: Hope Gu reproduction suspended"),
+            "An exhausted spring keeps zero reserve and produces no further stone or Hope Gu births");
+        Check(spring.HopeGuAvailable == 2 && spring.MatureCountFor("GU_MoonlightGu") == 1
+            && new[] { hope, moon }.All(record => record is { CohortDebitCommitted: true, IsActionable: true }
+                && source.CohortFor(record.SpeciesDefName).ReceiptDebits == 1
+                && IndividualRegistry.ProjectionOf(record) is Pawn_GuWildProjection { Spawned: true, Dead: false } wild
+                && wild.Map == spring.parent.Map),
+            "Each existing wild projection survives at the exhausted spring with exactly one corresponding adult debit");
+    }
+
+    private static void VerifyExhaustedSpringReload(CompGuSpiritSpring spring, Pawn pawn)
+    {
+        var saved = JsonSerializer.Deserialize<ExhaustedSpringProof>(File.ReadAllText(ExhaustedSpringProofPath));
+        var registry = IndividualRegistry;
+        var hope = registry.FindRecord(saved.HopeId);
+        var moon = registry.FindRecord(saved.MoonId);
+        AssertExhaustedSpring(spring, hope, moon, saved.Lifetime);
+        Check(spring.ManifestationDeadline == saved.Deadline, "The natural manifestation deadline survives a fresh process");
+        var wild = (Pawn_GuWildProjection)registry.ProjectionOf(moon);
+        PositionBeside(pawn, wild);
+        wild.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait, 3000), JobCondition.InterruptForced);
+        Check(pawn.health.hediffSet.GetFirstHediffOfDef(DefDatabase<HediffDef>.GetNamed("GU_Aperture")) == null,
+            "An unawakened colonist can capture at the exhausted spring");
+        Order(pawn, wild, "Capture Moonlight Gu (unrefined)");
+        TickUntil(() => registry.ProjectionOf(moon) is Thing_GuDormantProjection dormant && dormant.GuId == saved.MoonId,
+            1800, "Native capture preserves the exhausted spring Gu's individual identity");
+        var approach = GenAdj.CellsAdjacent8Way(spring.parent).First(cell => cell.InBounds(pawn.Map) && cell.Standable(pawn.Map));
+        pawn.Position = approach;
+        pawn.Notify_Teleported();
+        Order(pawn, spring.parent, "Attempt awakening at spirit spring");
+        TickUntil(() => spring.HopeGuAvailable == 1, 4500, "Native awakening still spends one mature Hope Gu after exhaustion");
+        spring.DebugSimulateEcologyDay();
+        Check(spring.HopeGuAvailable == 1 && spring.Reserve == 0 && spring.ProductionLifetime == saved.Lifetime,
+            "Awakening spends its adult without recharging the exhausted spring");
     }
 
     private static void VerifyNativeGrowth(Plant grass, Plant orchid)
@@ -119,15 +206,16 @@ public sealed partial class LiveLifecycleChecks
         AssertNativeAddress(cave);
         var spring = BotanicalSpring(cave);
         AssertBotanicalHabitat(cave, spring, expectedOrchids: 6);
-        Check(spring.HopeGuAvailable == 3 && cave.listerThings.ThingsOfDef(NativeOrchid).Cast<Plant>()
+        Check(spring.HopeGuAvailable == 2 && cave.listerThings.ThingsOfDef(NativeOrchid).Cast<Plant>()
             .Count(plant => plant.DeliberatelyCultivated()) == 1, "Cohort and native sown plant survived reload");
         var outlets = spring.CavernOutputs().ToArray();
         var stones = cave.listerThings.ThingsOfDef(StoneDef);
         Check(stones.Any(thing => thing.Position == outlets[0] && thing.stackCount == 200)
             && stones.All(thing => !thing.Position.GetTerrain(cave).IsWater)
-            && stones.Sum(thing => thing.stackCount) == 201,
+            && stones.Sum(thing => thing.stackCount) == 202,
             "Both dry shoreline stacks survived reload");
         var pawn = cave.mapPawns.FreeColonistsSpawned.First();
+        VerifyExhaustedSpringReload(spring, pawn);
         var exit = cave.listerThings.ThingsOfDef(GuPocketSiteDef.SpiritSpring.ExitDef)
             .OfType<Building_GuPocketProbeEndpoint>().Single();
         Check(JobDriver_GuPocketProbeTravel.TryTravel(pawn, exit, out string reason) && pawn.Map.IsPlayerHome,
@@ -175,6 +263,7 @@ public sealed partial class LiveLifecycleChecks
         var outlets = spring.CavernOutputs().Where(cell => cell.Standable(cave)).ToArray();
         var produce = spring.CompGetGizmosExtra().OfType<Command_Action>()
             .Single(action => action.defaultLabel == "GU: Produce stone now");
+        int support = spring.HabitatSupport;
         int reserve = spring.Reserve;
         int lifetime = spring.ProductionLifetime;
         int deadline = spring.ProductionDeadline;
@@ -202,5 +291,15 @@ public sealed partial class LiveLifecycleChecks
             "Three actual products debit three reserve; blocking every dry output leaves reserve and schedule intact");
         foreach (var blocker in blockers) blocker.Destroy();
         second.stackCount = 1;
+        Check(spring.HabitatSupport == support, "Shore stone and other loose items impose no habitat penalty");
+
+        var grass = cave.listerThings.ThingsOfDef(NativeGrass).Where(plant => plant.Position.GetTerrain(cave) == QiSoil)
+            .Take(40).ToArray();
+        foreach (var plant in grass) cave.terrainGrid.SetTerrain(plant.Position, TerrainDefOf.Soil);
+        Check(grass.Length == 40 && grass.All(plant => plant.Spawned) && spring.HabitatSupport < support,
+            "A change to unsuitable soil reduces support even while the physical plants survive");
+        foreach (var plant in grass) cave.terrainGrid.SetTerrain(plant.Position, QiSoil);
+        Check(QiSoil.fertility == 1.4f && spring.HabitatSupport == support,
+            "Restoring enriched ground restores habitat, with qi-rich soil at 140% fertility");
     }
 }
