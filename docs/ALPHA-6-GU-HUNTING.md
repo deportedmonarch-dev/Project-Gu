@@ -42,6 +42,20 @@ Awakening, Spring Diversity, Botanical, Encounter Return and Slice 0 passed on a
 
 The exact tested installable package, SHA-256 manifest, native logs and rendered inspection images are retained locally under `local-references/gu-hunting-slice-5a2/`. The package requires the normal Project GU RimWorld 1.7 and Harmony setup.
 
+### Owner acceptance corrections at baseline 8c9b5e8
+
+On 2026-12-10 the owner confirmed the implemented hunting mechanics worked as intended and accepted Slice 5A-2 subject to deployment cancellation, lure recovery and relocation, and the workbench wood color correction.
+
+Pending deployment markers are selectable. Use the marker's **Cancel** command or **Architect → Orders → Cancel**. Withdrawing the designation removes the marker and uses native job cleanup to release queued or active reservations and return carried stock to the map. Existing saves with pending cell orders get a selection marker on load. Society Core can later withdraw the same designation without owning the pawn job or the lure.
+
+**Uninstall** assigns native Construction work to pack a deployed lure. Pawns can haul the package to a stockpile and use **Install** to set it out again. **Reinstall at…** combines packing, carrying and placement into a native relocation job. Packing preserves the same lure, bait and attraction outcome. The package emits no scent and stores the remaining active lifetime. The original attraction deadline continues to run while packed. If that deadline passes in storage or in transit, the lure resumes as spent and can still use its remaining active lifetime. A resolved opportunity stays resolved. Consumed or expired lures cannot be recovered. The single-lure package keeps its saved state through storage and cannot merge with fresh lure stock.
+
+The workbench uses a baked wood palette sampled against the native wooden hand tailoring bench and 2 × 2 wooden table in the same Waylith map. This keeps fixed 40-wood construction and supports existing benches with no saved stuff material. Both variants retain their tabletop props, directional geometry and alpha. The two lure PNGs are unchanged.
+
+The corrections were exercised on RimWorld 1.7.5028 rev893. The native fixture covers selection and cancellation before pickup, queued and active job cleanup, exact stock conservation, direct relocation before the original attraction deadline, stockpile hauling, packed state across fresh-process reload, and installation of spent and overdue lures. It verifies one debit at the original opportunity and no debit or recovery at expiration. Focused structural, managed and game-linked checks also passed.
+
+Under `local-references/alpha6-5a2-acceptance/`, `ProjectGU-LivingCultivation/` contains the exact staged payload and its 151-file SHA-256 install manifest. The `acceptance/`, `acceptance-legacy/` and `review-acceptance/` folders retain logs and rendered screenshots. The day and torchlight comparison columns show the native tailoring bench, native wooden table, corrected variant A and corrected variant B. The render log retains a stale Epic Vulkan overlay diagnostic that the fixture excludes from its game error assertion.
+
 ## Approved direction for later slices
 
 - Basic lures are low-tech and fully consumable. Higher-tier lures are reusable. Some species may require more advanced acquisition technology. Ordinary lures attract compatible Gu and encourage them to linger. Specialized traps physically restrain Gu.

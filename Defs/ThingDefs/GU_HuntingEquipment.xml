@@ -69,6 +69,19 @@
     </modExtensions>
   </ThingDef>
   <ThingDef>
+    <defName>GU_LureDeploymentMarker</defName>
+    <label>pending lure deployment</label>
+    <description>A hauling order to deploy an alcohol-soaked lure at this position.</description>
+    <thingClass>ProjectGu.Hunting.GuLureDeploymentMarker</thingClass>
+    <category>Ethereal</category>
+    <!-- The cell designation draws the visible icon. -->
+    <drawerType>None</drawerType>
+    <altitudeLayer>MetaOverlays</altitudeLayer>
+    <uiIconPath>ProjectGU/Items/AlcoholSoakedLure/LureA</uiIconPath>
+    <selectable>true</selectable>
+    <useHitPoints>false</useHitPoints>
+  </ThingDef>
+  <ThingDef>
     <defName>GU_DeployedLure</defName>
     <label>deployed lure</label>
     <description>A lure set out to attract nearby wild Gu.</description>
@@ -84,15 +97,24 @@
     <passability>Standable</passability>
     <tickerType>Rare</tickerType>
     <selectable>true</selectable>
+    <rotatable>false</rotatable>
+    <minifiedDef>MinifiedThing</minifiedDef>
+    <thingCategories><li>Manufactured</li></thingCategories>
     <statBases>
       <MaxHitPoints>50</MaxHitPoints>
       <Flammability>1</Flammability>
+      <Mass>0.1</Mass>
+      <WorkToBuild>100</WorkToBuild>
     </statBases>
     <building>
+      <neverBuildable>true</neverBuildable>
+      <alwaysUninstallable>true</alwaysUninstallable>
+      <uninstallWork>60</uninstallWork>
       <canLandGravshipOn>true</canLandGravshipOn>
       <deconstructible>false</deconstructible>
       <claimable>false</claimable>
       <draftAttackNonDeconstructable>false</draftAttackNonDeconstructable>
     </building>
+    <placeWorkers><li>ProjectGu.Hunting.PlaceWorker_GuReinstallLure</li></placeWorkers>
   </ThingDef>
 </Defs>

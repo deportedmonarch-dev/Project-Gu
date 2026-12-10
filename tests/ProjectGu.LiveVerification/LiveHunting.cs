@@ -16,7 +16,9 @@ public sealed partial class LiveLifecycleChecks
     private static string HuntingStatePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "gu-hunting.json");
     private static GuLureProperties HuntingProps => GuLureDeployment.Stock.GetModExtension<GuLureProperties>();
     private sealed record HuntingState(string Spring, string FirstLure, string SecondLure, int Due, int Adults, long Revision,
-        string Bait, string Gu = null, int LingerUntil = 0, string LegacyEvent = null);
+        string Bait, string Gu = null, int LingerUntil = 0, string LegacyEvent = null,
+        PackedLure Spent = null, PackedLure Awaiting = null);
+    private sealed record PackedLure(string Event, string Bait, string Package, int ShelfX, int ShelfZ, int ActiveTicks);
 
     private static Building_GuDeployedLure LureAt(Map map, IntVec3 cell) =>
         cell.GetThingList(map).OfType<Building_GuDeployedLure>().SingleOrDefault();
@@ -105,14 +107,43 @@ public sealed partial class LiveLifecycleChecks
             cell.DistanceToSquared(springCell) >= 16 && GuLureDeployment.CanSetOut(map, cell)
             && cell.GetThingList(map).Count == 0 && actor.CanReach(cell, PathEndMode.OnCell, Danger.None));
         var first = Site();
+        var cancel = new Designator_Cancel();
+        var deploy = new Designator_GuDeployLure();
+        deploy.DesignateSingleCell(first);
+        var pending = GuLureDeployment.MarkerAt(map, first);
+        var click = new TargetingParameters { mustBeSelectable = true, canTargetItems = true, mapObjectTargetsMustBeAutoAttackable = false };
+        Check(pending != null && GenUI.ThingsUnderMouse(first.ToVector3Shifted(), 1f, click).Contains(pending),
+            "The pending marker is selectable under the mouse");
+        var cancelGizmo = cancel.CreateReverseDesignationGizmo(pending);
+        Check(cancelGizmo != null, "The pending marker provides the native Cancel gizmo");
+        var staleJob = HuntingGiver.JobOnCell(actor, first);
+        Check(staleJob != null, "The pending marker can produce a deployment job");
+        cancelGizmo.action();
+        Check(pending.Destroyed && !cancel.CanDesignateCell(first).Accepted
+            && HuntingGiver.JobOnCell(actor, first) == null && stock.stackCount == 5 && competitor.CanReserve(first),
+            "Cancel before pickup retires the marker without moving stock or reserving the cell");
+        deploy.DesignateSingleCell(first);
+        Check(!staleJob.GetCachedDriver(actor).TryMakePreToilReservations(false),
+            "A canceled job cannot take over a replacement order on the same cell");
+        var queued = HuntingGiver.JobOnCell(actor, first);
+        Check(queued != null && queued.TryMakePreToilReservations(actor, false),
+            "A pending job can hold both native reservations");
+        actor.jobs.jobQueue.EnqueueLast(queued);
+        cancel.DesignateSingleCell(first);
+        Check(!actor.jobs.jobQueue.Contains(queued) && competitor.CanReserve(first) && competitor.CanReserve(stock)
+            && stock.stackCount == 5, "Architect Cancel removes a queued job and immediately releases both reservations");
+
         var order = OrderHuntingLure(actor, first);
         Check(HuntingGiver.JobOnCell(competitor, first) == null, "A competing pawn cannot reserve the same cell");
         TickUntil(() => actor.carryTracker.CarriedThing?.def == GuLureDeployment.Stock, 1000, "A mortal physically takes one item");
         Check(stock.stackCount == 4 && actor.carryTracker.CarriedThing.stackCount == 1, "The carried item is split from the stack");
-        map.designationManager.RemoveDesignation(map.designationManager.DesignationAt(first, GuLureDeployment.Order));
+        Check(cancel.CanDesignateCell(first).Accepted, "Architect Cancel accepts the active order");
+        cancel.DesignateSingleCell(first);
         TickUntil(() => actor.CurJob != order && actor.carryTracker.CarriedThing == null, 1500, "Canceling the order interrupts delivery");
-        Check(LureAt(map, first) == null && map.listerThings.ThingsOfDef(GuLureDeployment.Stock).Sum(item => item.stackCount) == 5,
-            "Interrupted delivery returns the unset lure to the map");
+        Check(GuLureDeployment.MarkerAt(map, first) == null && LureAt(map, first) == null && competitor.CanReserve(first)
+            && map.listerThings.ThingsOfDef(GuLureDeployment.Stock).All(item => competitor.CanReserve(item))
+            && map.listerThings.ThingsOfDef(GuLureDeployment.Stock).Sum(item => item.stackCount) == 5,
+            "Interrupted delivery returns the unset lure to the map and releases the stock and destination");
 
         var stockItems = map.listerThings.ThingsOfDef(GuLureDeployment.Stock).ToArray();
         foreach (var item in stockItems) item.SetForbidden(true, false);
@@ -132,6 +163,11 @@ public sealed partial class LiveLifecycleChecks
             && map.designationManager.DesignationAt(first, GuLureDeployment.Order) == null
             && !firstLure.ClaimableBy(Faction.OfPlayer).Accepted && !firstLure.DeconstructibleBy(Faction.OfPlayer).Accepted
             && !new Designator_GuDeployLure().CanDesignateCell(first).Accepted, "Deployment keeps the exact item and retires the one-shot order");
+        string firstBait = firstLure.StockId;
+        ReinstallLure(actor, firstLure, firstLure, Site());
+        Check(LureAt(map, first) == null && firstLure.ScheduledTick == firstDue
+            && firstLure.BaitIsPresent && firstLure.StockId == firstBait,
+            "Direct Reinstall carries the original bait and preserves its original attraction deadline");
 
         var second = Site();
         Cultivation.GetOrCreate(competitor).LatentAptitude = 63;
@@ -177,7 +213,18 @@ public sealed partial class LiveLifecycleChecks
             && wild?.HasLureLinger(map, Now) == true && row.MatureCount == state.Adults - 1 && row.Revision == state.Revision + 1
             && record.CreationEvidence is { Trigger: GuSourceTriggers.PhysicalLure, Settlement: GuAssetSettlement.Settled }
             && record.CreationEvidence.AssetId == state.Bait, "Overlapping successful rolls produce one Gu, one debit and one settled lure");
-        File.WriteAllText(HuntingStatePath, JsonSerializer.Serialize(state with { Gu = record.Id, LingerUntil = Now + 60000 }));
+        int lingerUntil = Now + 60000;
+        var actor = map.mapPawns.FreeColonistsSpawned.First();
+        Check(!new Designator_Uninstall().CanDesignateThing(first).Accepted, "A consumed lure cannot be recovered");
+        var fresh = map.listerThings.ThingsOfDef(GuLureDeployment.Stock).First();
+        var awaiting = DeployFixtureLure(actor, OpenLureCell(actor, spring.parent.Position));
+
+        var spentPackage = PackAndStoreLure(actor, second, fresh, spring.parent.Position);
+        var awaitingPackage = PackAndStoreLure(actor, awaiting, fresh, spring.parent.Position);
+        File.WriteAllText(HuntingStatePath, JsonSerializer.Serialize(state with
+        {
+            Gu = record.Id, LingerUntil = lingerUntil, Spent = spentPackage, Awaiting = awaitingPackage
+        }));
         AssertNoErrors("hunting resolution");
         GameDataSaveLoader.SaveGame(SaveName);
     }
@@ -194,18 +241,40 @@ public sealed partial class LiveLifecycleChecks
         var row = GuIndividualRegistry.ForSpring(spring).CohortFor(LiquorSpecies);
         var record = IndividualRegistry.Resolve(state.Gu);
         var wild = IndividualRegistry.ProjectionOf(record) as Pawn_GuWildProjection;
-        var spent = LureByEvent(map, state.SecondLure);
+        var spent = FindPackedLure(map, state.Spent);
+        var awaiting = FindPackedLure(map, state.Awaiting);
         Check(wild?.HasLureLinger(map, state.LingerUntil - 1) == true && !wild.HasLureLinger(map, state.LingerUntil)
-            && spent?.GetInspectString().Contains("Spent") == true && LureByEvent(map, state.FirstLure) == null,
-            "Fresh process restores exact lingering deadline and a spent overlapping lure");
+            && spent.InnerThing.GetInspectString().Contains("No attraction opportunities") && LureByEvent(map, state.FirstLure) == null,
+            "Fresh process restores exact lingering deadline and the packed resolved lure");
         var actor = map.mapPawns.FreeColonistsSpawned.First();
         var capture = JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("GU_CaptureWildGu"), wild);
         Check(actor.jobs.TryTakeOrderedJob(capture), "Native capture is available during lingering");
         TickUntil(() => IndividualRegistry.ProjectionOf(record) is Thing_GuDormantProjection, 1800,
             "Native capture preserves the individual in dormant custody");
-        Find.TickManager.DebugSetTicksGame(spent.ScheduledTick);
-        map.GetComponent<GuLureSchedule>().MapComponentTick();
-        Check(spent.Destroyed && row.Revision == state.Revision + 1, "The spent lure expires without another draw");
+        Find.TickManager.DebugSetTicksGame(Now + HuntingProps.activeDurationTicks);
+        HuntingProps.attractionChance = 1f;
+        foreach (var (package, packed) in new[] { (spent, state.Spent), (awaiting, state.Awaiting) })
+        {
+            var lure = (Building_GuDeployedLure)package.InnerThing;
+            int start = Now;
+            ReinstallLure(actor, package, lure, OpenLureCell(actor, spring.parent.Position));
+            Check(lure.GetInspectString().Contains("Spent") && lure.ScheduledTick >= start + packed.ActiveTicks
+                && lure.ScheduledTick <= Now + packed.ActiveTicks && lure.StockId == packed.Bait && package.Destroyed,
+                "Installation resumes the saved active budget with the original bait and no new attraction");
+        }
+        var restored = new[] { LureByEvent(map, state.Spent.Event), LureByEvent(map, state.Awaiting.Event) };
+        var schedule = map.GetComponent<GuLureSchedule>();
+        foreach (var lure in restored.OrderBy(lure => lure.ScheduledTick))
+        {
+            Find.TickManager.DebugSetTicksGame(lure.ScheduledTick);
+            Check(!new Designator_Uninstall().CanDesignateThing(lure).Accepted && lure.Uninstall() == null,
+                "The expiration boundary rejects recovery before scheduled cleanup");
+            schedule.MapComponentTick();
+            Check(lure.Destroyed && row.Revision == state.Revision + 1
+                && !IndividualRegistry.Records.Any(item => item.CreationEventKey == lure.EventKey),
+                "The relocated lure expires without another attraction or population debit");
+        }
+        HuntingProps.attractionChance = 0.5f;
 
         ClearBeer(actor);
         GiveBeer(actor, 1);
@@ -215,6 +284,71 @@ public sealed partial class LiveLifecycleChecks
         File.WriteAllText(HuntingStatePath, JsonSerializer.Serialize(state with { LegacyEvent = eventKey }));
         AssertNoErrors("hunting finish");
         GameDataSaveLoader.SaveGame(SaveName);
+    }
+
+    private static IntVec3 OpenLureCell(Pawn actor, IntVec3 near) =>
+        GenRadial.RadialCellsAround(near, 10, false).First(cell => GuLureDeployment.CanSetOut(actor.Map, cell)
+            && cell.GetThingList(actor.Map).Count == 0 && actor.CanReach(cell, PathEndMode.Touch, Danger.None));
+
+    private static void ReinstallLure(Pawn worker, Thing source, Building_GuDeployedLure lure, IntVec3 destination)
+    {
+        var map = worker.Map;
+        Find.Selector.ClearSelection();
+        Find.Selector.Select(source);
+        var command = source.GetGizmos().OfType<Designator_Install>().Single();
+        var accepted = command.CanDesignateCell(destination);
+        Check(accepted.Accepted, $"Native install designator accepts an open destination ({accepted.Reason})");
+        command.DesignateSingleCell(destination);
+        Find.Selector.ClearSelection();
+        var blueprint = destination.GetThingList(map).OfType<Blueprint_Install>().Single();
+        var giver = (WorkGiver_Scanner)DefDatabase<WorkGiverDef>.GetNamed("ConstructDeliverResourcesToBlueprints").Worker;
+        var job = giver.JobOnThing(worker, blueprint, true);
+        Check(job?.def == JobDefOf.HaulToContainer && worker.jobs.TryTakeOrderedJob(job), "A pawn takes the native install job");
+        TickUntil(() => worker.carryTracker.CarriedThing is MinifiedThing mini && mini.InnerThing == lure, 2000,
+            "The pawn physically carries the exact lure toward its new position");
+        TickUntil(() => LureAt(map, destination) == lure, 2500, "The pawn installs the original lure at the destination");
+    }
+
+    private static PackedLure PackAndStoreLure(Pawn worker, Building_GuDeployedLure lure, Thing fresh, IntVec3 near)
+    {
+        var map = worker.Map;
+        var cancel = new Designator_Uninstall();
+        var command = cancel.CreateReverseDesignationGizmo(lure);
+        Check(command != null, "A live lure offers native Uninstall");
+        command.action();
+        var giver = (WorkGiver_Scanner)DefDatabase<WorkGiverDef>.GetNamed("Uninstall").Worker;
+        var job = giver.JobOnThing(worker, lure, true);
+        Check(lure.Spawned && job != null && worker.jobs.TryTakeOrderedJob(job), "Uninstall queues actual construction work");
+        MinifiedThing Package() => map.listerThings.ThingsInGroup(ThingRequestGroup.MinifiedThing).OfType<MinifiedThing>()
+            .SingleOrDefault(item => item.InnerThing == lure);
+        TickUntil(() => Package() != null, 2000, "The pawn recovers the lure into native minified custody");
+        var package = Package();
+        int lifetime = Traverse.Create(lure).Field("packedLifetime").GetValue<int>();
+        Check(lifetime > 0 && !lure.Spawned && !package.CanStackWith(fresh) && !fresh.CanStackWith(package)
+            && lure.BaitIsPresent && lure.GetInspectString().Contains("Scent inactive"),
+            "The stored state retains the exact bait and cannot merge with fresh lure stock");
+        var cell = EmptyCargoCell(map, near, worker, 8);
+        var zone = new Zone_Stockpile(StorageSettingsPreset.DefaultStockpile, map.zoneManager);
+        map.zoneManager.RegisterZone(zone);
+        zone.AddCell(cell);
+        var filter = zone.GetStoreSettings().filter;
+        filter.SetDisallowAll();
+        filter.SetAllow(lure.def, true);
+        var haul = HaulAIUtility.HaulToStorageJob(worker, package, true);
+        Check(haul != null && worker.jobs.TryTakeOrderedJob(haul), "Native hauling accepts a packed lure into filtered storage");
+        TickUntil(() => package.Spawned && zone.Cells.Contains(package.Position), 2500, "The pawn hauls the package to the stockpile");
+        return new PackedLure(lure.EventKey, lure.StockId, package.GetUniqueLoadID(), cell.x, cell.z, lifetime);
+    }
+
+    private static MinifiedThing FindPackedLure(Map map, PackedLure state)
+    {
+        var package = new IntVec3(state.ShelfX, 0, state.ShelfZ).GetThingList(map).OfType<MinifiedThing>()
+            .Single(item => item.GetUniqueLoadID() == state.Package);
+        Check(package.InnerThing is Building_GuDeployedLure { BaitIsPresent: true, Spawned: false } lure
+            && lure.EventKey == state.Event && lure.StockId == state.Bait
+            && Traverse.Create(lure).Field("packedLifetime").GetValue<int>() == state.ActiveTicks,
+            "Fresh process restores stockpile custody, exact identity and the paused lifetime");
+        return package;
     }
 
     private static void VerifyHuntingLegacy()
@@ -227,6 +361,8 @@ public sealed partial class LiveLifecycleChecks
         Check(record?.CreationEvidence is { Trigger: GuSourceTriggers.SpringLure, Settlement: GuAssetSettlement.Settled }
             && HeldBeer(actor) == 0 && GuIndividualRegistry.ForSpring(spring).CohortFor(LiquorSpecies).Revision == state.Revision + 2,
             "A saved legacy spring job resumes and settles exactly once");
+        // The packed-lifetime fixture uses one extra lure before these three regression deployments.
+        FixtureStack(GuLureDeployment.Stock, 1, actor.Map, EmptyCargoCell(actor.Map, actor.Position, actor, 2));
         VerifyExistingAndFailedHunting(actor, spring, record);
         VerifySurfaceLingerReturn(actor);
         AssertNoErrors("hunting legacy");
@@ -404,6 +540,13 @@ public sealed partial class LiveLifecycleChecks
         yield return Frames(3);
         ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, "hunting-active.png"));
         yield return Frames(8);
+        var markerCell = EmptyCargoCell(map, first.Position, null, 3);
+        new Designator_GuDeployLure().DesignateSingleCell(markerCell);
+        Find.Selector.ClearSelection();
+        Find.Selector.Select(GuLureDeployment.MarkerAt(map, markerCell));
+        yield return Frames(12);
+        ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, "hunting-pending.png"));
+        yield return Frames(8);
 
         HuntingProps.attractionChance = 1;
         Find.TickManager.DebugSetTicksGame(other.ScheduledTick);
@@ -422,6 +565,65 @@ public sealed partial class LiveLifecycleChecks
         yield return Frames(12);
         ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, "hunting-lingering.png"));
         yield return Frames(8);
-        AssertNoErrors("hunting visual");
+        foreach (var frame in HuntingWorkbenchVisual(map)) yield return frame;
+        AssertNoErrors("hunting visual", error =>
+            error.StartsWith("[General] [Loader Message] loader_get_json: Failed to open JSON file ", StringComparison.Ordinal)
+            && error.Contains("Epic Online Services", StringComparison.Ordinal)
+            && error.Contains("EOSOverlayVkLayer-Win64.json", StringComparison.Ordinal));
+    }
+
+    private static IEnumerable<Func<bool>> HuntingWorkbenchVisual(Map map)
+    {
+        var center = map.Center;
+        var light = DefDatabase<TerrainDef>.GetNamed("FlagstoneSandstone");
+        var dark = DefDatabase<TerrainDef>.GetNamed("FlagstoneSlate");
+        foreach (var cell in CellRect.CenteredOn(center, 27, 23))
+        {
+            foreach (var thing in cell.GetThingList(map).ToArray())
+                if (thing.Spawned && thing is not Pawn) thing.Destroy();
+            map.roofGrid.SetRoof(cell, null);
+            map.fogGrid.Unfog(cell);
+            map.terrainGrid.SetTerrain(cell, cell.z >= center.z ? light : dark);
+        }
+
+        var benchDef = DefDatabase<ThingDef>.GetNamed("GU_GuHuntingWorkbench");
+        var tailorDef = DefDatabase<ThingDef>.GetNamed("HandTailoringBench");
+        var tableDef = DefDatabase<ThingDef>.GetNamed("Table2x2c");
+        Rot4[] facings = [Rot4.South, Rot4.North, Rot4.East, Rot4.West];
+        for (int i = 0; i < facings.Length; i++)
+        {
+            int z = 7 - 4 * i;
+            Spawn(tailorDef, -8, z, facings[i], ThingDefOf.WoodLog);
+            Spawn(tableDef, -3, z, facings[i], ThingDefOf.WoodLog);
+            Spawn(benchDef, 2, z, facings[i], variant: 0);
+            Spawn(benchDef, 7, z, facings[i], variant: 1);
+        }
+
+        var torch = DefDatabase<ThingDef>.GetNamed("TorchLamp");
+        foreach (int z in new[] { -3, 5 })
+            foreach (int x in new[] { -10, -5, 0, 5, 10 })
+                Spawn(torch, x, z - 1, Rot4.North);
+
+        map.weatherManager.TransitionTo(WeatherDefOf.Clear);
+        Find.Selector.ClearSelection();
+        Find.ScreenshotModeHandler.Active = true;
+        Find.CameraDriver.SetRootPosAndSize(center.ToVector3Shifted(), 15f);
+        map.mapDrawer.RegenerateEverythingNow();
+
+        foreach (var (hour, file) in new[] { (12, "workbench-wood-day.png"), (0, "workbench-wood-torch.png") })
+        {
+            int shift = (hour - GenLocalDate.HourOfDay(map) + 24) % 24;
+            Find.TickManager.DebugSetTicksGame(Now + shift * 2500);
+            yield return Frames(35);
+            ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, file));
+            yield return Frames(10);
+        }
+
+        void Spawn(ThingDef def, int x, int z, Rot4 facing, ThingDef stuff = null, int? variant = null)
+        {
+            var thing = ThingMaker.MakeThing(def, stuff);
+            thing.overrideGraphicIndex = variant;
+            GenSpawn.Spawn(thing, center + new IntVec3(x, 0, z), map, facing);
+        }
     }
 }

@@ -14,10 +14,28 @@ namespace ProjectGu.Hunting
         internal static DesignationDef Order => DefDatabase<DesignationDef>.GetNamed("GU_DeployLure");
         internal static ThingDef Stock => DefDatabase<ThingDef>.GetNamed("GU_AlcoholSoakedLure");
         private static ThingDef Deployed => DefDatabase<ThingDef>.GetNamed("GU_DeployedLure");
+        private static ThingDef Marker => DefDatabase<ThingDef>.GetNamed("GU_LureDeploymentMarker");
+
+        internal static GuLureDeploymentMarker MarkerAt(Map map, IntVec3 cell) =>
+            cell.GetFirstThing<GuLureDeploymentMarker>(map);
+
+        internal static void EnsureMarker(Map map, IntVec3 cell)
+        {
+            if (MarkerAt(map, cell) == null) GenSpawn.Spawn(Marker, cell, map);
+        }
+
+        internal static void WithdrawOrder(Map map, IntVec3 cell) => map.designationManager.TryRemoveDesignation(cell, Order);
+
+        internal static void CompleteOrder(Map map, IntVec3 cell)
+        {
+            if (MarkerAt(map, cell) is { } marker) marker.Completed = true;
+            map.designationManager.TryRemoveDesignation(cell, Order);
+        }
 
         internal static bool CanSetOut(Map map, IntVec3 cell) =>
             map != null && cell.InBounds(map) && !cell.Fogged(map) && cell.Standable(map)
-            && !cell.GetThingList(map).Any(thing => thing is Building_GuDeployedLure || GenSpawn.SpawningWipes(Deployed, thing.def));
+            && !cell.GetThingList(map).Any(thing => thing is Building_GuDeployedLure
+                || thing.def.entityDefToBuild == Deployed || GenSpawn.SpawningWipes(Deployed, thing.def));
 
         // The caller supplies the destination and stock. A future zone can use the same job and placement validation.
         internal static Job MakeJob(Pawn pawn, IntVec3 cell, ThingDef stock)
@@ -44,6 +62,7 @@ namespace ProjectGu.Hunting
 
             var deployed = (Building_GuDeployedLure)ThingMaker.MakeThing(Deployed);
             deployed.Initialize(map, cell, lure, properties);
+            deployed.SetFaction(Faction.OfPlayer);
             try
             {
                 // The empty fixture is disposable. Transfer the original item only after native placement succeeds.
@@ -81,8 +100,25 @@ namespace ProjectGu.Hunting
             return true;
         }
 
-        public override void DesignateSingleCell(IntVec3 cell) =>
+        public override void DesignateSingleCell(IntVec3 cell)
+        {
             Map.designationManager.AddDesignation(new Designation(cell, Designation));
+            GuLureDeployment.EnsureMarker(Map, cell);
+        }
+    }
+
+    public sealed class GuLureDeploymentMarker : Thing
+    {
+        internal bool Completed { get; set; }
+
+        public override string GetInspectString() => "Waiting for a hauler to set out a lure.";
+
+        public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
+        {
+            var map = Map;
+            base.DeSpawn(mode);
+            GuLureDeployment.WithdrawOrder(map, Position);
+        }
     }
 
     public sealed class WorkGiver_GuDeployLure : WorkGiver_Scanner
@@ -100,15 +136,23 @@ namespace ProjectGu.Hunting
         {
             if (pawn.Map.designationManager.DesignationAt(cell, GuLureDeployment.Order) == null) return null;
             var job = GuLureDeployment.MakeJob(pawn, cell, GuLureDeployment.Stock);
-            if (job != null) job.SetTarget(TargetIndex.C, cell);
+            if (job != null && GuLureDeployment.MarkerAt(pawn.Map, cell) is { } marker)
+                job.SetTarget(TargetIndex.C, marker);
+            else if (job != null)
+                job.SetTarget(TargetIndex.C, cell);
             return job;
         }
     }
 
     public sealed class JobDriver_GuDeployLure : JobDriver
     {
-        private bool OrderAvailable() => !job.targetC.IsValid
-            || pawn.Map.designationManager.DesignationAt(job.targetC.Cell, GuLureDeployment.Order) != null;
+        private bool OrderAvailable() => job.targetC switch
+        {
+            { Thing: GuLureDeploymentMarker marker } => marker.Spawned && marker.Map == pawn.Map,
+            // Saves from before selectable markers can still carry a cell target.
+            { IsValid: true } order => pawn.Map.designationManager.DesignationAt(order.Cell, GuLureDeployment.Order) != null,
+            _ => false
+        };
 
         public override bool TryMakePreToilReservations(bool errorOnFailed) =>
             pawn.IsColonistPlayerControlled && OrderAvailable() && GuLureDeployment.CanSetOut(pawn.Map, job.targetA.Cell)
@@ -133,8 +177,7 @@ namespace ProjectGu.Hunting
                     EndJobWith(JobCondition.Incompletable);
                     return;
                 }
-                if (job.targetC.IsValid && pawn.Map.designationManager.DesignationAt(job.targetC.Cell, GuLureDeployment.Order) is { } order)
-                    pawn.Map.designationManager.RemoveDesignation(order);
+                GuLureDeployment.CompleteOrder(pawn.Map, job.targetA.Cell);
             };
             deploy.defaultCompleteMode = ToilCompleteMode.Instant;
             yield return deploy;

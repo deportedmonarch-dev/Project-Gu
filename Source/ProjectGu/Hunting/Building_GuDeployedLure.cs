@@ -20,6 +20,7 @@ namespace ProjectGu.Hunting
         private int deployedAt;
         private int attractionAt;
         private int expiresAt;
+        private int packedLifetime = -1;
         private Outcome outcome;
         private bool settled;
         private string individualId;
@@ -30,6 +31,8 @@ namespace ProjectGu.Hunting
         internal GuLureProperties Properties => stockDef?.GetModExtension<GuLureProperties>();
         private bool OnDeploymentCell => Spawned && Position == deploymentCell && Map.uniqueID == deploymentMap;
         private Thing Bait => contents.Count == 1 ? contents[0] : null;
+        internal bool CanRecover => Spawned && !settled && BaitIsPresent
+            && outcome is Outcome.Awaiting or Outcome.Spent && Find.TickManager.TicksGame < expiresAt;
 
         internal void Initialize(Map map, IntVec3 cell, Thing stock, GuLureProperties properties)
         {
@@ -48,6 +51,15 @@ namespace ProjectGu.Hunting
         public override void SpawnSetup(Map map, bool respawningAfterLoad)
         {
             base.SpawnSetup(map, respawningAfterLoad);
+            if (packedLifetime >= 0)
+            {
+                int now = Find.TickManager.TicksGame;
+                expiresAt = now + packedLifetime;
+                packedLifetime = -1;
+                deploymentCell = Position;
+                deploymentMap = map.uniqueID;
+                if (outcome == Outcome.Awaiting && now >= attractionAt) outcome = Outcome.Spent;
+            }
             map.GetComponent<GuLureSchedule>().Schedule(this, outcome switch
             {
                 Outcome.Awaiting => attractionAt,
@@ -59,6 +71,8 @@ namespace ProjectGu.Hunting
         public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
         {
             Map.GetComponent<GuLureSchedule>().Unschedule(this);
+            if (outcome is Outcome.Awaiting or Outcome.Spent)
+                packedLifetime = Math.Max(0, expiresAt - Find.TickManager.TicksGame);
             base.DeSpawn(mode);
         }
 
@@ -79,6 +93,7 @@ namespace ProjectGu.Hunting
             Scribe_Values.Look(ref deployedAt, "lureDeployedAt");
             Scribe_Values.Look(ref attractionAt, "lureAttractionAt");
             Scribe_Values.Look(ref expiresAt, "lureExpiresAt");
+            Scribe_Values.Look(ref packedLifetime, "lurePackedLifetime", -1);
             Scribe_Values.Look(ref outcome, "lureOutcome");
             Scribe_Values.Look(ref settled, "lureSettled");
             Scribe_Values.Look(ref individualId, "lureIndividual");
@@ -225,11 +240,25 @@ namespace ProjectGu.Hunting
                 Outcome.Expired => "Expired.",
                 _ => "Spent. No wild Gu answered the lure."
             };
-            if (outcome is Outcome.Awaiting or Outcome.Spent)
+            if (packedLifetime >= 0)
+            {
+                status = outcome == Outcome.Awaiting && now < attractionAt
+                    ? $"Scent inactive. Attraction deadline in {(attractionAt - now).ToStringTicksToPeriod()}."
+                    : "Scent inactive. No attraction opportunities remain.";
+                status += $"\nActive lifetime remaining: {packedLifetime.ToStringTicksToPeriod()}.";
+            }
+            else if (outcome is Outcome.Awaiting or Outcome.Spent)
                 status += $"\nExpires in {Math.Max(0, expiresAt - now).ToStringTicksToPeriod()}.";
             if (Prefs.DevMode)
                 status += $"\n{EventKey}, stock {stockId}, {outcome}, settled {settled}, Gu {individualId ?? "none"}.";
             return status;
+        }
+
+        public override IEnumerable<Gizmo> GetGizmos()
+        {
+            foreach (var gizmo in base.GetGizmos())
+                if (gizmo is not Designator_Install || CanRecover)
+                    yield return gizmo;
         }
     }
 

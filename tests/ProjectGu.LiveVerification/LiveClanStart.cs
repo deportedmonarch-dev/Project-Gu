@@ -497,10 +497,11 @@ public sealed partial class LiveLifecycleChecks
 
     private static int ErrorCount() => Log.Messages.Count(m => m.type == LogMessageType.Error);
 
-    private static void AssertNoErrors(string stage)
+    private static void AssertNoErrors(string stage, Func<string, bool> environmentDiagnostic = null)
     {
         var errors = Log.Messages.Where(m => m.type == LogMessageType.Error).Select(m => m.text).ToList();
         File.WriteAllLines(Path.Combine(GenFilePaths.SaveDataFolderPath, $"clan-errors-{stage}.txt"), errors);
+        if (environmentDiagnostic != null) errors.RemoveAll(error => environmentDiagnostic(error));
         Check(errors.Count == 0, $"{errors.Count} red error(s) logged. First: {errors.FirstOrDefault()}");
     }
 }
