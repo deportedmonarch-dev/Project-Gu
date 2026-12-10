@@ -14,6 +14,15 @@ Development continues on `feature/alpha6-spring-diversity` from the published pu
 
 Profile and flora Defs support additional eligibility and stock rules. Automatic world discovery, ordinary construction, Gu introduction and breeding, specialized Earth and Water Path stock, and spring relocation remain extension points. This slice adds no species or artwork.
 
+## Owner acceptance corrections
+
+- Ambient Hope Gu use cached, spaced cells across the spring habitat, with suitable water and nearby banks first. Each available mature Hope Gu occupies one presentation slot up to the 14-spirit limit. The renderer checks each slot for fog and obstructions before drawing. Juvenile growth and awakening affect the count through the existing spring ledger and ecology clock.
+- The authored Gu Yue profile supplies wild Moon Orchids and its starting Moonlight Gu. Legacy spring defaults no longer start those cohorts or refill orchid vacancies. Existing plants and saved Gu remain in place. A grower can sow Moon Orchids with seeds on qi-rich soil, and the existing harvest jobs still collect seeds and petals. Planting and cultivated spring founding do not add Moonlight Gu.
+
+The correction passed `scripts/verify.ps1` and the headless `Awakening`, `Botanical`, `Core`, and `Alpha5B` profiles in campaign `ef758c69823d4db7bedb2476331246be`. The original diversity fixture assumed a temperate quicktest tile. Campaign `4638dfd55c7b4a33860d871bc21cd8fe` passed `SpringDiversity` new generation, fresh-process reload and the archived Alpha 5B save with the fixture's wet source conditions controlled. Both campaigns used identical 131-file Project GU payloads and recorded zero game-copy changes and zero isolation problems. The original archived save hash matched before and after the final run.
+
+The exact payload is preserved locally under `tests/obj/Slice4-Acceptance-Payload/ProjectGU-LivingCultivation`. Its `ProjectGu.dll` SHA-256 is `2F7F05B0E08C5DB61651AED8C8AD49E022CE59C02C1CD6647C15849103E85839`. Native checks covered the slot count, habitat selection, and fog rejection. Rendered visual acceptance remains with the owner.
+
 ## Owner gameplay check
 
 Use a disposable save with Core, Harmony and Project GU. Enable Development Mode in Options and use the **Project GU** category of the debug actions menu.

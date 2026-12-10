@@ -83,6 +83,7 @@ namespace ProjectGu.Springs
         }
         public override void PostDeSpawn(Map previousMap, DestroyMode mode = DestroyMode.Vanish)
         {
+            ProjectGu.Presentation.GuSpringAmbience.ForgetHabitat(this);
             ClearCavernLighting(previousMap);
             previousMap?.GetComponent<GuEcologyMapComponent>()?.Unregister(this);
             if (resource?.Anchor == parent) resource.Anchor = null;

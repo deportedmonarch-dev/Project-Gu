@@ -69,7 +69,7 @@ public sealed partial class LiveLifecycleChecks
         var (hauler, site) = VerifyPetalHauling(disciple, cave, home);
         GuPassageHauling.SetEnabled(site.Hauling, false); // keep the provisioning controls (loose petals) where they are
         VerifyProvisioning(disciple, aperture, liquor, moon, cave, home);
-        var (hopeLiving, spirits) = VerifyHopeAmbienceAndCapture(disciple, cave, spring, springThing);
+        var (hopeAdults, spirits) = VerifyHopeAmbienceAndCapture(disciple, cave, spring, springThing);
         var (elder, elderGu) = VerifyDeveloperSpawnAndSecondMaster(disciple, cave, home);
         VerifySharedSupply(disciple, moon, elder, elderGu, cave);
         VerifyRestDuringCultivation(disciple, aperture);
@@ -86,7 +86,7 @@ public sealed partial class LiveLifecycleChecks
         var state = new Alpha5BState(Cultivators.FindCultivator(disciple).CultivatorId, Cultivators.FindCultivator(elder).CultivatorId,
             liquor.Id, moon.Id, elderGu.Id, Now, new[] { Values(liquor), Values(moon), Values(elderGu) }, seedsAtSave,
             AllItems(PetalDef), AllItems(StoneDef), sowCell.x, sowCell.z, registry.Records.Count, hauler.ThingID, cargo.stackCount, cargo.def.defName,
-            hopeLiving, spirits);
+            hopeAdults, spirits);
         File.WriteAllText(Alpha5BStatePath, JsonSerializer.Serialize(state));
         GameDataSaveLoader.SaveGame(Alpha5BMidwaySave);
         GameDataSaveLoader.SaveGame(SaveName);
@@ -440,18 +440,19 @@ public sealed partial class LiveLifecycleChecks
         var registry = IndividualRegistry;
         var profile = spring.AmbientProfiles.Single();
         string hope = profile.species.defName;
-        int Living() => spring.MatureCountFor(hope) + spring.JuvenileCountFor(hope);
+        int Adults() => spring.MatureCountFor(hope);
         int NonSurfaceRecords() => registry.Records.Count(record => record.CreationEvidence?.OwnerKind != GuSurfaceEcology.SourceKind);
         int WildCount() => cave.mapPawns.AllPawnsSpawned.Count(p => p is Pawn_GuWildProjection);
         int DormantCount() => cave.listerThings.AllThings.Count(thing => thing is Thing_GuDormantProjection);
-        int living = Living(), records = NonSurfaceRecords(), wildBefore = WildCount(), dormantBefore = DormantCount();
+        int adults = Adults(), juveniles = spring.HopeGuJuvenile, records = NonSurfaceRecords(), wildBefore = WildCount(), dormantBefore = DormantCount();
         int spirits = GuSpringAmbience.SpiritCount(spring, profile);
-        Check(spirits == Math.Min(profile.maxSpirits, living) && (living == 0) == (spirits == 0),
-            $"The spring shows one ambient spirit per living Hope Gu, capped at {profile.maxSpirits} ({spirits} for {living})");
+        Check(spirits == Math.Min(profile.maxSpirits, adults),
+            $"The spring shows one ambient spirit per mature Hope Gu, capped at {profile.maxSpirits} ({spirits} for {adults})");
         TickUntil(() => false, 600);
-        Check(Living() == living && NonSurfaceRecords() == records && WildCount() == wildBefore && DormantCount() == dormantBefore,
+        Check(Adults() == adults && spring.HopeGuJuvenile == juveniles
+            && NonSurfaceRecords() == records && WildCount() == wildBefore && DormantCount() == dormantBefore,
             $"Ambient spirits create no Gu record or projection and never change the cohort "
-            + $"(cohort {living} -> {Living()}, non-surface records {records} -> {NonSurfaceRecords()}, "
+            + $"(adults {adults} -> {Adults()}, non-surface records {records} -> {NonSurfaceRecords()}, "
             + $"wild {wildBefore} -> {WildCount()}, dormant {dormantBefore} -> {DormantCount()})");
         string inspect = springThing.GetInspectString();
         Check(inspect.Contains("Encounters:") && inspect.Contains("Liquor Worm: lure with beer") && inspect.Contains("Hope Gu: use Search"),
@@ -463,11 +464,12 @@ public sealed partial class LiveLifecycleChecks
         if (spring.MatureCountFor("GU_MoonlightGu") == 0)
             Check(moonSearch is { Disabled: true } && moonSearch.disabledReason.Contains("Moonlight"), $"A depleted search stays visible with its reason ({moonSearch?.disabledReason})");
 
-        if (spring.HopeGuAvailable <= 0) { Report("No mature Hope Gu remain at this spring; the capture check uses the developer-spawned Gu instead."); return (living, spirits); }
+        if (spring.HopeGuAvailable <= 0) { Report("No mature Hope Gu remain at this spring; the capture check uses the developer-spawned Gu instead."); return (adults, spirits); }
         var known = registry.Records.ToHashSet();
         gizmos.Single(g => g.defaultLabel == "Search for Hope Gu").action();
         var hopeGu = registry.Records.Single(record => !known.Contains(record));
-        Check(Living() == living - 1 && GuSpringAmbience.SpiritCount(spring, profile) == Math.Min(profile.maxSpirits, living - 1),
+        Check(Adults() == adults - 1 && spring.HopeGuJuvenile == juveniles
+            && GuSpringAmbience.SpiritCount(spring, profile) == Math.Min(profile.maxSpirits, adults - 1),
             "Encountering one Hope Gu took one adult from the cohort, and the ambience follows the cohort");
         var wild = (Pawn_GuWildProjection)registry.ProjectionOf(hopeGu);
         // Wait for the wild Gu to stand in spirit grass on its own, as in the reported case.
@@ -484,8 +486,8 @@ public sealed partial class LiveLifecycleChecks
         bool caughtInGrass = caughtAt.GetPlant(cave)?.def == GrassDef;
         Check(dormant.Spawned && dormant.Map == cave && dormant.Position.DistanceToSquared(caughtAt) <= 2,
             $"The dormant Hope Gu lies at its native capture cell or an adjacent open cell ({caughtAt} -> {dormant.Position})");
-        Report($"Hope Gu: {spirits} ambient spirits for {living} living; captured {(caughtInGrass ? "in spirit grass" : "on open ground")} at {caughtAt}.");
-        return (Living(), GuSpringAmbience.SpiritCount(spring, profile));
+        Report($"Hope Gu: {spirits} ambient spirits for {adults} adults; captured {(caughtInGrass ? "in spirit grass" : "on open ground")} at {caughtAt}.");
+        return (Adults(), GuSpringAmbience.SpiritCount(spring, profile));
     }
 
     // ---- V. Developer spawn; will-enforcement and storage by a second Gu Master ---------------------------------

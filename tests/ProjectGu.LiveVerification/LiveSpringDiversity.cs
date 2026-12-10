@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Xml.Linq;
+using HarmonyLib;
 using ProjectGu.Domain;
+using ProjectGu.Presentation;
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using RimWorld;
@@ -14,7 +16,8 @@ public sealed partial class LiveLifecycleChecks
     private static string DiversityStatePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "spring-diversity.json");
     private static ThingDef SpringAnchorDef => DefDatabase<ThingDef>.GetNamed("GU_SpiritSpring");
 
-    private sealed record SpringProof(string Id, string Profile, int Reserve, int TestAdults, int Support, string ReceiptId);
+    private sealed record SpringProof(string Id, string Profile, int Reserve, int TestAdults, int Support, string ReceiptId,
+        int HopeAdults, int HopeJuveniles, int HopeSpirits, int MoonlightAdults, int Orchids);
 
     private static void ExerciseSpringDiversity()
     {
@@ -23,7 +26,8 @@ public sealed partial class LiveLifecycleChecks
         var authored = OpenIndependentSite(pawn, home);
         var featured = SpringOn(authored.Levels.Single().LiveMap);
         Check(featured.Resource?.ProfileName == "GU_AuthoredMoonOrchidSpring"
-            && featured.MatureCountFor("GU_MoonlightGu") == 2 && featured.MatureCountFor("GU_LiquorWorm") == 2,
+            && featured.MatureCountFor("GU_MoonlightGu") == 2 && featured.MatureCountFor("GU_LiquorWorm") == 2
+            && featured.parent.Map.listerThings.ThingsOfDef(NativeOrchid).Count == 5,
             "Explicit authorship retains the authored stock and flora");
 
         var wet = OpenNaturalSpring(pawn, home, wet: true, Hilliness.Flat);
@@ -35,17 +39,34 @@ public sealed partial class LiveLifecycleChecks
         Check(natural.Resource?.ProfileName == "GU_NaturalSpringBank" && natural.HopeGuAvailable == 2
             && natural.MatureCountFor("GU_MoonlightGu") == 0 && natural.MatureCountFor("GU_LiquorWorm") == 0
             && natural.parent.Map.listerThings.ThingsOfDef(NativeOrchid).Count == 0 && natural.HabitatSupport > 0,
-            "A wet ordinary spring selects supported grass and Hope Gu without the authored ecology");
+            $"A wet ordinary spring selects supported grass and Hope Gu without the authored ecology. "
+            + $"Profile {natural.Resource?.ProfileName}, adults {natural.HopeGuAvailable}, support {natural.HabitatSupport}.");
         Check(rocky.Resource?.ProfileName == "GU_NaturalStoneSpring" && rocky.Reserve > 0 && rocky.HopeGuAvailable == 0
             && rocky.parent.Map.listerThings.ThingsOfDef(NativeGrass).Count == 0,
             "A dry rocky spring owns a separate mineral reserve and no unsupported stock");
         Check(noMatch.Resource is { ProfileName: null } && noMatch.Reserve == 0 && noMatch.HopeGuAvailable == 0,
             "A flat dry site records an established empty spring when no profile qualifies");
         rocky = RegenerateRockyFixture(pawn, home, rock, rocky);
+        foreach (var ordinary in new[] { natural, rocky, noMatch })
+        {
+            Map map = ordinary.parent.Map;
+            Check(!map.wildPlantSpawner.AllWildPlants.Contains(NativeOrchid)
+                && !map.wildPlantSpawner.MutatorWildPlants.Contains(NativeOrchid) && !NativeOrchid.plant.cavePlant
+                && !map.Biome.AllWildPlants.Contains(NativeOrchid), "Native biome, mutator and cave plant pools exclude Moon Orchid");
+            Check(ordinary.MatureCountFor("GU_MoonlightGu") == 0 && ordinary.JuvenileCountFor("GU_MoonlightGu") == 0
+                && map.listerThings.ThingsOfDef(NativeOrchid).Count == 0, "Ordinary founding has no orchids or Moonlight Gu at any age");
+        }
+        var naturalGrass = natural.parent.Map.listerThings.ThingsOfDef(NativeGrass);
+        int grassCount = naturalGrass.Count;
+        naturalGrass[0].Destroy();
+        natural.CompGetGizmosExtra().OfType<Command_Action>().Single(action => action.defaultLabel == "GU: Simulate flora growth step").action();
+        Check(naturalGrass.Count == grassCount && natural.parent.Map.listerThings.ThingsOfDef(NativeOrchid).Count == 0
+            && natural.MatureCountFor("GU_MoonlightGu") == 0, "An ordinary flora growth step replenishes grass alone");
 
         Map cave = natural.parent.Map;
         var exit = wet.Endpoints.Single(end => !end.IsSurface);
         TransferToFixture(pawn, cave, exit.Cell + East);
+        VerifyAmbientHabitat(natural);
         var ecology = cave.GetComponent<GuEcologyMapComponent>();
         var candidate = (from cell in CellRect.CenteredOn(natural.parent.Position, 11).Cells
             where cell.DistanceToSquared(natural.parent.Position) is >= 16 and <= 121 && OpenFootprint(cave, cell)
@@ -54,6 +75,7 @@ public sealed partial class LiveLifecycleChecks
             where !GenAdj.OccupiedRect(cell, Rot4.North, SpringAnchorDef.size).Contains(plantCell)
                 && plantCell.InBounds(cave) && !plantCell.Fogged(cave) && plantCell.Roofed(cave)
                 && plantCell.GetTerrain(cave) == QiSoil && plantCell.GetThingList(cave).Count == 0
+                && pawn.CanReach(plantCell, PathEndMode.Touch, Danger.None)
             select (Cell: cell, Plant: plantCell)).First();
         Check(Registry.TryCultivateSpring(cave, candidate.Cell) == null, "An empty slot cannot establish a spring");
         var loose = GenSpawn.Spawn(SpringAnchorDef, candidate.Cell, cave).TryGetComp<CompGuSpiritSpring>();
@@ -69,8 +91,24 @@ public sealed partial class LiveLifecycleChecks
         orchard.AddCell(candidate.Plant);
         orchard.SetPlantDefToGrow(NativeOrchid);
         Check(Registry.TryCultivateSpring(cave, candidate.Cell) == null, "Painting a growing zone around a wild orchid grants no claim");
-        orchid.sown = true;
-        Check(orchid.DeliberatelyCultivated(), "The support fixture is in a native Moon Orchid growing zone");
+        orchid.Destroy();
+        var grower = (WorkGiver_Scanner)DefDatabase<WorkGiverDef>.GetNamed("GrowerSow").Worker;
+        var seed = ThingMaker.MakeThing(SeedDef);
+        Check(grower.JobOnCell(pawn, candidate.Plant) == null && candidate.Plant.GetPlant(cave) == null,
+            "A suitable growing zone cannot sow Moon Orchid without seeds");
+        Check(pawn.inventory.innerContainer.TryAdd(seed, false), "The grower carries exactly one seed");
+        cave.terrainGrid.SetTerrain(candidate.Plant, TerrainDefOf.Soil);
+        Check(grower.JobOnCell(pawn, candidate.Plant) == null, "A seed cannot authorize sowing Moon Orchid on ordinary soil");
+        cave.terrainGrid.SetTerrain(candidate.Plant, QiSoil);
+        var sow = grower.JobOnCell(pawn, candidate.Plant);
+        Check(sow?.def.defName == "GU_SowWithMaterial", "The native grower can sow on qi-rich soil with a seed");
+        pawn.jobs.StartJob(sow, JobCondition.InterruptForced);
+        TickUntil(() => candidate.Plant.GetPlant(cave) is { Growth: > 0f }, 12000, "Seed-gated sowing completed");
+        orchid = candidate.Plant.GetPlant(cave);
+        Check(orchid.def == NativeOrchid && orchid.DeliberatelyCultivated() && orchid.GrowthRateFactor_Light == 1f
+            && seed.Destroyed && natural.MatureCountFor("GU_MoonlightGu") == 0,
+            "The sown orchid spent the seed, grows in darkness and establishes no Moonlight Gu cohort");
+        orchid.Growth = 1f;
         var savedExit = exit.Anchor;
         try
         {
@@ -83,6 +121,7 @@ public sealed partial class LiveLifecycleChecks
         Check(cultivated != null, $"The mature sown orchid at {orchid.Position} supported founding at {candidate.Cell}");
         Check(cultivated?.Resource?.ProfileName == "GU_CultivatedMoonOrchidSpring" && cultivated.Reserve == 0
             && cultivated.HopeGuAvailable == 0 && cultivated.HabitatId != natural.HabitatId
+            && cultivated.MatureCountFor("GU_MoonlightGu") == 0 && cultivated.JuvenileCountFor("GU_MoonlightGu") == 0
             && wet.Levels.Single().Springs.Count == 2 && Registry.TryCultivateSpring(cave, candidate.Cell) == null,
             "A flowering sown orchid establishes one separately owned spring without crediting free Gu or reserve");
         var grass = cave.listerThings.ThingsOfDef(NativeGrass).First(thing => natural.HabitatContains(thing.Position));
@@ -138,6 +177,26 @@ public sealed partial class LiveLifecycleChecks
         Report("Authored, wet ordinary, rocky ordinary, empty and cultivated spring claims verified with separate receipts and an exhausted rebuild.");
     }
 
+    private static void VerifyAmbientHabitat(CompGuSpiritSpring spring)
+    {
+        Map map = spring.parent.Map;
+        var cells = GuSpringAmbience.HabitatCells(spring, 0f);
+        var footprint = spring.parent.OccupiedRect();
+        Check(cells.Count == 14 && cells.Distinct().Count() == cells.Count
+            && cells.All(cell => !footprint.Contains(cell) && spring.HabitatContains(cell) && GuSpringAmbience.CanShowAt(cell, map)),
+            "The cached slots are distinct, within the habitat, outside the anchor and clear of fog and obstacles");
+        Check(cells[0].GetTerrain(map).IsWater && !cells[1].GetTerrain(map).IsWater
+            && GenRadial.RadialCellsAround(cells[1], 2f, false).Any(cell => cell.InBounds(map) && cell.GetTerrain(map).IsWater)
+            && cells[0].DistanceToSquared(cells[1]) > 36 && DisplayedAdults(spring) == 2,
+            "The two adults occupy separated water and bank slots");
+        Check(ReferenceEquals(cells, GuSpringAmbience.HabitatCells(spring, 1f)), "Presentation reuses the sampled habitat between refreshes");
+        map.fogGrid.Refog(CellRect.CenteredOn(cells[0], 0));
+        Check(!GuSpringAmbience.CanShowAt(cells[0], map) && !GuSpringAmbience.HabitatCells(spring, 6f).Contains(cells[0]),
+            "A refogged slot is rejected immediately and removed from the next sample");
+        map.fogGrid.Unfog(cells[0]);
+        GuSpringAmbience.ForgetHabitat(spring);
+    }
+
     private static CompGuSpiritSpring RegenerateRockyFixture(Pawn pawn, Map home, GuIndependentSite site, CompGuSpiritSpring spring)
     {
         var level = site.Levels.Single();
@@ -169,9 +228,14 @@ public sealed partial class LiveLifecycleChecks
     {
         var tile = Find.WorldGrid[home.Tile];
         Hilliness previous = tile.hilliness;
+        ref float? cachedMin = ref AccessTools.FieldRefAccess<Tile, float?>(tile, "cachedMinTemp");
+        ref float? cachedMax = ref AccessTools.FieldRefAccess<Tile, float?>(tile, "cachedMaxTemp");
+        float? previousMin = cachedMin, previousMax = cachedMax;
         try
         {
             tile.hilliness = hills;
+            // Quicktest can start in any climate. The wet fixture represents a temperate source tile.
+            if (wet) { cachedMin = 8f; cachedMax = 24f; }
             var entranceCell = CellRect.CenteredOn(home.Center, 20).Cells.First(cell =>
                 Building_GuPocketProbeEndpoint.CanPlaceEntrance(GuPocketSiteDef.SpiritSpring, home, cell)
                 && JobDriver_GuPocketProbeTravel.CanLand(home, cell + East, null));
@@ -190,7 +254,12 @@ public sealed partial class LiveLifecycleChecks
             Check(JobDriver_GuPocketProbeTravel.TryTravel(pawn, exit, out reason), $"The ordinary spring has a return route. {reason}");
             return site;
         }
-        finally { tile.hilliness = previous; }
+        finally
+        {
+            tile.hilliness = previous;
+            cachedMin = previousMin;
+            cachedMax = previousMax;
+        }
     }
 
     private static bool OpenFootprint(Map map, IntVec3 cell) => GenAdj.OccupiedRect(cell, Rot4.North, SpringAnchorDef.size).Cells.All(part =>
@@ -212,7 +281,9 @@ public sealed partial class LiveLifecycleChecks
     }
 
     private static SpringProof Proof(CompGuSpiritSpring spring, string receipt = null) => new(spring.HabitatId,
-        spring.Resource?.ProfileName, spring.Reserve, spring.MatureCountFor(CompGuSpiritSpring.TestSpecies), spring.HabitatSupport, receipt);
+        spring.Resource?.ProfileName, spring.Reserve, spring.MatureCountFor(CompGuSpiritSpring.TestSpecies), spring.HabitatSupport, receipt,
+        spring.HopeGuAvailable, spring.HopeGuJuvenile, DisplayedAdults(spring), spring.MatureCountFor("GU_MoonlightGu"),
+        spring.parent.Map.listerThings.ThingsOfDef(NativeOrchid).Count);
 
     private static void VerifySpringDiversityReload()
     {
@@ -259,6 +330,11 @@ public sealed partial class LiveLifecycleChecks
             int savedCount = save.Descendants("thing").Count(node => (string)node.Element("def") == plant.defName);
             Check(savedCount > 0 && cave.listerThings.ThingsOfDef(plant).Count == savedCount, $"Legacy {plant.defName} count is unchanged");
         }
+        var orchids = cave.listerThings.ThingsOfDef(NativeOrchid);
+        int survivors = orchids.Count - 1;
+        orchids[0].Destroy();
+        spring.CompGetGizmosExtra().OfType<Command_Action>().Single(action => action.defaultLabel == "GU: Simulate flora growth step").action();
+        Check(orchids.Count == survivors, "The copied legacy cavern retains existing orchids but no longer reseeds a vacancy");
         var exit = cave.listerThings.ThingsOfDef(GuPocketSiteDef.SpiritSpring.ExitDef).OfType<Building_GuPocketProbeEndpoint>().Single();
         Check(GuPocketProbeComponent.TryGetIndependentEndpoint(exit, out var site, out var endpoint)
             && site.DestinationFor(endpoint.EndpointId)?.HasAnchor(site) == true && site.Level(endpoint.LevelId).Springs.Count == 0,

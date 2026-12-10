@@ -28,6 +28,7 @@ namespace ProjectGu.Springs
         private int HabitatRadius => UsesCavernFlora
             ? UsesBotanicalFlora ? Math.Clamp(Props.botanicalHabitatRadius, 1, 16) : Math.Clamp(Props.cavernHabitatRadius, 1, 12)
             : Math.Max(1, Props.habitatRadius);
+        internal int AmbientHabitatRadius => Math.Min(HabitatRadius, 16);
 
         internal bool HabitatContains(IntVec3 cell) =>
             Math.Abs(parent.Position.x - cell.x) <= HabitatRadius

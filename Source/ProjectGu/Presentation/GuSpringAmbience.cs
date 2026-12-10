@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using ProjectGu.Springs;
 using RimWorld;
 using UnityEngine;
@@ -16,38 +17,104 @@ namespace ProjectGu.Presentation
         public Domain.GuSpeciesDef species;
         public string texPath = "ProjectGU/Effects/HopeSpirit";
         public Color color = new Color(0.78f, 0.92f, 1f, 0.85f);
-        /// <summary>Drawn spirits per living individual in the cohort (mature and juvenile), before the cap.</summary>
-        public float perIndividual = 1f;
         public int maxSpirits = 14;
-        /// <summary>Cells from the spring's centre within which spirits drift.</summary>
-        public float radius = 3.6f;
-        public float minRadius = 0.7f;
         public FloatRange size = new FloatRange(0.5f, 0.8f);
-        /// <summary>Radians per second of slow orbit.</summary>
-        public FloatRange orbitSpeed = new FloatRange(0.05f, 0.16f);
     }
 
     /// <summary>
-    /// Draws luminous Hope Gu spirits drifting around spirit springs. The count comes from the spring's cohort (mature plus
-    /// juvenile), so a depleted spring looks emptier and an empty one shows none. Ambient spirits are not individuals: they
-    /// have no identity, AI, pathing, hunger or selection, and they never touch cohort counts. Drawing happens only for springs
-    /// registered on the current map, only when the spring is on screen and not fogged, and only with the presentation setting
-    /// on. Cost is a handful of mesh submissions per visible spring per frame; nothing runs per tick.
+    /// Draws luminous spirits from the current adult count. Habitat sampling is shared by a spring's profiles and only runs
+    /// periodically while the habitat is on screen. Each sprite drifts inside its selected cell.
     /// </summary>
     internal static class GuSpringAmbience
     {
         private static readonly Dictionary<string, Material> materials = new();
         private static readonly HashSet<string> missing = new();
+        private static readonly ConditionalWeakTable<CompGuSpiritSpring, Habitat> habitats = new();
+        private const int MaxSpirits = 14;
+        private const float HabitatRefreshSeconds = 5f;
+        private static readonly int BankSearchCells = GenRadial.NumCellsInRadius(2f);
+
+        private enum Ground { Dry, Bank, Water }
+        private sealed class Habitat
+        {
+            internal IntVec3[] Cells = Array.Empty<IntVec3>();
+            internal float RefreshAt = float.NegativeInfinity;
+        }
 
         internal static int LastFrameSpirits { get; private set; }
 
-        /// <summary>Spirits this spring shows for one profile: the cohort size scaled and capped. Pure; used by the tests.</summary>
+        /// <summary>Number of habitat slots the current mature cohort can occupy.</summary>
         internal static int SpiritCount(CompGuSpiritSpring spring, GuAmbientSpirits profile)
         {
             if (spring == null || profile?.species == null) return 0;
-            int living = spring.MatureCountFor(profile.species.defName) + spring.JuvenileCountFor(profile.species.defName);
-            if (living <= 0) return 0;
-            return Math.Min(profile.maxSpirits, Math.Max(1, Mathf.CeilToInt(living * profile.perIndividual)));
+            return Math.Min(Math.Clamp(profile.maxSpirits, 0, MaxSpirits), spring.MatureCountFor(profile.species.defName));
+        }
+
+        internal static void ForgetHabitat(CompGuSpiritSpring spring) => habitats.Remove(spring);
+
+        internal static IReadOnlyList<IntVec3> HabitatCells(CompGuSpiritSpring spring, float time)
+        {
+            var habitat = habitats.GetOrCreateValue(spring);
+            if (time >= habitat.RefreshAt)
+            {
+                habitat.Cells = SampleHabitat(spring);
+                habitat.RefreshAt = time + HabitatRefreshSeconds;
+            }
+            return habitat.Cells;
+        }
+
+        internal static bool CanShowAt(IntVec3 cell, Map map) =>
+            cell.InBounds(map) && !cell.Fogged(map) && cell.Standable(map);
+
+        private static IntVec3[] SampleHabitat(CompGuSpiritSpring spring)
+        {
+            var anchor = spring.parent;
+            var map = anchor.Map;
+            var footprint = anchor.OccupiedRect();
+            var candidates = new List<(IntVec3 Cell, Ground Ground, float Spacing, float Jitter)>();
+            int seed = GenText.StableStringHash(spring.HabitatId ?? "");
+            foreach (IntVec3 cell in CellRect.CenteredOn(anchor.Position, spring.AmbientHabitatRadius).Cells)
+            {
+                if (footprint.Contains(cell) || !CanShowAt(cell, map)) continue;
+                Ground ground = cell.GetTerrain(map).IsWater ? Ground.Water : Ground.Dry;
+                if (ground == Ground.Dry)
+                    for (int i = 1; i < BankSearchCells; i++)
+                    {
+                        IntVec3 near = cell + GenRadial.RadialPattern[i];
+                        if (!near.InBounds(map) || !near.GetTerrain(map).IsWater || !near.Standable(map)) continue;
+                        ground = Ground.Bank;
+                        break;
+                    }
+                candidates.Add((cell, ground, 0f, Hash01(seed, cell.GetHashCode(), 1)));
+            }
+
+            var cells = new IntVec3[Math.Min(MaxSpirits, candidates.Count)];
+            for (int slot = 0; slot < cells.Length; slot++)
+            {
+                Ground preferred = slot % 2 == 0 ? Ground.Water : Ground.Bank;
+                int best = -1, bestPriority = -1;
+                float bestScore = float.NegativeInfinity;
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    var candidate = candidates[i];
+                    int priority = candidate.Ground == preferred ? 2 : candidate.Ground == Ground.Dry ? 0 : 1;
+                    float score = candidate.Spacing + candidate.Jitter;
+                    if (priority < bestPriority || priority == bestPriority && score <= bestScore) continue;
+                    best = i;
+                    bestPriority = priority;
+                    bestScore = score;
+                }
+                IntVec3 selected = cells[slot] = candidates[best].Cell;
+                candidates.RemoveAt(best);
+                for (int i = 0; i < candidates.Count; i++)
+                {
+                    var candidate = candidates[i];
+                    float distance = selected.DistanceToSquared(candidate.Cell);
+                    candidate.Spacing = slot == 0 ? distance : Math.Min(candidate.Spacing, distance);
+                    candidates[i] = candidate;
+                }
+            }
+            return cells;
         }
 
         internal static void BeginFrame() => LastFrameSpirits = 0;
@@ -58,31 +125,29 @@ namespace ProjectGu.Presentation
             var profiles = spring.AmbientProfiles;
             if (profiles == null || profiles.Count == 0) return;
             var map = anchor.Map;
-            if (map != Find.CurrentMap || anchor.Position.Fogged(map)) return;
-            Vector3 centre = anchor.TrueCenter();
+            if (map != Find.CurrentMap) return;
             var view = Find.CameraDriver.CurrentViewRect;
+            if (!view.ExpandedBy(spring.AmbientHabitatRadius + 1).Contains(anchor.Position)) return;
+            float time = Time.realtimeSinceStartup;
             foreach (var profile in profiles)
             {
                 int count = SpiritCount(spring, profile);
                 if (count == 0) continue;
-                int pad = Mathf.CeilToInt(profile.radius) + 1;
-                if (!view.ExpandedBy(pad).Contains(anchor.Position)) continue;
                 var material = MaterialFor(profile);
                 if (material == null) continue;
-                float time = Time.realtimeSinceStartup;
-                int seed = (spring.HabitatId ?? "").GetHashCode() ^ profile.species.shortHash;
-                for (int i = 0; i < count; i++)
+                var cells = HabitatCells(spring, time);
+                int seed = GenText.StableStringHash(spring.HabitatId ?? "") ^ profile.species.shortHash;
+                int assigned = 0;
+                for (int i = 0; i < cells.Count && assigned < count; i++)
                 {
-                    // Deterministic per-spirit parameters, so each spirit keeps its own path frame to frame.
+                    IntVec3 cell = cells[i];
+                    if (!CanShowAt(cell, map)) continue;
+                    assigned++;
+                    if (!view.Contains(cell)) continue;
                     float u1 = Hash01(seed, i, 1), u2 = Hash01(seed, i, 2), u3 = Hash01(seed, i, 3), u4 = Hash01(seed, i, 4);
-                    float speed = Mathf.Lerp(profile.orbitSpeed.min, profile.orbitSpeed.max, u3) * (u4 < 0.5f ? -1f : 1f);
-                    float angle = u1 * Mathf.PI * 2f + time * speed;
-                    float r = Mathf.Lerp(profile.minRadius, profile.radius, Mathf.Sqrt(u2)) + 0.35f * Mathf.Sin(time * 0.4f + u4 * 9f);
-                    // A slow figure-eight wobble and a gentle bob read as floating rather than orbiting.
-                    float wobbleX = 0.28f * Mathf.Sin(time * 0.7f + u3 * 13f);
-                    float wobbleZ = 0.22f * Mathf.Sin(time * 1.1f + u1 * 17f) + 0.12f * Mathf.Sin(time * 1.9f + u2 * 5f);
-                    var pos = new Vector3(centre.x + Mathf.Cos(angle) * r + wobbleX, AltitudeLayer.MoteOverhead.AltitudeFor() + i * 0.0005f,
-                        centre.z + Mathf.Sin(angle) * r * 0.8f + wobbleZ);
+                    var pos = new Vector3(cell.x + 0.5f + 0.16f * Mathf.Sin(time * (0.35f + u3 * 0.2f) + u1 * 13f),
+                        AltitudeLayer.MoteOverhead.AltitudeFor() + i * 0.0005f,
+                        cell.z + 0.5f + 0.16f * Mathf.Sin(time * (0.45f + u4 * 0.2f) + u2 * 17f));
                     float pulse = 0.55f + 0.45f * (0.5f + 0.5f * Mathf.Sin(time * (1.3f + u2) + u1 * 20f));
                     float alpha = Mathf.Clamp01(profile.color.a * pulse);
                     if (alpha < 0.02f) continue;
@@ -91,6 +156,7 @@ namespace ProjectGu.Presentation
                     Graphics.DrawMesh(MeshPool.plane10, Matrix4x4.TRS(pos, Quaternion.identity, new Vector3(size, 1f, size)), mat, 0);
                     LastFrameSpirits++;
                 }
+                if (assigned < Math.Min(count, cells.Count)) ForgetHabitat(spring);
             }
         }
 

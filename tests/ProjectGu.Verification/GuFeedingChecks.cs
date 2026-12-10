@@ -88,8 +88,9 @@ internal static class GuFeedingChecks
         // Balance estimate (not lore): plants grow 55% of the day (native resting), full growth gives full yield.
         float daysPerCycle = (1f - after) * growDays / 0.55f;
         float perOrchidPerDay = yield / daysPerCycle;
-        var spring = XDocument.Load(Path.Combine(root, "Defs/ThingDefs/GU_SpiritSpring.xml"));
-        int orchids = spring.Descendants("botanicalCavernFlora").Single().Elements("li")
+        var profiles = XDocument.Load(Path.Combine(root, "Defs/SpringProfileDefs/GU_SpringProfiles.xml"));
+        var authored = profiles.Root!.Elements().Single(node => node.Element("defName")?.Value == "GU_AuthoredMoonOrchidSpring");
+        int orchids = authored.Element("flora")!.Elements("li")
             .Where(li => li.Element("flora")!.Value == "GU_MoonOrchid").Sum(li => (int)li.Element("targetPatches")!);
         float need = 4f; // petals per Moonlight Gu per day
         float supported = orchids * perOrchidPerDay * 0.75f / need; // 25% margin for failed harvests and lower growth

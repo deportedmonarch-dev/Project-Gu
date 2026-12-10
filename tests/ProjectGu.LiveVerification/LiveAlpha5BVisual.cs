@@ -42,21 +42,22 @@ public sealed partial class LiveLifecycleChecks
         var spring = springThing.TryGetComp<CompGuSpiritSpring>();
         var profile = spring.AmbientProfiles.Single();
         int expected = GuSpringAmbience.SpiritCount(spring, profile);
-        int hope = spring.MatureCountFor(profile.species.defName) + spring.JuvenileCountFor(profile.species.defName);
+        int hope = spring.MatureCountFor(profile.species.defName);
+        int juveniles = spring.JuvenileCountFor(profile.species.defName);
         int records = registry.Records.Count;
-        Note($"Loaded mid-sowing save at tick {Now}; {hope} living Hope Gu, {expected} ambient spirits expected; screen {Screen.width}x{Screen.height}");
+        Note($"Loaded mid-sowing save at tick {Now}; {hope} adult Hope Gu, {expected} ambient spirits expected; screen {Screen.width}x{Screen.height}");
 
         // 1. Ambient Hope Gu spirits around the spring, from the cohort; then none with the setting off.
         Find.Selector.ClearSelection();
-        Find.CameraDriver.SetRootPosAndSize(springThing.TrueCenter(), 10f);
+        Find.CameraDriver.SetRootPosAndSize(cave.Center.ToVector3Shifted(), 24f);
         yield return Frames(20);
-        Check(GuSpringAmbience.LastFrameSpirits == expected, $"The frame drew {GuSpringAmbience.LastFrameSpirits} spirits for {expected} expected from {hope} living Hope Gu");
+        Check(GuSpringAmbience.LastFrameSpirits == expected, $"The frame drew {GuSpringAmbience.LastFrameSpirits} spirits for {expected} expected from {hope} adult Hope Gu");
         foreach (var wait in Shot("00-hope-spirits")) yield return wait;
         Find.TickManager.CurTimeSpeed = TimeSpeed.Normal;
         yield return Frames(45);
         Find.TickManager.Pause();
         foreach (var wait in Shot("01-hope-spirits-later")) yield return wait;
-        Check(spring.MatureCountFor(profile.species.defName) + spring.JuvenileCountFor(profile.species.defName) == hope && registry.Records.Count == records
+        Check(spring.MatureCountFor(profile.species.defName) == hope && spring.JuvenileCountFor(profile.species.defName) == juveniles && registry.Records.Count == records
             && !Find.Selector.SelectedObjects.Any(), "Drawing spirits changed no cohort, record or selection");
         ProjectGuMod.Settings.ambientSpirits = false;
         yield return Frames(6);

@@ -67,28 +67,22 @@
         <cavernSupportUnitsPerPoint>5</cavernSupportUnitsPerPoint>
         <cavernMaxFloraSupport>7</cavernMaxFloraSupport>
         <cavernFlora>
-          <li><flora>GU_MoonOrchidHabitat</flora><targetPatches>5</targetPatches></li>
           <li><flora>GU_SpiritGrassHabitat</flora><targetPatches>24</targetPatches></li>
         </cavernFlora>
         <botanicalHabitatRadius>16</botanicalHabitatRadius>
         <botanicalCavernFlora>
-          <li><flora>GU_MoonOrchid</flora><targetPatches>5</targetPatches></li>
           <li><flora>GU_SpiritGrass</flora><targetPatches>110</targetPatches></li>
         </botanicalCavernFlora>
         <initialCohorts>
-          <li><species>GU_MoonlightGu</species><mature>2</mature><juvenile>0</juvenile></li>
           <li><species>GU_LiquorWorm</species><mature>2</mature><juvenile>0</juvenile></li>
         </initialCohorts>
-        <!-- Alpha 5B: luminous Hope Gu drifting around the spring, one per living Hope Gu in the cohort, at most 14.
-             Scenery derived from the cohort: never individuals, never selectable or capturable. -->
+        <!-- One luminous spirit per available adult, up to 14 suitable habitat cells. -->
         <ambientSpirits>
           <li>
             <species>GU_HopeGu</species>
             <texPath>ProjectGU/Effects/HopeSpirit</texPath>
             <color>(0.80, 0.93, 1.0, 0.85)</color>
-            <perIndividual>1</perIndividual>
             <maxSpirits>14</maxSpirits>
-            <radius>3.6</radius>
           </li>
         </ambientSpirits>
       </li>

@@ -57,6 +57,7 @@
       <!-- Alpha 5B: sowing takes crop-like work (vanilla default is 10, i.e. instant). Balance value. -->
       <sowWork>400</sowWork>
       <sowTags><li>Ground</li></sowTags>
+      <!-- Native planting uses this ground tag. Authored spring flora supplies wild orchids. -->
       <wildTerrainTags><li>GU_PrimevalQiRich</li></wildTerrainTags>
       <maxMeshCount>1</maxMeshCount>
       <visualSizeRange>0.40~1.15</visualSizeRange>

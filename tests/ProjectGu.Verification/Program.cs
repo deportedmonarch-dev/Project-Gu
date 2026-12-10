@@ -62,8 +62,8 @@ var floraDefs = Directory.EnumerateFiles(Path.Combine(root, "Defs/ThingDefs"), "
     .Select(XDocument.Load).SelectMany(document => document.Descendants("ThingDef"))
     .Where(definition => definition.Element("defName") != null)
     .ToDictionary(definition => (string)definition.Element("defName")!);
-List<GuCavernFloraTarget> ReadTargets(string listName)
-    => springSettings.Element(listName)!.Elements("li").Select(node =>
+List<GuCavernFloraTarget> ReadTargets(XElement list)
+    => list.Elements("li").Select(node =>
 {
     string defName = node.Element("flora")!.Value;
     var props = floraDefs[defName].Descendants("li").Single(element =>
@@ -84,8 +84,10 @@ List<GuCavernFloraTarget> ReadTargets(string listName)
         targetPatches = (int)node.Element("targetPatches")!
     };
 }).ToList();
-var targets = ReadTargets("cavernFlora");
-var botanicalTargets = ReadTargets("botanicalCavernFlora");
+var targets = ReadTargets(springSettings.Element("cavernFlora")!);
+var profiles = XDocument.Load(Path.Combine(root, "Defs/SpringProfileDefs/GU_SpringProfiles.xml"));
+var authored = profiles.Root!.Elements().Single(node => node.Element("defName")?.Value == "GU_AuthoredMoonOrchidSpring");
+var botanicalTargets = ReadTargets(authored.Element("flora")!);
 int botanicalRadius = (int)springSettings.Element("botanicalHabitatRadius")!;
 ManagedEngineChecks.Run(springDef, args[1], targets);
 ClanStartChecks.Run(root, args[1]);
