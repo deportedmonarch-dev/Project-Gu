@@ -23,6 +23,7 @@ namespace ProjectGu
         private IntVec3 lureCell = IntVec3.Invalid;
         private int lureUntil;
         private int lureRevision;
+        internal int AutomaticPursuitAfter;
         private GuSpeciesDef Species => Current.Game?.GetComponent<GuIndividualRegistry>()?.Resolve(this)?.Species;
         internal bool UsesSurfaceEncounter => Species?.HasSurfacePopulation == true;
 
@@ -78,6 +79,7 @@ namespace ProjectGu
             Scribe_Values.Look(ref lureCell, "guLureCell", IntVec3.Invalid);
             Scribe_Values.Look(ref lureUntil, "guLureUntil");
             Scribe_Values.Look(ref lureRevision, "guLureRevision");
+            Scribe_Values.Look(ref AutomaticPursuitAfter, "guAutomaticPursuitAfter");
         }
 
         public override void SpawnSetup(Map map, bool respawningAfterLoad)

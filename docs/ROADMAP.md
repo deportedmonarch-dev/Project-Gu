@@ -58,7 +58,7 @@ Discretionary visual work is frozen following the owner's cavern review. Current
 
 After Alpha 6, the owner prioritizes the Southern Border gameplay loop. Slice 4 follow-ups cover physical Liquor Worm hunting equipment, wild Hope Gu artwork, developer diagnostics for Gu identity and custody, and a review of the last mature Hope Gu reservation during hunting design. [Deferred follow-ups](ALPHA-6-SLICE-4.md#deferred-follow-ups)
 
-**Alpha 6 Gu Hunting.** The owner accepted Slice 5A-1 and all Slice 5A-2 corrections. Slice 5A-3 adds native hunting zones and automatic tending through physical lure orders, with owner review pending. General scouting and autonomous capture remain reserved for Slice 5A-4. [Hunting design and owner acceptance](ALPHA-6-GU-HUNTING.md)
+**Alpha 6 Gu Hunting.** The owner accepted Slice 5A-1, all Slice 5A-2 corrections and Slice 5A-3 hunting zones and tending. Slice 5A-4 adds opt-in scouting and autonomous capture through native work, with physical recovery through ordinary hauling. [Hunting design and owner acceptance](ALPHA-6-GU-HUNTING.md)
 
 1. **Complete the live save baseline.** The current spring branch builds and passes isolated fixtures against actual RimWorld 1.7 assemblies. Verify intentionally empty lists, unresolved species, old-save migration and repeated reloads in a full colony. Native awakening verification covers a depleted Hope Gu cohort after reload.
 2. **Retain the Priority 0 lifecycle baseline.** Use the [lifecycle matrix](UNDERGROUND-INDEPENDENT-LEVELS.md) when extending the independent map and route model to future site kinds. Generated independent levels stay loaded, with an eight-level cap. Map dormancy is deferred.

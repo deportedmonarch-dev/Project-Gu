@@ -70,6 +70,7 @@
     <wildPopulationEnabled>true</wildPopulationEnabled>
     <wildProjectionKind>GU_WildLiquorWorm</wildProjectionKind>
     <dormantProjectionDef>GU_DormantLiquorWorm</dormantProjectionDef>
+    <basicHunterTarget>true</basicHunterTarget>
     <refinementBaseWorkTicks>7000</refinementBaseWorkTicks>
     <refinementEssenceCost>10</refinementEssenceCost>
     <refinementResistance>1</refinementResistance>
@@ -155,6 +156,7 @@
     <label>White Boar Gu</label>
     <wildProjectionKind>GU_WildWhiteBoarGu</wildProjectionKind>
     <dormantProjectionDef>GU_DormantWhiteBoarGu</dormantProjectionDef>
+    <basicHunterTarget>true</basicHunterTarget>
     <abilities><li>GU_WhiteBoarCultivation</li></abilities>
   </ProjectGu.Domain.GuSpeciesDef>
   <!-- Development fixture for cohort and individual persistence. -->

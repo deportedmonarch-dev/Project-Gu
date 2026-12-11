@@ -50,7 +50,7 @@ namespace ProjectGu.Hunting
         }
     }
 
-    public sealed class GuHuntingPlanner : MapComponent
+    public sealed partial class GuHuntingPlanner : MapComponent
     {
         internal const int MaxTarget = 32;
         internal const int MaxReserve = 500;
@@ -85,6 +85,8 @@ namespace ProjectGu.Hunting
         {
             map.events.ThingSpawned += SupplyChanged;
             map.events.ThingDespawned += SupplyChanged;
+            map.events.ThingSpawned += TrackHunterTarget;
+            map.events.ThingDespawned += ForgetHunterThing;
             map.events.TerrainChanged += CellChanged;
             map.events.RoofChanged += CellChanged;
             map.events.CellFogChanged += (cell, _) => CellChanged(cell);

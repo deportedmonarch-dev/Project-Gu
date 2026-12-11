@@ -168,16 +168,17 @@ namespace ProjectGu
         /// Where a capture leaves the dormant Gu: the wild Gu's own cell when it is open, otherwise the open neighbouring cell
         /// nearest the captor. Native adjacency only: the captor stays beside the Gu and nothing is moved. Invalid when none.
         /// </summary>
-        internal static IntVec3 CaptureDestination(Pawn_GuWildProjection wild, Pawn captor)
+        internal static IntVec3 CaptureDestination(Pawn_GuWildProjection wild, Pawn captor, bool respectAllowedArea = false)
         {
             if (wild?.Map is not { } map) return IntVec3.Invalid;
-            if (CanPlaceDormant(map, wild.Position, wild)) return wild.Position;
+            bool Allowed(IntVec3 cell) => !respectAllowedArea || cell.InAllowedArea(captor) && !cell.IsForbidden(captor);
+            if (CanPlaceDormant(map, wild.Position, wild) && Allowed(wild.Position)) return wild.Position;
             IntVec3 best = IntVec3.Invalid;
             int bestDistance = int.MaxValue;
             foreach (var offset in GenAdj.AdjacentCells)
             {
                 var cell = wild.Position + offset;
-                if (!CanPlaceDormant(map, cell, null)) continue;
+                if (!CanPlaceDormant(map, cell, null) || !Allowed(cell)) continue;
                 int distance = captor == null ? 0 : cell.DistanceToSquared(captor.Position);
                 if (distance < bestDistance) { best = cell; bestDistance = distance; }
             }

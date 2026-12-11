@@ -101,7 +101,7 @@ internal static class ApertureInterfaceChecks
     /// The renderer caches pixels outside the sea and recomposes only the animated ones. For every visual state, an
     /// incremental frame must equal a full composition of the same inputs pixel for pixel.
     /// </summary>
-    private static void VerifyIncrementalComposition()
+    internal static void VerifyIncrementalComposition()
     {
         const int size = ApertureOrbRenderer.Size;
         var random = new Random(4);

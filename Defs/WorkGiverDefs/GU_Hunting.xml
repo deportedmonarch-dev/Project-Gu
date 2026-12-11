@@ -24,4 +24,14 @@
     <gerund>deploying a lure at</gerund>
     <requiredCapacities><li>Manipulation</li></requiredCapacities>
   </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>GU_ScoutAndCapture</defName>
+    <label>scout and capture wild Gu</label>
+    <giverClass>ProjectGu.Hunting.WorkGiver_GuHunter</giverClass>
+    <workType>GU_GuHunting</workType>
+    <priorityInType>100</priorityInType>
+    <verb>hunt Gu</verb>
+    <gerund>hunting Gu</gerund>
+    <requiredCapacities><li>Moving</li><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
 </Defs>

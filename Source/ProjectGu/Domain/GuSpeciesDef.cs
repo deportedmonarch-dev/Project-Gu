@@ -32,6 +32,7 @@ namespace ProjectGu.Domain
         public List<GuSurfaceSource> surfaceRecoverySources = new() { GuSurfaceSource.NaturalReplenishment, GuSurfaceSource.Migration };
         public PawnKindDef wildProjectionKind;
         public ThingDef dormantProjectionDef;
+        public bool basicHunterTarget;
         public float wildCuriosityChancePerHour;
 
         // Tunable mortal will-enforcement prototype inputs; rank and cultivator capability scale these values.
@@ -115,6 +116,8 @@ namespace ProjectGu.Domain
                 yield return $"{defName}: wildProjectionKind must exclude native pet, biome, commerce, quest and incident generation";
             if (dormantProjectionDef != null && !Thing_GuDormantProjection.IsConfigured(dormantProjectionDef))
                 yield return $"{defName}: dormantProjectionDef requires an inert, unstackable, untradeable Gu Thing with CompGuManifestation and notifyMapRemoved";
+            if (basicHunterTarget && (wildProjectionKind == null || dormantProjectionDef == null || minRank != 1))
+                yield return $"{defName}: basic hunting requires Rank 1 and wild and dormant projections";
             if (encounterLureTicks is < 1 or > 60_000)
                 yield return $"{defName}: encounterLureTicks must be between 1 and 60000";
             if (encounterLures != null && encounterLures.Any(lure => lure == null || lure.category != ThingCategory.Item))

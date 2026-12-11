@@ -10,6 +10,14 @@ using System.Xml.Linq;
 if (args.Contains("--hunting"))
 {
     VerifyHuntingBudget();
+    VerifyHunterDefinitions(args[0]);
+    Console.WriteLine("PASS hunting quota, reserve, work type and explicit safe-target definitions.");
+    return;
+}
+
+if (args.Contains("--aperture-compositor"))
+{
+    ApertureInterfaceChecks.VerifyIncrementalComposition();
     return;
 }
 
@@ -98,6 +106,7 @@ var botanicalTargets = ReadTargets(authored.Element("flora")!);
 int botanicalRadius = (int)springSettings.Element("botanicalHabitatRadius")!;
 ManagedEngineChecks.Run(springDef, args[1], targets);
 VerifyHuntingBudget();
+VerifyHunterDefinitions(root);
 ClanStartChecks.Run(root, args[1]);
 GuGenerationChecks.Run(root);
 ApertureInterfaceChecks.Run(root);
@@ -114,6 +123,25 @@ static void VerifyHuntingBudget()
         && GuHuntingPolicy.StockNeeded(reserve: 4, pickup: true) == 5
         && GuHuntingPolicy.StockNeeded(reserve: 4, pickup: false) == 4,
         "Hunting budget protects the uncommitted reserve at authorization, pickup and placement");
+}
+
+static void VerifyHunterDefinitions(string repository)
+{
+    XDocument Load(string relative) => XDocument.Load(Path.Combine(repository, relative));
+    var work = Load("Defs/WorkTypeDefs/GU_GuHunting.xml").Descendants("WorkTypeDef").Single();
+    var giver = Load("Defs/WorkGiverDefs/GU_Hunting.xml").Descendants("WorkGiverDef")
+        .Single(element => (string)element.Element("defName") == "GU_ScoutAndCapture");
+    Check((string)giver.Element("workType") == (string)work.Element("defName")
+        && work.Element("workTags").Elements().Select(element => element.Value).SequenceEqual(new[] { "AllWork" })
+        && (bool?)work.Element("alwaysStartActive") != true
+        && giver.Element("requiredCapacities").Elements().Select(element => element.Value)
+            .SequenceEqual(new[] { "Moving", "Manipulation" }),
+        "The dedicated work type uses physical capacities and is independent of the Hauling tag");
+    var supported = Load("Defs/GuSpeciesDefs/GU_GuSpecies.xml").Root.Elements()
+        .Where(element => (bool?)element.Element("basicHunterTarget") == true)
+        .Select(element => (string)element.Element("defName")).Order().ToArray();
+    Check(supported.SequenceEqual(new[] { "GU_LiquorWorm", "GU_WhiteBoarGu" })
+        && !new GuSpeciesDef().basicHunterTarget, "Only explicitly enabled species are basic hunter targets");
 }
 
 void VerifyFlora(GuSpringCavernLayout layout, Dictionary<IntVec3, int> shore, int seed)

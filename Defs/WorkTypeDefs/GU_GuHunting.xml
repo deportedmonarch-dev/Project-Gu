@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorkTypeDef>
+    <defName>GU_GuHunting</defName>
+    <labelShort>Gu Hunting</labelShort>
+    <pawnLabel>Gu hunter</pawnLabel>
+    <gerundLabel>hunting Gu</gerundLabel>
+    <verb>hunt Gu</verb>
+    <description>Scout nearby terrain and capture suitable wild Gu.</description>
+    <naturalPriority>850</naturalPriority>
+    <workTags><li>AllWork</li></workTags>
+    <disabledForSlaves>true</disabledForSlaves>
+  </WorkTypeDef>
+</Defs>

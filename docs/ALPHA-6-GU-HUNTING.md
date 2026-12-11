@@ -73,11 +73,44 @@ Planning uses terrain, visible springs and worker access. It samples positions t
 
 See [Hunting planner technical notes](ALPHA-6-HUNTING-PLANNER.md) for request ownership, save behavior and verification.
 
+### Owner acceptance of Slice 5A-3
+
+The owner accepted Slice 5A-3 at baseline `409a218` after directly observing native hunting zone creation, configuration controls and autonomous lure deployment during Society Core testing. The other checks retain their automated evidence. The owner withdrew the reported pickup defect after the pawn successfully picked up the Gu.
+
+## Slice 5A-4 scouting and autonomous capture
+
+After Basic Gu Hunting research, enable **Gu Hunting** for individual colonists in the native **Work** tab. It starts disabled. Hunting runs during **Work** and **Anything** schedule slots and competes through native work priorities and interruption rules. Unchecking the work type withdraws active autonomous work. The job requires Moving and Manipulation and is available to mortals and Gu Masters. Lure deployment remains Hauling work.
+
+An assigned hunter checks the visible area within six cells for eligible targets. If there is no eligible target, the hunter may walk to a reachable, revealed natural cell and spend 300 ticks looking around there. Search destinations come from the local terrain and can be used without a zone or lure. The search reads physical projections and records legitimate nearby observations through the existing ecology discovery mechanism. Ecology and lure attraction retain their existing responsibility for revealing and manifesting Gu.
+
+Rank 1 **White Boar Gu** and **Liquor Worm** are the provisional basic targets. A species must explicitly enable basic capture. A hunter uses the existing physical capture job, native exclusive reservation and revision-checked dormancy transaction. Active pursuit respects forbidden targets and allowed areas. An autonomous pursuit ends within 1,200 ticks. Reserving a target starts a shared 3,600-tick automatic retry interval on that exact wild individual. This interval persists across saves. Player-ordered captures retain their existing eligibility and feedback.
+
+Capture leaves the same unrefined individual in a dormant Thing on valid nearby ground. Native Hauling can move it to accepting storage when available. Personal pickup continues to use the existing inventory custody transaction. `WorkGiver_GuHunter.CanHunt(Pawn)` reports whether a pawn with native assignment currently meets the mechanical requirements. The planner makes physical work offers under the existing Project GU map and custody rules.
+
+The existing map planner tracks whether any wild projections are present through native spawn and despawn events. On a native work probe it examines at most 12 wild candidates within six cells and makes at most three capture reachability requests. It can sample up to 12 scout cells within 24 cells on each axis and make at most three scout reachability requests. Each pawn normally waits 180 ticks between probes and at least 1,200 ticks between scout offers. A successful physical observation can open the next probe early. Native jobs handle their own movement and pursuit paths. Planner counters record offers, attempts, captures, candidate and terrain checks, and the planner's reachability requests.
+
+### Verification and owner review
+
+The native fixture on RimWorld 1.7.5028 rev893 restored the same scout job, pursuit and native recovery haul in three fresh processes. It exercised opt-in and withdrawal, Sleep scheduling, scouting without lures, fog and allowed-area exclusions, competition for a single native reservation, natural capture by a mortal, lure capture by a Gu Master, bounded pursuit, unavailable storage, ordinary hauling and personal pickup by a hauling-disabled pawn. The workload included a naturally manifested White Boar Gu, a Liquor Worm drawn by a physical lure, an unreachable target, an unsupported target and higher-priority hauling. The attraction fixture controls the roll for repeatability. The existing Hunting profile exercises the shipped attraction rules.
+
+Ten native regression profiles passed on the prepared payload. They covered Hunting, HuntingZones, DormantHauling, SurfaceManifestation, EncounterReturn, RegionalEcology, SpringDiversity, Awakening, Botanical and Slice0.
+
+The passing headless Hunters profile measured three assigned hunters and four fixture targets over 2,400 ticks. It recorded one scout offer, two capture offers, two attempts, two captures, three candidate checks, four planner reachability requests, three native path requests and two scout samples. Whole-engine tick time was 0.742 ms median and 2.318 ms at p95. These measurements describe this fixture. The runner could not verify whether system sleep affected campaign timing.
+
+The focused managed Aperture compositor assertion passed at 0.781 ms incremental versus 1.153 ms full composition at median, with zero incremental allocations over 400 frames. A separate broad managed invocation failed the same timing assertion at 0.786 ms incremental versus 0.530 ms full composition. The compositor received no gameplay or rendering changes in this slice.
+
+The local `local-references/alpha6-5a4/ProjectGU-LivingCultivation/` payload contains the tested assembly and `.projectgu-install.json`. The 152-file disposable install matched the native staging files by SHA-256 without building. The receipt is `local-references/alpha6-5a4/disposable-install.log`. The native Work tab and active scouting screenshots are under `local-references/alpha6-5a4/review/`.
+
+With RimWorld closed, install the reviewed payload from the repository root using the prepared-payload mode.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -PreparedPayload .\local-references\alpha6-5a4\ProjectGU-LivingCultivation
+```
+
 ## Approved direction for later slices
 
 - Basic lures are low-tech and fully consumable. Higher-tier lures are reusable. Some species may require more advanced acquisition technology. Ordinary lures attract compatible Gu and encourage them to linger. Specialized traps physically restrain Gu.
 - Local attraction draws from existing eligible populations and creates no additional individuals. A future advanced or border-compatible lure may probabilistically introduce at most one external Gu into the local hidden population without generating neighboring maps or simulating their populations. External attraction may fail or bring an alternative arrival such as an ordinary bear, a wild man or one vagrant mortal. Reuse native wildlife and quest behavior where practical.
-- Slice 5A-4 is reserved for assigned hunters to capture suitable Gu within their capabilities and for general scouting that resembles native wandering or exploration.
 - Project GU owns the hunting mechanics. Society Core governs institutional assignments, budgets, permissions and autonomous priorities. Preserve ecological conservation, individual identity and settled attraction outcomes across save/load. Persist the outcome of the deployment-cycle roll so repeated checks and reloads cannot reroll it.
 - New Gu species and artificial propagation remain deferred.
 
