@@ -26,4 +26,12 @@ In this run the active windows issued 41 orders against 36 initial slots on the 
 
 The package and its SHA-256 installation manifest are under `local-references/alpha6-5a3/ProjectGU-LivingCultivation/`. Verification matched all 151 files to the copy loaded by RimWorld. The `zones-complete/` creation stage and `zones-repeat/` fresh-process reload passed, along with all four `hunting-complete/` regression stages. The `zones-render/` captures show the rendered zone inspector, count slider and physical lure. The zone UI uses the native zone controls, command gizmos, float menus and sliders. Slice 5A-3 owner acceptance remains pending.
 
+The original package manifest omitted the installer’s required `version` field. The corrected manifest adds `version: 1`, retains all 151 file hashes, and has SHA-256 `41FE337CD86E50A476FB8C6058C2DEB299CFBFDA9A43BC6FAE27CA8E1FDC7700`. A disposable installation verified the full file list and hashes against the prepared payload and the original native staging copy. For future prepared payloads, run the following check with RimWorld closed before reporting the package ready to install. It verifies the existing files through the installer without building the project.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/verify-install.ps1 `
+    -PreparedPayload local-references/alpha6-5a3/ProjectGU-LivingCultivation `
+    -NativeStagingPath local-references/alpha6-5a3/engine/Mods/ProjectGU-LivingCultivation
+```
+
 The managed verification executable passed the quota and reserve checks with `--hunting`. The broader focused run compiled the game-linked assembly and reached a failing timing comparison in the existing Aperture compositor fixture. The raw focused and hunting-specific results are retained with the local evidence.
