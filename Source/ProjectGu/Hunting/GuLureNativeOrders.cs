@@ -23,6 +23,8 @@ namespace ProjectGu.Hunting
                 postfix: Patch(nameof(CanUninstallLure)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(MinifyUtility), nameof(MinifyUtility.Uninstall)),
                 prefix: Patch(nameof(CanFinishUninstall)));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(MinifyUtility), nameof(MinifyUtility.MakeMinified)),
+                prefix: Patch(nameof(BeforePack)), postfix: Patch(nameof(AfterPack)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(Toils_Construct), nameof(Toils_Construct.UninstallIfMinifiable)),
                 postfix: Patch(nameof(GuardReinstallPickup)));
         }
@@ -67,6 +69,15 @@ namespace ProjectGu.Hunting
         }
 
         private static bool CanFinishUninstall(Thing th) => th is not Building_GuDeployedLure { CanRecover: false };
+
+        private static void BeforePack(Thing thing, out Map __state) =>
+            __state = thing is Building_GuDeployedLure { Spawned: true } ? thing.Map : null;
+
+        private static void AfterPack(Thing thing, MinifiedThing __result, Map __state)
+        {
+            if (__state != null && __result != null)
+                __state.GetComponent<GuHuntingPlanner>().SetSpot(thing.Position, null, false);
+        }
 
         private static void GuardReinstallPickup(TargetIndex thingInd, Toil __result) =>
             __result.FailOn(toil => toil.actor.CurJob.GetTarget(thingInd).Thing is Building_GuDeployedLure { CanRecover: false });

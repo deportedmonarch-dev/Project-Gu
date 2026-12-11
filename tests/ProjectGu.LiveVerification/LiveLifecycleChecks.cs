@@ -59,6 +59,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         if (ClanSession) StartClanSessionGame();
         else if (GenCommandLine.CommandLineArgPassed("gupriority0bootstrap"))
             Run(() => GameDataSaveLoader.SaveGame(SaveName), "bootstrap");
+        else if (HuntingZones) Run(ExerciseHuntingZones, "new");
         else if (Hunting) Run(ExerciseHunting, "new");
         else Run(NewCheck, "new");
     }
@@ -66,13 +67,16 @@ public sealed partial class LiveLifecycleChecks : GameComponent
     public override void LoadedGame()
     {
         if (ClanStart) NoteClanLoadedGame();
-        if (Hunting) Find.TickManager.Pause();
+        if (Hunting || HuntingZones) Find.TickManager.Pause();
         pending = LoadedGameCheck;
     }
 
     private void LoadedGameCheck()
     {
-        if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntingvisual")) huntingVisual = HuntingVisual().GetEnumerator();
+        if (HuntingZones && GenCommandLine.CommandLineArgPassed("guhuntingzonesvisual"))
+            huntingVisual = HuntingZonesVisual().GetEnumerator();
+        else if (HuntingZones) Run(VerifyHuntingZonesReload, "reload");
+        else if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntingvisual")) huntingVisual = HuntingVisual().GetEnumerator();
         else if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntinglegacy")) Run(VerifyHuntingLegacy, "legacy");
         else if (Hunting && GenCommandLine.CommandLineArgPassed("guhuntingfinish")) Run(FinishHunting, "finish");
         else if (Hunting) Run(ResolveHunting, "resolution");

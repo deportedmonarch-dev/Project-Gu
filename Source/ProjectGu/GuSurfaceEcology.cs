@@ -215,7 +215,10 @@ namespace ProjectGu
         private static bool ForestGround(Map map, IntVec3 cell) => cell.GetTerrain(map).fertility > 0f && Suitability(map.BiomeAt(cell)) > 0;
 
         internal static bool AmbientHabitat(Map map, IntVec3 cell, GuSurfaceHabitat habitat = GuSurfaceHabitat.Forest) =>
-            OpenNaturalGround(map, cell) && cell.GetRoom(map)?.PsychologicallyOutdoors == true && !map.reservationManager.IsReserved(cell)
+            PublicHabitat(map, cell, habitat) && !map.reservationManager.IsReserved(cell);
+
+        internal static bool PublicHabitat(Map map, IntVec3 cell, GuSurfaceHabitat habitat) =>
+            OpenNaturalGround(map, cell) && cell.GetRoom(map)?.PsychologicallyOutdoors == true
             && (habitat == GuSurfaceHabitat.Forest ? ForestGround(map, cell) : habitat == GuSurfaceHabitat.Rocky && NearExposedRock(map, cell));
 
         private static bool NearExposedRock(Map map, IntVec3 cell)

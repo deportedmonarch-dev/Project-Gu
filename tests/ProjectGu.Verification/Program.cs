@@ -1,10 +1,17 @@
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using ProjectGu.Domain;
+using ProjectGu.Hunting;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
 using System.Xml.Linq;
+
+if (args.Contains("--hunting"))
+{
+    VerifyHuntingBudget();
+    return;
+}
 
 const int seedRange = 5760;
 int samples = args.Contains("--focused") ? 64 : seedRange;
@@ -90,6 +97,7 @@ var authored = profiles.Root!.Elements().Single(node => node.Element("defName")?
 var botanicalTargets = ReadTargets(authored.Element("flora")!);
 int botanicalRadius = (int)springSettings.Element("botanicalHabitatRadius")!;
 ManagedEngineChecks.Run(springDef, args[1], targets);
+VerifyHuntingBudget();
 ClanStartChecks.Run(root, args[1]);
 GuGenerationChecks.Run(root);
 ApertureInterfaceChecks.Run(root);
@@ -97,6 +105,16 @@ GuFeedingChecks.Run(root);
 Alpha5BChecks.Run(root);
 SourceTransactionChecks.Run(root);
 RegionalEcologyChecks.Run();
+
+static void VerifyHuntingBudget()
+{
+    Check(GuHuntingPolicy.OpenSlots(6, 2, 3) == 1 && GuHuntingPolicy.OpenSlots(2, 3, 1) == 0,
+        "Hunting quota charges every physical and outstanding order and clamps reductions at zero vacancies");
+    Check(GuHuntingPolicy.StockNeeded(reserve: 4, pending: 3) == 8
+        && GuHuntingPolicy.StockNeeded(reserve: 4, pickup: true) == 5
+        && GuHuntingPolicy.StockNeeded(reserve: 4, pickup: false) == 4,
+        "Hunting budget protects the uncommitted reserve at authorization, pickup and placement");
+}
 
 void VerifyFlora(GuSpringCavernLayout layout, Dictionary<IntVec3, int> shore, int seed)
 {

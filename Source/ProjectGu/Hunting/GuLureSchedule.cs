@@ -22,13 +22,6 @@ namespace ProjectGu.Hunting
 
         internal void Unschedule(Building_GuDeployedLure lure) => due.Remove(lure);
 
-        public override void FinalizeInit()
-        {
-            // Existing saves have cell designations without selectable markers.
-            foreach (var order in map.designationManager.SpawnedDesignationsOfDef(GuLureDeployment.Order))
-                GuLureDeployment.EnsureMarker(map, order.target.Cell);
-        }
-
         public override void MapComponentTick()
         {
             int now = Find.TickManager.TicksGame;

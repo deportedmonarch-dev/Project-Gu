@@ -2,6 +2,13 @@
 <Patch>
   <Operation Class="PatchOperationAdd">
     <xpath>Defs/DesignationCategoryDef[defName="Orders"]/specialDesignatorClasses</xpath>
-    <value><li>ProjectGu.Hunting.Designator_GuDeployLure</li></value>
+    <value>
+      <li>ProjectGu.Hunting.Designator_GuDeployLure</li>
+      <li>ProjectGu.Hunting.Designator_GuStopTendingLure</li>
+    </value>
+  </Operation>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/DesignationCategoryDef[defName="Zone"]/specialDesignatorClasses</xpath>
+    <value><li>ProjectGu.Hunting.Designator_GuHuntingZone</li></value>
   </Operation>
 </Patch>

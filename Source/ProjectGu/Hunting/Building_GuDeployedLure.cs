@@ -66,11 +66,13 @@ namespace ProjectGu.Hunting
                 Outcome.Spent => expiresAt,
                 _ => Find.TickManager.TicksGame
             });
+            map.GetComponent<GuHuntingPlanner>().LureChanged(this, true);
         }
 
         public override void DeSpawn(DestroyMode mode = DestroyMode.Vanish)
         {
             Map.GetComponent<GuLureSchedule>().Unschedule(this);
+            Map.GetComponent<GuHuntingPlanner>().LureChanged(this, false);
             if (outcome is Outcome.Awaiting or Outcome.Spent)
                 packedLifetime = Math.Max(0, expiresAt - Find.TickManager.TicksGame);
             base.DeSpawn(mode);
@@ -259,6 +261,8 @@ namespace ProjectGu.Hunting
             foreach (var gizmo in base.GetGizmos())
                 if (gizmo is not Designator_Install || CanRecover)
                     yield return gizmo;
+            if (Spawned && stockDef != null)
+                yield return GuHuntingCommands.Tend(Map, Position, stockDef);
         }
     }
 

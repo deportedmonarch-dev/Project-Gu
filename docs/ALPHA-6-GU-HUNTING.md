@@ -56,11 +56,28 @@ The corrections were exercised on RimWorld 1.7.5028 rev893. The native fixture c
 
 Under `local-references/alpha6-5a2-acceptance/`, `ProjectGU-LivingCultivation/` contains the exact staged payload and its 151-file SHA-256 install manifest. The `acceptance/`, `acceptance-legacy/` and `review-acceptance/` folders retain logs and rendered screenshots. The day and torchlight comparison columns show the native tailoring bench, native wooden table, corrected variant A and corrected variant B. The render log retains a stale Epic Vulkan overlay diagnostic that the fixture excludes from its game error assertion.
 
+### Final owner acceptance of Slice 5A-2
+
+On 2026-12-10, in the Slice 5A-3 handoff, the owner accepted all Slice 5A-2 corrections at `e0d4e83856ecc82482bcbb4e3e077c939439a0dc`. This closes owner review of the deployment cancellation, physical lure recovery and relocation, and wood palette changes. The automated evidence remains in the preceding sections.
+
+## Slice 5A-3 hunting zones and tending
+
+After Basic Gu Hunting, use **Architect → Zone → Hunting zone**. Draw or expand the selected zone with the native designation. Use the standard zone name, shrink and delete controls. The zone inspector shows its lure type, its deployed and ordered count, its target and reserve, and the current deployment mode.
+
+- **Lure target** counts physical and pending lures at cells inside the zone, including manual orders and relocated lures. The zone authorizes at most 32 positions. Existing lures continue their normal lifecycle after quota reductions, boundary changes and zone deletion. **Lure** selects the bait used in new orders.
+- **Lure reserve** is the number of accessible, unforbidden units of that lure type protected from automated jobs. The highest reserve configured on the map for a type applies to all zones and individually tended positions using that type. An explicitly paused zone still contributes its configured reserve. Manual orders retain their own stock and reservation behavior.
+- **Automatic replacement** fills empty slots as lures are consumed, expire or leave the zone. **One-time deployment** authorizes a finite batch when selected. Each issued order spends one authorization. **Renew deployment** starts a new batch based on current vacancies. **Pause deployment** suspends issuance while outstanding hauling orders can finish.
+- Native **Cancel** withdraws the order, interrupts its hauling job and leaves its automatic quota slot dormant. **Renew deployment** clears that suppression. Quota reductions, lure-type changes and zone edits withdraw excess or invalid zone-managed orders. Use **Replace lure** on an individual pending or deployed manual lure to tend that spot. Cancel a pending replacement or use **Architect → Orders → Stop tending lure** to remove the policy. Packing a lure ends the policy for its original individual spot.
+
+Planning uses terrain, visible springs and worker access. It samples positions throughout the zone and gives preference to separation from existing and pending lures. It never consults cohort stock, attraction rolls or hidden Gu identities. Haulers use the existing pickup and placement job. Packed lures keep their existing bait, outcome and deadlines. A zone can count a reinstalled lure within its boundary.
+
+See [Hunting planner technical notes](ALPHA-6-HUNTING-PLANNER.md) for request ownership, save behavior and verification.
+
 ## Approved direction for later slices
 
 - Basic lures are low-tech and fully consumable. Higher-tier lures are reusable. Some species may require more advanced acquisition technology. Ordinary lures attract compatible Gu and encourage them to linger. Specialized traps physically restrain Gu.
 - Local attraction draws from existing eligible populations and creates no additional individuals. A future advanced or border-compatible lure may probabilistically introduce at most one external Gu into the local hidden population without generating neighboring maps or simulating their populations. External attraction may fail or bring an alternative arrival such as an ordinary bear, a wild man or one vagrant mortal. Reuse native wildlife and quest behavior where practical.
-- Individually designated lure positions and hunting zones use shared deployment mechanics. Zones support active lure quotas, a minimum undeployed reserve, automatic replacement, one-time deployment and pausing. Assigned hunters autonomously capture suitable Gu within their capabilities. Generic scouting should resemble native wandering or exploration.
+- Slice 5A-4 is reserved for assigned hunters to capture suitable Gu within their capabilities and for general scouting that resembles native wandering or exploration.
 - Project GU owns the hunting mechanics. Society Core governs institutional assignments, budgets, permissions and autonomous priorities. Preserve ecological conservation, individual identity and settled attraction outcomes across save/load. Persist the outcome of the deployment-cycle roll so repeated checks and reloads cannot reroll it.
 - New Gu species and artificial propagation remain deferred.
 
