@@ -7,7 +7,7 @@
     <thingClass>Fr01bRateHolder</thingClass>
     <graphicData>
       <texPath>Things/Item/Resource/Steel</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
+      <graphicClass>Graphic_StackCount</graphicClass>
     </graphicData>
     <stackLimit>1</stackLimit>
     <statBases><MarketValue>1</MarketValue><Mass>1</Mass></statBases>
@@ -29,8 +29,10 @@
         <destroyedOnAnalyzed>false</destroyedOnAnalyzed>
         <requiresMechanitor>false</requiresMechanitor>
         <canStudyInPlace>true</canStudyInPlace>
+        <activateTexPath>UI/Icons/Study</activateTexPath>
       </li>
       <li Class="CompProperties_Book">
+        <pickWeight>0</pickWeight>
         <nameMaker>Namer_Novel</nameMaker>
         <descriptionMaker>Description_Novel</descriptionMaker>
         <openGraphic>
@@ -44,6 +46,7 @@
         <doers><li Class="Fr01bBookOutcomeProperties" /></doers>
       </li>
     </comps>
+    <thingSetMakerTags Inherit="False" />
   </ThingDef>
   <ResearchProjectDef>
     <defName>GU_FixtureAnalysisResearch</defName>

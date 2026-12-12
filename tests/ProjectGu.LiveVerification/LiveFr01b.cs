@@ -48,15 +48,19 @@ public sealed partial class LiveLifecycleChecks
         Check(registry.TrySpawnDevelopmentGu(moon, map, wildCell, configuredSpecies: true, out var wild), "Spawned one Moonlight Gu for the rate fixture");
         Check(registry.TryCaptureWild(wild, wild.GuRevision, actor, wildCell, out var dormant, out string failure), $"Captured the rate fixture Gu. {failure}");
         var fed = registry.Resolve(dormant);
+        EnsureInventoryFixtureSpace(actor);
+        actor.Position = wildCell;
+        Check(registry.CanOrderDormantPickup(dormant, actor), "Pickup is physically available before installing the policy");
         var priorPolicy = registry.AccessPolicy;
         try
         {
             registry.AccessPolicy = new Fr01bPickupPolicy();
             Check(!registry.CanOrderDormantPickup(dormant, actor)
                 && !registry.TryPickUpDormant(dormant, dormant.GuRevision, actor, out failure)
-                && failure.Contains("access policy") && registry.Resolve(dormant) == fed, "Denied pickup is revalidated before a move");
+                && failure.Contains("access policy") && registry.Resolve(dormant) == fed, $"Denied pickup is revalidated before a move. {failure}");
         }
         finally { registry.AccessPolicy = priorPolicy; }
+        actor.Position = actorCell;
 
         var holder = (Fr01bRateHolder)GenSpawn.Spawn(DefDatabase<ThingDef>.GetNamed("GU_FixtureRateHolder"), actorCell, map);
         var state = GuSustenance.Settle(registry, fed, Now);
@@ -186,8 +190,9 @@ public sealed partial class LiveLifecycleChecks
         }
         world.ApplyNativeCultivatorObservations();
         int retained = baseline.Count(id => world.FindCultivator(id)?.NativeAssociation == GuNativeAssociation.Detached);
-        Check(discovered == 0 && retained == sampleSize,
-            $"Transient pawn growth: periodic scan published {discovered}/{sampleSize}; replaying the old unfiltered creation path left {retained}/{sampleSize} detached records after discard");
+        string measurement = $"Transient pawn growth: periodic scan published {discovered}/{sampleSize}; replaying the old unfiltered creation path left {retained}/{sampleSize} detached records after discard";
+        Check(discovered == 0 && retained == sampleSize, measurement);
+        Report(measurement);
     }
 
     private static void ExerciseFr01bCore()
