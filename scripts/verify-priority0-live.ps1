@@ -2,7 +2,7 @@ param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
-    [ValidateSet('Core', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -57,6 +57,9 @@ $profiles = @(switch ($Profile) {
 })
 foreach ($legacy in @('Legacy31', 'Legacy39')) { if ($historical[$legacy]) { $profiles += $legacy } }
 $profiles = @($profiles | Select-Object -Unique)
+if ($profiles -contains 'Fr01bCore' -and $profiles.Count -ne 1) {
+    throw 'Fr01bCore must run alone because its disposable game copy excludes DLC directories.'
+}
 if ($Alpha5BLogisticsSave -and ($profiles -notcontains 'Alpha5BLogistics' -or !(Test-Path -LiteralPath $Alpha5BLogisticsSave -PathType Leaf))) {
     throw 'Pass an existing save copy with -Profile Alpha5BLogistics.'
 }
@@ -347,7 +350,11 @@ $userDataBefore = Get-NewestWrite $userDataFolder
 $master = $games[0]
 Measure-Phase 'gameCopy' {
     New-Item -ItemType Directory -Path $master -Force | Out-Null
-    robocopy $RimWorldPath $master /E /XD (Join-Path $RimWorldPath 'Mods') /R:1 /W:1 /NFL /NDL /NJH /NC /NS /NP | Out-Null
+    $excluded = @(Join-Path $RimWorldPath 'Mods')
+    if ($profiles -contains 'Fr01bCore') {
+        $excluded += @('Royalty', 'Ideology', 'Biotech', 'Anomaly', 'Odyssey') | ForEach-Object { Join-Path $RimWorldPath "Data/$_" }
+    }
+    robocopy $RimWorldPath $master /E /XD @excluded /R:1 /W:1 /NFL /NDL /NJH /NC /NS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "Isolated game copy failed with code $LASTEXITCODE." }
 }
 
@@ -401,7 +408,7 @@ function New-ProfileConfig([string]$SaveData, [string]$Name) {
     $dlc = ''
     if ($Name -in @('IdeologyOdyssey', 'IdeologyReset')) { $dlc = '<li>ludeon.rimworld.ideology</li>' }
     if ($Name -eq 'IdeologyOdyssey') { $dlc += '<li>ludeon.rimworld.odyssey</li>' }
-    foreach ($expansion in $Expansions) { if ($dlc -notlike "*ludeon.rimworld.$expansion*") { $dlc += "<li>ludeon.rimworld.$expansion</li>" } }
+    if ($Name -ne 'Fr01bCore') { foreach ($expansion in $Expansions) { if ($dlc -notlike "*ludeon.rimworld.$expansion*") { $dlc += "<li>ludeon.rimworld.$expansion</li>" } } }
     @"
 <ModsConfigData>
   <version>1.7.5014 rev1195</version>
@@ -489,6 +496,8 @@ Measure-Phase 'planning' {
             continue
         }
         $probe = switch ($name) {
+            'Fr01b' { '-gufr01b' }
+            'Fr01bCore' { '-gufr01bcore' }
             'Core' { '-guenginepatchaudit' }
             'IdeologyOdyssey' { '-guenginepatchaudit' }
             'SpringDiversity' { '-guspringdiversity' }

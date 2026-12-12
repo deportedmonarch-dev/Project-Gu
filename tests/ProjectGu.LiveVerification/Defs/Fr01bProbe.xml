@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+  <ThingDef ParentName="ResourceBase">
+    <defName>GU_FixtureRateHolder</defName>
+    <label>FR-01b rate holder fixture</label>
+    <description>Disposable verification holder.</description>
+    <thingClass>Fr01bRateHolder</thingClass>
+    <graphicData>
+      <texPath>Things/Item/Resource/Steel</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <stackLimit>1</stackLimit>
+    <statBases><MarketValue>1</MarketValue><Mass>1</Mass></statBases>
+    <comps><li Class="Fr01bRateProperties" /></comps>
+  </ThingDef>
+  <ThingDef ParentName="BookBase">
+    <defName>GU_FixtureAnalysisBook</defName>
+    <label>FR-01b analysis book fixture</label>
+    <description>Disposable verification book.</description>
+    <graphicData>
+      <texPath>Things/Item/Book/Novel/Novel</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <statBases><MarketValue>1</MarketValue></statBases>
+    <comps>
+      <li Class="CompProperties_CompAnalyzableUnlockResearch">
+        <analysisID>174101</analysisID>
+        <analysisDurationHours>0.01</analysisDurationHours>
+        <destroyedOnAnalyzed>false</destroyedOnAnalyzed>
+        <requiresMechanitor>false</requiresMechanitor>
+        <canStudyInPlace>true</canStudyInPlace>
+      </li>
+      <li Class="CompProperties_Book">
+        <nameMaker>Namer_Novel</nameMaker>
+        <descriptionMaker>Description_Novel</descriptionMaker>
+        <openGraphic>
+          <texPath>Things/Item/Book/Novel/Novel_Open</texPath>
+          <graphicClass>Graphic_Multi</graphicClass>
+        </openGraphic>
+        <verticalGraphic>
+          <texPath>Things/Item/Book/Novel/Novel_Vertical</texPath>
+          <graphicClass>Graphic_Multi</graphicClass>
+        </verticalGraphic>
+        <doers><li Class="Fr01bBookOutcomeProperties" /></doers>
+      </li>
+    </comps>
+  </ThingDef>
+  <ResearchProjectDef>
+    <defName>GU_FixtureAnalysisResearch</defName>
+    <label>FR-01b analysis research fixture</label>
+    <description>Disposable verification research.</description>
+    <baseCost>100</baseCost>
+    <techLevel>Industrial</techLevel>
+    <researchViewX>18</researchViewX>
+    <researchViewY>0</researchViewY>
+    <requiredAnalyzed><li>GU_FixtureAnalysisBook</li></requiredAnalyzed>
+  </ResearchProjectDef>
+</Defs>
