@@ -24,6 +24,10 @@ Source for FR-01 rows: [FR-01 review](reviews/FR-01-FOUNDATION-REVIEW.md), ratif
 | S7 | APPROVED 2026-12-12 | Adopt [risk-tiered verification](VERIFICATION-TIERS.md) immediately. Release and owner-acceptance payload integrity guarantees remain. |
 | S8 | APPROVED 2026-12-12 | Repository consolidation is authorized after a branch audit. Do not delete unique work, force-push or rewrite shared history. Audit and procedure: [consolidation](agent/CONSOLIDATION-AND-TRACKS.md). |
 | S9 | APPROVED 2026-12-12 | Bring the immortal environment feasibility gate forward. Do not wait for the mortal era to finish. Scope: [feasibility gate](IMMORTAL-FEASIBILITY-GATE.md). |
+| S10 | APPROVED 2026-12-12 | Do not formally defer spring nourishment. Preserve the approved 5B scope until measured development throughput calls for reductions. Feeding pillars may be reconsidered separately. |
+| S11 | APPROVED 2026-12-12 | An always-loaded blessed land is acceptable as an experimental limitation, not as the final scalable architecture. The feasibility gate reports basic functional persistence separately from unloading and restoration, dropped-land continuity and multi-environment scalability. |
+| S12 | APPROVED 2026-12-12 | Limited Agent Orchestrator activation is approved in principle. The first two-track assignment (FR-01b with the feasibility gate) is its operational trial. No separate orchestrator engineering campaign. |
+| S13 | DONE 2026-12-12 | Consolidation executed. `main` and `feature/alpha6-gu-hunting` were fast-forwarded to `7db1d3a` after `verify.ps1` passed. Archive and acceptance tags were pushed. No branch was deleted and no worktree removed. |
 
 ## Dependencies and compatibility
 

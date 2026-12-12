@@ -16,7 +16,7 @@ Target RimWorld 1.7 Waylith / .NET 10. See [project vision](PROJECT-VISION.md) f
   - underground spirit springs with automatic hauling;
   - wild and regional ecology;
   - Gu hunting with lures, hunting zones and autonomous scouting.
-- **In flight:** FR-01a (this documentation consolidation). Next: FR-01b reinforcement, then Slice 5B.
+- **In flight:** FR-01a is complete and consolidated (`main` = `7db1d3a`). Next: FR-01b reinforcement (Track A) with the immortal feasibility gate (Track B) as the orchestrator trial, then Slice 5B at its approved scope.
 
 ## Strategic direction (December 2026)
 

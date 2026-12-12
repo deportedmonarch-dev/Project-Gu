@@ -1,6 +1,14 @@
 # Repository consolidation and parallel tracks (FR-01a)
 
-Audit date 2026-12-12, by read-only Git inspection. Owner authorization: [S8](../DECISIONS.md#strategy-and-process). **Nothing in this document has been executed.** It is the procedure for Codex.
+Audit date 2026-12-12, by read-only Git inspection. Owner authorization: [S8](../DECISIONS.md#strategy-and-process).
+
+**Executed 2026-12-12 ([S13](../DECISIONS.md#strategy-and-process)):**
+- `scripts/verify.ps1` passed on `7db1d3a` (exit 0, no failures, clean tree).
+- `feature/alpha6-gu-hunting` was pushed (`3c405cc..7db1d3a`) with its upstream set.
+- `main` was fast-forwarded (`229df4e..7db1d3a`).
+- All five tags in §2 were pushed.
+
+Local cleanup (§2) was **not** done: no branch was deleted and no worktree removed. Section 5 gives the track worktree commands.
 
 ## 1. Audit findings
 
@@ -130,3 +138,27 @@ Coordination rules:
 6. Record per assignment: harness and model, commits, tier actually run, retries, and usage if exposed. Review after the first completed pair.
 
 Focused sequential assignments (patches, single content chunks, reviews) keep using the native agent workflows directly. The orchestrator adds value only while both tracks are active.
+
+## 5. Track worktree setup (do not start implementation until assigned)
+
+Run from the consolidated worktree (`Project-Gu-alpha6-gu-hunting`). Base both tracks on `main` once the FR-01a corrections commit (S10–S13) is on `main`. Until then, base Track B on `docs/fr01a-corrections` so it carries the corrected gate document.
+
+```powershell
+git fetch origin
+# Track A: FR-01b reinforcement (Codex implements; Claude reviews the habitat transaction)
+git worktree add -b feature/fr01b-reinforcement ..\Project-Gu-trackA origin/main
+# Track B: immortal feasibility gate (Claude designs; Codex runs the native probe)
+git worktree add -b research/immortal-feasibility ..\Project-Gu-trackB origin/main
+#   (before the corrections reach main: ... ..\Project-Gu-trackB docs/fr01a-corrections)
+git worktree list
+```
+
+**Local state that Git does not carry:**
+- `local-references/` and `tests/obj/` are ignored. They hold historical saves, payloads and campaign evidence.
+- When a native profile needs a historical input, copy only that file into the track worktree, verify its SHA-256 against the slice record, and never modify the source copy.
+- Build output (`1.7/Assemblies/`) is per worktree.
+
+**Trial rules:**
+- Section 3 applies: frozen files for Track B while FR-01b is open, one native campaign at a time, and Track A merges first.
+- Record per assignment: harness and model, commits, tier run, retries and usage if exposed.
+- Review after both assignments complete ([S12](../DECISIONS.md#strategy-and-process)).

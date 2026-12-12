@@ -73,7 +73,20 @@ Use the TPS harness from `feature/m0-tps-harness` if it is forward-ported cheapl
 
 **Verification:** T3 and T4 per [tiers](VERIFICATION-TIERS.md). This is a probe: no installation and no owner payload.
 
-**Deliverable:** a results section appended here. For each of the 9 cases, give pass, fail or partial, with evidence. Add a scalability table, and finish with a go / reduce / no-go recommendation for the first playable immortal slice.
+**Deliverable:** a results section appended here. For each of the 9 cases, give pass, fail or partial, with evidence. Report against the four separate outcome levels below, add a scalability table, and finish with a go / reduce / no-go recommendation for the first playable immortal slice.
+
+### Outcome levels (owner direction 2026-12-12, [S11](DECISIONS.md#strategy-and-process))
+
+An always-loaded blessed land is acceptable **only as an experimental limitation**. It is not the final, scalable architecture. Report each level separately; passing one never implies the next.
+
+| Level | Covers cases | Question |
+|---|---|---|
+| **L1. Functional persistence** | 1–4, 6, 9 | With the environment kept loaded, do association, entry and exit, preservation, travel and fresh-process reload work without loss or duplication? |
+| **L2. Unload and restore** | 5a, 5b, 6 | Can an environment leave the loaded set and return with acceptable fidelity, by regeneration (strategy B) or by snapshot (strategy C)? |
+| **L3. Dropped-land continuity** | 7, 8, 6 | Does an environment survive its owner's death as a fixed world site that another pawn can discover and enter? |
+| **L4. Multi-environment scalability** | measurements | What do tick cost, save growth and generation time look like at 0, 1, 4 and 8 environments? What is the practical ceiling under strategy A, and what does L2 change? |
+
+A first playable slice may ship on L1 alone if it is clearly labelled experimental. The production architecture needs L2 or a documented alternative, plus L3, before immortal gameplay is promised at scale.
 
 **Seamless Pockets:** if the owner supplies the link, Claude reviews its pocket persistence, entry and exit, and unload approach for engineering lessons (licence permitting, read-only). Do this before step 5. Its identity is currently unverified.
 
@@ -82,15 +95,17 @@ Use the TPS harness from `feature/m0-tps-harness` if it is forward-ported cheapl
 - **Gate:** about 3–4 working days, assuming the native runner and fixtures behave as in recent slices.
 - **Overall assessment:** the eight December objectives (S3) cannot all reach Alpha 6 gameplay depth by 2026-12-31 alongside FR-01b and Slice 5B. The binding constraints are calendar time and native verification throughput, not the engine. The main *technical* blocker for later scale is unproven map unloading. It does **not** block a first slice that uses a few always-loaded environments.
 
-**Smallest meaningful reduction proposed for 12-31:**
+**Owner correction (2026-12-12, [S10](DECISIONS.md#strategy-and-process)):** the approved 5B scope, **including spring nourishment**, is preserved. Scope cuts happen only when measured development throughput calls for them. Feeding pillars may be reconsidered separately. The reduction below therefore applies only to the immortal objectives.
+
+**Candidate reduction for 12-31, if throughput requires it:**
 - FR-01b.
-- 5B core: founding, production, visible growth and harvest. The feeding pillar and spring nourishment move to an early-January content chunk unless time allows.
+- Slice 5B at its approved scope.
 - This gate.
 - A **development-gated immortal vertical slice**, consisting of:
   - Ranks 2–5 as compressed progression (advancement and breakthrough only, no new per-rank content);
   - Rank 6 ascension as a simple ritual job, with no tribulation;
   - immortal essence as a second resource on the aperture;
-  - one always-loaded blessed land per immortal (strategy A), generated from a spring-style profile;
+  - one always-loaded blessed land per immortal (strategy A, an **experimental limitation**; see the outcome levels), generated from a spring-style profile;
   - ability-based entry and exit;
   - one produced resource through the existing `GuSpringResource` pattern;
   - fresh-process persistence.
