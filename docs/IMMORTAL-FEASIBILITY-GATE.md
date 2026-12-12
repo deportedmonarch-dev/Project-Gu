@@ -111,3 +111,446 @@ A first playable slice may ship on L1 alone if it is clearly labelled experiment
   - fresh-process persistence.
 
 Dropped lands, internal time, Dao marks, tribulations and economies follow in January, based on the gate's results.
+
+## Probe design (Track B, 2026-12-12)
+
+**Status:** DESIGN ONLY. Implementing the probe and running it natively is a later phase that needs its own authorization. The 9 cases and levels L1–L4 above are unchanged. This section says how to test them.
+**Evidence labels:**
+- **[code]** Project GU at `79fb7f8`.
+- **[source]** text search of the 1.7.5028 rev893 decompiled reference.
+- **[inference]** reasoning that has not been verified.
+
+Nothing here has run natively.
+
+### P0. New facts that shape the probe
+
+These come from this review. They are not repeated from RFC-0006 or F3/F4/F7/F9.
+
+1. **The underground parent cannot be reused directly [code].**
+   - `GuUndergroundLevelParent` is `sealed`.
+   - The lifecycle guards, emergency recovery and the recovery gizmo all test `is GuUndergroundLevelParent`.
+   - `TryGenerateIndependent` is private, is bound to a site, and lives in a frozen file (`GuPocketProbeComponent.Independent.cs`).
+
+   The probe therefore needs its own `MapParent` subclass, its own guard prefixes and its own generation call.
+
+   These pieces can be reused **without edits**:
+   - `GuUndergroundAddressLayer.Resolve` and `AvailableAddress`;
+   - `JobDriver_GuPocketProbeTravel.CanLand`, `TryMove`, `TryRestorePawn` and `CanRestoreUnheld`;
+   - registry `WorldSite` teardown custody, `WorldSiteRecordsAt` and `TryRecoverFromWorldSite`;
+   - `GuLocation.IsAt`.
+2. **Budgets are separate today [code].**
+   - The eight-level cap counts only underground parents.
+   - The 32-address pool is shared with underground levels.
+   - The engine refuses a 128th map (`Game.AddMap`, `maps.Count > 127`) [source].
+
+   The probe must enforce a combined budget itself.
+3. **Regeneration is deterministic only at the same address [source].**
+   - `MapGenerator` seeds generation with `HashCombineInt(world seed, parent.Tile)`.
+   - A parent that stays spawned without a map keeps its address, because `AvailableAddress` skips occupied tiles.
+   - It also keeps `GuLocation.IsAt` matches, which compare layer, tile and parent ID.
+
+   Strategy B must therefore keep the parent and remove only the map.
+4. **There is no single-map save path [source].** Only `Game.ExposeData` serializes maps. Odyssey's `Gravship` is a `WorldObject` that does three things:
+   - calls `DeSpawn(DestroyMode.WillReplace)` on Things and Pawns;
+   - deep-saves those Things and Pawns in its own dictionaries;
+   - stores terrain, roofs and other grid data as value dictionaries (`GravshipUtility.GenerateGravship`, `Gravship.ExposeData`).
+
+   This makes a Core-reproducible "lift into a world object" the realistic strategy C candidate for 5b, rather than custom map serialization.
+5. **Caravans [source].**
+   - `Caravan.RemovePawn` only removes the Pawn from the list. No automatic destruction of an empty caravan was found, so verify this natively.
+   - `CaravanExitMapUtility.ExitMapAndCreateCaravan` searches for a passable **surface** tile from `exitFromTile`. An environment map's tile is on the hidden layer, so exits must pass a recorded surface tile, never `map.Tile`.
+   - `CaravanEnterMapUtility.Enter(caravan, map, spawnCellGetter)` accepts any map.
+6. **Incidents [source].** `Storyteller.AllIncidentTargets` includes every loaded map. Environment maps are therefore incident targets, filtered by their target tags, as spring caverns were.
+7. **Internal access [code].** The live verification mod compiles as the assembly `ProjectGu.Verification`, which `InternalsVisibleTo` already names. A probe hosted there can call internal Project GU APIs without changing production code.
+
+### P1. Location, gating and files
+
+**Location: new files in the existing live verification test mod**
+- C#: `tests/ProjectGu.LiveVerification/Immortal/`
+- Defs: `tests/ProjectGu.LiveVerification/Defs/ImmortalProbe.xml`
+
+**Why not `Source/ProjectGu/Immortal/`.** That folder would ship a `WorldObjectDef`, a generator and Scribe keys in the owner payload. That creates save-compatibility obligations before the environment design is approved, and it adds Harmony patches to owner builds. If the owner prefers the production folder, the same files move with a namespace change. Nothing else in this design differs.
+
+**Gating:**
+- The probe is inert unless the process has `-guimmortal=<stage>` **and** `Prefs.DevMode` is on.
+- Harmony patches use the ID `projectgu.verification.immortal`. They are installed only when the switch is present.
+- Probe saves contain test-mod classes and load only with the test mod. This is acceptable because every save is disposable.
+
+**Frozen files:**
+- No edit to `GuRecord.cs`, `GuIndividualRegistry*.cs`, `Sustenance/*` or `GuPocketProbeComponent*.cs`.
+- The probe only **calls** internal members.
+- The only shared-file edit is the profile block in `scripts/verify-priority0-live.ps1`.
+
+| New file | Contents |
+|---|---|
+| `ImmortalProbeComponent.cs` | `GameComponent`, saved as `guImmortalProbeV1`. Holds environment records, the operation lock, the combined map and address budget, the owner-death watch (every 250 ticks plus a `Pawn.Kill` postfix) and a bounded event log. |
+| `ImmortalProbeRecord.cs` | `IExposable` with these fields: `envId`; `ownerCultivatorId` (authoritative); `parent` reference; mode (`Loaded`, `Unloaded`, `Lifted`, `Dropped`); surface **anchor** (tile, map load ID, cell, or caravan reference); 5a ledger; dropped-site reference; generation-time terrain hash; `lastLoadedTick`; `revision`. |
+| `ImmortalEnvironmentParent.cs` | `MapParent` subclass with `envId`. `ShouldRemoveMapNow` returns false. No caravan float menu. Implements `IThingHolder` with a `ThingOwner` and position data, for 5b only. |
+| `ImmortalDroppedSite.cs` | Surface `WorldObject` marker for cases 7 and 8. Has a `discovered` flag. `GetFloatMenuOptions(Caravan)` returns **Enter** once discovered. |
+| `ImmortalTransfer.cs` | Map→environment, caravan→environment, environment→anchor map and environment→caravan transfers. Built on `TryMove` with a channel job and a fault-injection hook. |
+| `ImmortalGuards.cs` | Prefixes on the same native methods the underground guards patch: `Game.DeinitAndRemoveMap`, `MapParent.Abandon`, `CheckRemoveMapNow`, `WorldObject.Destroy`, `WorldObjectsHolder.Remove` and `WorldGrid.RemovePlanetLayer`. They are keyed to `ImmortalEnvironmentParent`. A scoped token admits only the probe's own unload. Also adds `Pawn.GetGizmos` and `Caravan.GetGizmos` postfixes. |
+| `ImmortalGenStep.cs` and Defs | `GU_ImmortalProbeEnvironment` (`WorldObjectDef`, not selectable, `canBePlayerHome` false), `GU_ImmortalProbeDroppedSite` and `GU_ImmortalProbeLand`, a `MapGeneratorDef` with one deterministic gen step: soil, rock outcrops and a few plants. The spring cavern generator is **not** reused, because it stages state through the frozen `GuPocketProbeComponent`. |
+| `ImmortalLedger.cs` | 5a capture and regeneration. |
+| `ImmortalLift.cs` | 5b lift and restore. |
+| `ImmortalCensus.cs` | Integrity census (P2). |
+| `ImmortalMeasure.cs` | L4 timing (P5). |
+| `LiveImmortalGate.cs` | Scripted stages (P4). Writes the census and state as JSON under `tests/obj`. |
+
+### P2. Fixture and integrity census (case 9, run after every step and every load)
+
+**Fixture.** Use the existing `-guclanstart` colony. The owner is the founder, with a `GuCultivatorRecord` from `GuWorldComponent.GetOrCreate`. Add a second colonist as the resident and a third, non-owner colonist as the discoverer. Spawn one dormant Gu and one active Gu with the existing development spawn path. Place them on the environment map in step 3.
+
+**Census.** Compare against the previous stage's JSON:
+- **Pawns.** Every fixture Pawn by `thingIDNumber` appears exactly once across these locations:
+  - spawned on any map;
+  - a caravan;
+  - world pawns;
+  - a `ThingOwner` (including the 5b holder);
+  - a corpse.
+
+  There must be no extra copy, `Discarded` must be false, and the faction must be unchanged.
+- **Things.** Tracked fixture Things (wall, crop, a stack with a known count, inventory and equipment) by ID and count, each in exactly one location. In 5a, identity is expected to change, so compare by `(def, stuff, count, quality, cell)` and report the change explicitly.
+- **Gu.** Use the existing registry checks the harness already applies through `GuV2TestView`:
+  - each record has exactly one placement;
+  - no new quarantined or unresolved records;
+  - the custody revision chain is monotonic.
+- **Log.** Zero errors in a stage, except for errors the stage deliberately injects and expects.
+- **Refusals.** Every invalid request returns false with a reason and leaves the census unchanged.
+
+### P3. Priority questions
+
+Each question lists the code and APIs to use, the probe steps, the assertions, and what pass, partial and fail mean. Case 6 (fresh-process reload) applies to each question through the runner stages in P4.
+
+#### Q1. Persistent environment ownership (case 1)
+
+**Use:**
+- `GuUndergroundAddressLayer.Resolve(grid, create: true).AvailableAddress()`;
+- `WorldObjectMaker.MakeWorldObject(GU_ImmortalProbeEnvironment)` and `Find.WorldObjects.Add`;
+- `MapGenerator.GenerateMap(size, parent, GU_ImmortalProbeLand, …)`, called only when `LongEventHandler.AnyEventNowOrWaiting` is false (the lesson recorded for the underground provider);
+- the owner's cultivator ID.
+
+**Steps:**
+1. Run the debug action **Create immortal environment** on the owner.
+2. Store the hash of the generated terrain grid.
+3. Try a second creation for the same owner.
+4. Try a creation with the budget artificially set to full.
+5. Save and reload in a fresh process.
+
+**Assertions:**
+- One record, one parent and one map.
+- `layer.Owns(parent.Tile)` is true, and the address is distinct from any underground level.
+- `ownerCultivatorId` resolves to the same Pawn after reload.
+- The duplicate request and the over-budget request are refused with reasons.
+- After reload, the map's parent is the same object (`GetUniqueLoadID`).
+
+**Outcomes:**
+- **Pass:** all assertions hold.
+- **Partial:** the association works only through a Pawn reference rather than the cultivator ID, or the address pool conflicts with underground levels and needs separate pools (an RFC-0006 §3 gap, recorded).
+- **Fail:** the map or parent is lost or duplicated on reload.
+
+#### Q2. Entry and exit (case 2)
+
+**Use:**
+- `TryMove(pawn, target, cell, validateRoute, out reason)`, which already rolls back on failure;
+- `CanLand` with a radial search;
+- a 60-tick channel job started by the gizmo, so interruption can be tested.
+
+The arrival cell is the record's entry cell. The exit target is the anchor map and cell. If the anchor map is gone, the exit falls back to a caravan at the anchor tile (Q3 APIs).
+
+**Steps (a matrix):**
+1. An undrafted owner enters and exits.
+2. A drafted owner enters and exits.
+3. The owner enters carrying a stack, with inventory and equipment.
+4. The channel is interrupted by drafting and by damage.
+5. An injected failure: `validateRoute` returns false after the despawn.
+6. A downed or non-owner Pawn requests entry and is refused.
+7. The anchor settlement is abandoned while the owner is inside, then the owner exits.
+
+**Assertions:**
+- The census is unchanged.
+- Carried and inventory stacks keep their ID and count.
+- The draft state after arrival is recorded. The probe re-applies it if the engine clears it.
+- An interrupted or injected transfer leaves the Pawn on the source map.
+- Each exit lands on a valid cell or in a caravan, never in limbo.
+- No Pawn is ever a world pawn without a caravan.
+
+**Outcomes:**
+- **Pass:** all assertions hold.
+- **Partial:** a secondary state (draft or job queue) needs a documented workaround.
+- **Fail:** any loss or duplication, or a Pawn left unrecoverable.
+
+#### Q3. Owner travel (case 4)
+
+**Use:**
+- **Forming the caravan:** `CaravanExitMapUtility.ExitMapAndCreateCaravan(pawns, faction, map.Tile, dir, destination)`.
+- **Entering from a caravan:** `caravan.RemovePawn(owner)` followed by `GenSpawn.Spawn` on the environment map. After removal the owner has no holder, which satisfies `CanRestoreUnheld`.
+- **Exiting to a caravan:**
+  - `caravan.AddPawn(owner, true)` if the anchor caravan still exists;
+  - otherwise `CaravanMaker.MakeCaravan(new[] { owner }, Faction.OfPlayer, anchorTile, true)`, as `RecoverToCaravan` does.
+- **The anchor:** it follows the caravan, so an exit uses `caravan.Tile` at exit time.
+
+**Steps:**
+1. Form a caravan with the owner and one colonist.
+2. Travel to a tile at least 5 tiles away and tick until arrival.
+3. The owner enters from the caravan. The caravan then moves one more tile.
+4. Save inside the environment and reload.
+5. The owner exits to the moved caravan.
+6. **Sole-member variant:** the owner is the caravan's only member and enters. The probe either destroys the empty caravan after moving its cargo into the owner's inventory, or refuses with a reason when the cargo does not fit. Then exit.
+7. The companion settles a new colony. The owner enters and exits from that map.
+8. Force `Find.WorldPawns.gc.RunGC()` at each stage.
+9. **All-five-DLC run only, optional:** repeat steps 3–5 from a landed gravship map.
+
+**Assertions:**
+- The environment record, parent, map and hidden-layer address are identical at every owner location.
+- The anchor tile matches the caravan's current tile.
+- Caravan members and cargo are conserved.
+- No empty caravan remains.
+- The GC pass removes nothing tracked.
+
+**Outcomes:**
+- **Pass:** all steps work.
+- **Partial:** a principled refusal exists, such as sole-member entry with cargo or gravship entry.
+- **Fail:** the association breaks when the owner's tile changes, or a caravan or Pawn is lost.
+
+#### Q3b. Preservation (case 3), supporting L1
+
+**Steps:** build a wall, sow a crop, drop a stack, place both fixture Gu and leave the resident inside. Exit, tick for 2 in-game days, re-enter, then save and reload.
+
+**Assertions:**
+- Every tracked Thing is unchanged.
+- Crop growth has increased, because the map stays loaded under strategy A and ticks at the shared rate (F7).
+- Gu records are unchanged.
+- The resident is alive and spawned.
+- Any incident that fired on the environment map is logged (P0.6).
+
+**Outcomes:**
+- **Pass:** all assertions hold.
+- **Partial:** a native incident targets the environment and needs a guard, as spring caverns did.
+- **Fail:** any loss.
+
+#### Q4. Unloading and restoration (cases 5a and 5b)
+
+**Common precondition:** unloading is refused while any Pawn is on the map. This is a probe policy; a pawn lift is the 5b stretch goal. Gu are exempt from this rule.
+
+**5a. Regenerate from a ledger (strategy B).**
+
+*Use:*
+- **Capture:**
+  - every building, plant and item as `(def, stuff, cell, rotation, hit points, stack count, quality, plant growth, faction)`;
+  - the terrain grid and roof grid as run-length lists;
+  - Gu are excluded from the ledger. The existing teardown custody moves manifested Gu to `WorldSite` with `MapParentId` set to the parent.
+- **Unload:** `Game.DeinitAndRemoveMap(map, false)` inside the guard token. The parent stays spawned without a map, and the mode becomes `Unloaded`.
+- **Restore:**
+  - `MapGenerator.GenerateMap` on the same parent, then compare the terrain hash with the stored generation hash;
+  - clear the generated Things, then apply terrain, roofs and the ledger with `ThingMaker.MakeThing` and `GenSpawn.Spawn`;
+  - recover each Gu with `WorldSiteRecordsAt(map)` and `TryRecoverFromWorldSite(id, revision, map, cell)`.
+
+*Assertions:*
+- The generation hash matches.
+- Ledger entries match the restored map by category, cell and count.
+- Each Gu returns with the same ID and the next custody revision.
+- No other map can be removed while the token is active. This is a negative test on a second, unrelated environment.
+- Census conservation holds, except for the declared change of Thing identity.
+
+*Fidelity report.* For each category, report lost state: Thing IDs, art and tales, comp state (fuel, power net), bills, zones and storage settings, areas, frames and blueprints, filth, snow, pollution and temperature. Also report unload time, restore time, ledger bytes and live-map bytes in the save.
+
+*Outcomes:*
+- **Pass:** buildings, plants, items, terrain and Gu are exact apart from listed secondary state.
+- **Partial:** losses exceed secondary state but are bounded and listed.
+- **Fail:** non-deterministic regeneration, item or Gu loss or duplication, or a guard leak.
+
+**5b. Lift into the parent (strategy C, Gravship pattern), time-boxed.**
+
+*Use:*
+- `DeSpawn(DestroyMode.WillReplace)` for every Thing into the parent's `ThingOwner`, with cell and rotation data;
+- terrain and roof dictionaries;
+- removal of the emptied map with `DeinitAndRemoveMap`;
+- for restore, regenerate the base map at the same seed, apply the stored grids, and call `GenSpawn.Spawn` for each held Thing at its cell.
+
+*Steps:*
+1. Lift the map.
+2. Save and reload in a fresh process. The Things are deep-saved inside the world object.
+3. Restore the map.
+4. Save and reload again.
+5. Stretch goal: lift a resident Pawn, as `Gravship.pawns` does.
+
+*Assertions:*
+- The same `thingIDNumber`, stack count, quality, fuel and plant growth for every held Thing.
+- What the registry does with a held Gu manifestation is recorded as observed. Registry files are frozen, so a quarantine is a **finding**, not something to fix.
+- Load completes with zero errors.
+
+*Time box:*
+- **Duration:** one working day of implementation and native attempts, counted from the first 5b commit.
+- **Stop early if:**
+  - fixing a failure would need an engine patch beyond the prefixes listed in P1;
+  - fixing it would need an edit to a frozen file;
+  - a save fails to load twice for different causes.
+- **On stopping:** record the furthest stage reached and the blocking error.
+
+A 5b failure is an acceptable result and still informs L2.
+
+*Outcomes:*
+- **Pass:** exact identity round trip with Gu intact.
+- **Partial:** structures and items succeed, but Gu or Pawns fail, which matches strategy D.
+- **Fail:** the stage is not reached within the box, or identity is lost.
+
+#### Q5. Dropped-land continuity (cases 7 and 8)
+
+**Use:**
+- **Death detection:** the death watch (P1) treats the owner Pawn as dead when `Dead` is true and it is not discarded (F11).
+- **Drop tile:**
+  - the death tile when the owner dies on a surface map or in a caravan;
+  - the record's anchor tile when the owner dies inside the environment;
+  - either tile is normalized with `GenWorldClosest.TryFindClosestPassableTile`.
+- **Dropped site:** create one `ImmortalDroppedSite` at the drop tile. Set the mode to `Dropped`, keep the former owner's ID in history, and leave the environment parent on the hidden layer as the content authority.
+- **Discovery entry:**
+  - a caravan travels to the site;
+  - **Enter** calls `CaravanEnterMapUtility.Enter(caravan, envMap, spawnCellGetter)`;
+  - if the environment is unloaded, restore it first with the 5a path.
+- **Leaving:** `ExitMapAndCreateCaravan(pawns, faction, siteTile, siteTile, PlanetTile.Invalid)`.
+
+**Steps:**
+- **7a. Death inside.** Kill the owner inside the environment, with the resident present. The resident exits through the site.
+- **7b. Death outside.** Starting from the case 3 save, kill the owner in a caravan.
+- **8. Discovery.**
+  1. Before discovery, assert the site cannot be entered.
+  2. Mark the site discovered with a debug action, or by a caravan arriving at the tile.
+  3. The discoverer's caravan enters, picks up the stack, and leaves.
+  4. Save and reload after the drop and again after the discovery.
+
+**Assertions:**
+- Exactly one dropped site exists.
+- The environment's IDs are unchanged.
+- The owner's aperture Gu stay in deceased-host custody with the corpse, and the corpse's location is recorded.
+- Gu on the environment map are unchanged.
+- The census is intact, with the stack moving to the discoverer's caravan.
+- A GC pass keeps the corpse and every tracked Pawn.
+- Entry by the former owner's ID is no longer required.
+
+**Outcomes:**
+- **Pass:** 7a, 7b and 8 all pass.
+- **Partial:** only one death location works, or discovery requires the environment to stay loaded.
+- **Fail:** the environment, its contents or its Gu are lost, or a second site appears.
+
+#### Q6. Eventual scalability (L4)
+
+See P5.
+
+### P4. Runner profiles
+
+**Profile `ImmortalGate`.** Add it to the `ValidateSet` and add one unit block in `scripts/verify-priority0-live.ps1`. Every stage runs in a fresh process, loads the previous stage's save, and writes a census JSON file. Every launch goes through `%USERPROFILE%\.projectgu\Invoke-NativeLocked.ps1`.
+
+| Stage (`-guimmortal=`) | Cases | Ends by saving |
+|---|---|---|
+| `associate` | 1, 2 matrix | owner outside |
+| `preserve` | 3 setup | resident inside |
+| `preserve-reload` | 3, 6; travel out (4) | owner in caravan, en route |
+| `travel-reload` | 4, enter from caravan | owner inside |
+| `inside-reload` | 4 exit, 6; 5a unload | environment unloaded |
+| `unloaded-reload` | 5a restore, 6 | restored |
+| `lift` | 5b lift | lifted |
+| `lifted-reload` | 5b restore, 6 | restored |
+| `death-inside` | 7a | dropped |
+| `dropped-reload` | 8, 6 | discovered and entered |
+| `final-reload` | 9 | — |
+| `death-outside` (branches from the `preserve` save) | 7b, 6 | dropped |
+
+**DLC sets:**
+- Iterate on Core.
+- Gate evidence uses the canonical environment: `-Expansions royalty,ideology,biotech,anomaly,odyssey`.
+- Headless mode is enough for the scripted stages.
+- Optional: one rendered pass of entry, exit and discovery through ordinary right-click menus and gizmos, to show the interface is usable. This is evidence, not acceptance.
+
+A failing stage stops its chain. `lift` and `lifted-reload` are allowed to fail without blocking `death-inside`, which then starts from the `unloaded-reload` save.
+
+**Profile `ImmortalGatePerf`.** See P5. Verification tiers are T3 for `ImmortalGate` and T4 for `ImmortalGatePerf`. There is no installation and no owner payload.
+
+### P5. L4 measurement plan
+
+**Harness decision.**
+- The M0 harness (`feature/m0-tps-harness`, 742 lines including 181 runner lines) has never run natively and is not on main, so the gate does **not** forward-port it.
+- `ImmortalMeasure.cs` uses M0's uncapped method:
+  - pause native pacing;
+  - call `TickManager.DoSingleTick` in batches of up to 50 ms;
+  - wait out a 2,500-tick warmup;
+  - time each tick across 5 windows of 2,500 ticks.
+- `StageTiming` marks time generation and loading.
+- If M0 reaches main first, the per-N saves can also be fed to `-Profile Tps -TpsSourceSave` for comparable numbers.
+
+**Matrix:**
+- **Environment counts:** N ∈ {0, 1, 4, 8}.
+- **Content tiers:**
+  - **Bare:** the map as generated.
+  - **Furnished:** 60 buildings, 200 plants and 20 stacks, with no Pawns. Resident Pawns cost what they would in a colony.
+- **Map size:** one size, 75×75.
+- **One L2 row:** N = 8 with 7 environments unloaded by 5a, plus the same row for 5b if 5b passed.
+
+**Fixture builds.** A `prepare` stage builds each N save once from the same colony.
+
+**Repeats.** Each cell runs in 3 fresh processes, in alternating order, alone on the machine under the native mutex.
+
+**Recorded per process:**
+- simulation TPS and the mean, p50, p95, p99 and maximum tick time;
+- managed heap and working set;
+- `Find.Maps.Count` and address-pool usage;
+- save file bytes, with the share taken by environment maps or ledgers estimated by diffing N against N−1;
+- generation time per environment (a `Stopwatch` around `GenerateMap` plus the first tick);
+- load time;
+- 5a and 5b unload and restore times.
+
+**Derived results:**
+- Per-environment tick cost Δ, from a linear fit over N, for each tier.
+- The **practical ceiling under strategy A**: floor((B − T0) / Δ), where T0 is the N = 0 mean tick time and B is the tick budget, reported for two targets:
+  - B = 1000/360 ms (Superfast, the owner's target);
+  - B = 1000/180 ms.
+- The result is capped by the hard limits: 127 maps in total, and 32 addresses shared with underground levels.
+- **What L2 changes:** the tick cost of an unloaded environment, which should be about 0, versus its save cost. Report this as a scalability table.
+
+### P6. Consequences for later systems (design constraints only, not designs)
+
+- **Tribulations.**
+  - Native incidents can target an environment only while it is loaded, because the storyteller sees every loaded map (P0.6).
+  - An unloaded environment needs tribulations resolved abstractly, or materialized first.
+  - The probe records which incidents fired on environment maps.
+- **Dao marks.**
+  - Dao marks must live in the environment record or ledger, not only in map state, to survive 5a.
+  - Any dao-driven terrain must be a saved generator parameter, because 5a regenerates from the seed.
+- **Inheritance sites.**
+  - These depend on the L3 dropped site and on discovery.
+  - Inheritance is an ownership change on the record, by cultivator ID. The environment parent stays the authority and its map does not move.
+- **Internal time.**
+  - A loaded environment runs at the shared rate (F7).
+  - The probe records `lastLoadedTick` and the ticks spent unloaded, so time can later be settled lazily on restore. It implements no time flow.
+- **Resource production.**
+  - Under strategy A, map-native production works (the `GuSpringResource` pattern).
+  - Under B or C, production must be computed at restore from ledger state and elapsed ticks, so the ledger must carry producer state.
+
+### P7. Seamless Pockets (identity unverified)
+
+If the owner supplies a link, review it read-only. Copy no code, and use it only if the licence permits. Examine the following before step 5:
+
+1. **Identity:**
+   - author, Workshop ID or repository, licence;
+   - supported game versions;
+   - whether a 1.7 build exists and what it depends on.
+2. **Map type:**
+   - a `PocketMapUtility` pocket map (no world tile, F12), or a `MapParent` on a planet layer;
+   - how map count and addresses are bounded.
+3. **Unload:**
+   - whether pockets ever leave the loaded set;
+   - if they do, the mechanism: whole-map serialization, a Gravship-style lift, or regeneration;
+   - how cross-references to Pawns, factions and world objects survive.
+4. **Entry and exit:**
+   - building, item or ability;
+   - behaviour from caravans and gravships;
+   - behaviour when the entrance or source map is lost.
+5. **Lifecycle protection:**
+   - which native removal paths it patches;
+   - world-pawn GC handling (F4);
+   - what happens when the mod is removed from a save.
+6. **Performance:** measured costs or caps it states, and whether the pockets tick.
+7. **Harmony patch list:** for conflicts with the Project GU underground guards and the patches listed in P1.
+
+### P8. Stop point
+
+This design is complete when this section is committed. Implementation, native runs and the results section are a separate, authorized phase.
