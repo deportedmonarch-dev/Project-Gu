@@ -131,8 +131,10 @@ namespace ProjectGu.Hunting
 
         internal void Register(Zone_GuHunting zone)
         {
+            if (IsRegistered(zone.Policy)) return;
             zone.Policy.Zone = zone;
             Register(zone.Policy, zone.ID);
+            foreach (var cell in zone.Cells) TrackScoutInterest(cell, zone: true, added: true);
         }
 
         private void Register(GuHuntingPolicy policy, int id)
@@ -148,6 +150,8 @@ namespace ProjectGu.Hunting
         internal void Unregister(GuHuntingPolicy policy)
         {
             if (!IsRegistered(policy)) return;
+            if (policy.Zone is { } zone)
+                foreach (var cell in zone.Cells) TrackScoutInterest(cell, zone: true, added: false);
             requests.Remove(policy.Key);
             due.Remove(policy);
             supplyWake.Remove(policy.SupplyNode);
@@ -250,8 +254,10 @@ namespace ProjectGu.Hunting
         internal void ZoneCellChanged(Zone_GuHunting zone, IntVec3 cell)
         {
             var policy = zone.Policy;
+            var current = ZoneAt(cell);
+            TrackScoutInterest(cell, zone: true, added: current != null);
             if (!IsRegistered(policy)) return;
-            bool inside = Contains(policy, cell);
+            bool inside = current == policy;
             if (GuLureDeployment.MarkerAt(map, cell) is { } marker)
             {
                 if (inside) policy.Orders.Add(marker);
@@ -310,6 +316,7 @@ namespace ProjectGu.Hunting
         private void Track(Building_GuDeployedLure lure, bool added)
         {
             var cell = lure.Position;
+            TrackScoutInterest(cell, zone: false, added);
             ChangeCoverage(cell, added);
             if (ZoneAt(cell) is { } zone) Update(zone, zone.Live, lure, added);
             if (spots.TryGetValue(cell, out var spot)) Update(spot, spot.Live, lure, added);

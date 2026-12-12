@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
 using HarmonyLib;
+using ProjectGu.Jobs;
 using ProjectGu.Springs;
 using RimWorld;
 using Verse;
@@ -80,7 +81,12 @@ namespace ProjectGu.Hunting
 
         public override bool ShouldSkip(Pawn pawn, bool forced = false) => forced || !CanHunt(pawn);
 
-        public override Job NonScanJob(Pawn pawn) =>
-            CanHunt(pawn) ? pawn.Map.GetComponent<GuHuntingPlanner>().TryOfferHunt(pawn) : null;
+        public override Job NonScanJob(Pawn pawn)
+        {
+            if (!CanHunt(pawn)) return null;
+            var planner = pawn.Map.GetComponent<GuHuntingPlanner>();
+            return pawn.jobs.curDriver is JobDriver_GuSearchSurface { CheckingWork: true } scout
+                ? scout.WorkDuringScout(planner) : planner.TryOfferHunt(pawn);
+        }
     }
 }

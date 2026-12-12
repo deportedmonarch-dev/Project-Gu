@@ -231,7 +231,7 @@ namespace ProjectGu
 
         // Detection only reads live projections. Callers decide when to search and how to present the result.
         internal static Pawn_GuWildProjection FindWildGu(Pawn actor, IntVec3 center, float radius,
-            GuSpeciesDef target = null, bool directObservation = false)
+            GuSpeciesDef target = null)
         {
             if (actor is not { Spawned: true, Downed: false } || Registry is not { } registry || !center.InBounds(actor.Map))
                 return null;
@@ -244,8 +244,7 @@ namespace ProjectGu
                     if (thing is Pawn_GuWildProjection { Spawned: true, Dead: false, Faction: null } wild
                         && registry.Resolve(wild) is { IsActionable: true, IsLiving: true, Condition: GuCondition.Active } record
                         && record.Refinement?.CultivatorId == null && (target == null || record.Species == target)
-                        && (directObservation ? GenSight.LineOfSight(actor.Position, cell, map, true)
-                            : actor.CanReach(wild, PathEndMode.Touch, actor.NormalMaxDanger())))
+                        && actor.CanReach(wild, PathEndMode.Touch, actor.NormalMaxDanger()))
                         return wild;
                 }
             }

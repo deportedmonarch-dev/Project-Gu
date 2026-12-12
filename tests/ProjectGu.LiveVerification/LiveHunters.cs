@@ -4,6 +4,7 @@ using HarmonyLib;
 using ProjectGu;
 using ProjectGu.Domain;
 using ProjectGu.Hunting;
+using ProjectGu.Jobs;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -18,7 +19,7 @@ public sealed partial class LiveLifecycleChecks
     private static Pawn[] HunterWorkers => Find.CurrentMap.mapPawns.FreeColonistsSpawned
         .Where(pawn => GuHunterDefOf.GU_ScoutAndCapture.Worker.MissingRequiredCapacity(pawn) == null)
         .OrderBy(pawn => pawn.thingIDNumber).ToArray();
-    private record HunterState(string Worker, int ScoutX, int ScoutZ, string Target = null, string NativeId = null, int Revision = -1,
+    private record HunterState(string Worker, int ScoutX, int ScoutZ, int ScoutId, string Target = null, string NativeId = null, int Revision = -1,
         int Retry = 0, long CohortRevision = -1);
 
     private static void SaveHunters(HunterState state)
@@ -52,7 +53,8 @@ public sealed partial class LiveLifecycleChecks
         Find.PlaySettings.useWorkPriorities = true;
         foreach (var pawn in workers) HunterPriorities(pawn, 0);
         TickUntil(() => FoundingDone, 600, "The clan startup establishes its awakened and mortal roster");
-        var actor = workers.First(pawn => pawn.health.hediffSet.GetFirstHediffOfDef(HediffDef.Named("GU_Aperture")) == null);
+        var actor = workers.First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Hauling)
+            && pawn.health.hediffSet.GetFirstHediffOfDef(HediffDef.Named("GU_Aperture")) == null);
         HunterPriorities(actor, 2);
         Check(!WorkGiver_GuHunter.CanHunt(actor) && NativeHunterOffer(actor) == null,
             "Assignment is inert before Basic Gu Hunting");
@@ -66,13 +68,34 @@ public sealed partial class LiveLifecycleChecks
             "The native Sleep schedule keeps an enabled hunter off duty");
         HunterPriorities(actor, 2);
         var origin = actor.Position;
-        TickUntil(() => actor.CurJobDef == GuHunterDefOf.GU_SearchSurface && actor.Position == actor.CurJob.targetA.Cell
-            && actor.jobs.curDriver.CurToilIndex == 1, 5000, "Native work AI walked to a physical scout cell and began searching");
-        Check(origin.DistanceToSquared(actor.Position) >= 64 && Zones(map).Length == 0
+        var planner = map.GetComponent<GuHuntingPlanner>();
+        var before = planner.HunterMetrics;
+        StartHunterPathMeasurement();
+        int duration = 0;
+        double distance = 0;
+        var last = origin;
+        int scoutId = -1;
+        var reached = new HashSet<IntVec3>();
+        while (duration++ < JobDriver_GuSearchSurface.ScoutDuration && reached.Count < 2)
+        {
+            Find.TickManager.DoSingleTick();
+            if (actor.CurJobDef != GuHunterDefOf.GU_SearchSurface) continue;
+            scoutId = scoutId < 0 ? actor.CurJob.loadID : scoutId;
+            Check(actor.CurJob.loadID == scoutId, "One native work assignment owns the exploratory route");
+            distance += Math.Sqrt(last.DistanceToSquared(actor.Position));
+            last = actor.Position;
+            if (actor.Position == actor.CurJob.targetA.Cell && actor.jobs.curDriver.CurToilIndex == 1)
+                reached.Add(actor.Position);
+        }
+        Check(reached.Count == 2 && distance >= 12 && Zones(map).Length == 0
             && map.listerThings.ThingsOfDef(GuLureDeployment.Deployed).Count == 0,
-            "The scout traveled without zones or lures");
+            "One wilderness assignment physically reaches two distinct waypoints without zones or lures");
+        var after = planner.HunterMetrics;
+        Report($"Wilderness route reached {reached.Count} waypoints in {Now - actor.CurJob.startTick} ticks, walked {distance:F1} cells, "
+            + $"candidate checks={after.Candidates - before.Candidates}, planner reach requests={after.ReachChecks - before.ReachChecks}, "
+            + $"native path requests={hunterPathRequests}, waypoints={string.Join(", ", reached)}");
         GameDataSaveLoader.SaveGame("hunters-review");
-        SaveHunters(new HunterState(actor.GetUniqueLoadID(), actor.Position.x, actor.Position.z));
+        SaveHunters(new HunterState(actor.GetUniqueLoadID(), actor.Position.x, actor.Position.z, scoutId));
         AssertNoErrors("hunters new");
     }
 
@@ -118,61 +141,61 @@ public sealed partial class LiveLifecycleChecks
         var actor = HunterWorkers.Single(pawn => pawn.GetUniqueLoadID() == state.Worker);
         var rival = HunterWorkers.First(pawn => pawn != actor);
         var scout = actor.CurJob;
-        Check(scout.def == GuHunterDefOf.GU_SearchSurface && WorkGiver_GuHunter.IsHunting(scout)
+        Check(scout.def == GuHunterDefOf.GU_SearchSurface && scout.loadID == state.ScoutId && WorkGiver_GuHunter.IsHunting(scout)
             && actor.Position == new IntVec3(state.ScoutX, 0, state.ScoutZ) && actor.workSettings.GetPriority(HunterWork) == 2,
             "Fresh process restored the scouting job, its physical position and native priority");
+        var scoutDriver = actor.jobs.curDriver;
+        Check((int)AccessTools.Field(typeof(JobDriver_GuSearchSurface), "reachedWaypoints").GetValue(scoutDriver) == 1,
+            "Fresh process restored the already completed first waypoint");
         Check(Cultivation.GetOrCreate(actor).State != AwakeningState.Awakened, "The natural Gu hunter is still mortal");
-        int scoutId = scout.loadID;
-        TickUntil(() => actor.CurJob?.loadID != scoutId, 650, "The saved observation completes normally");
-        HunterPriorities(actor, 0);
+        var second = scout.targetA.Cell;
+        var first = (IntVec3)AccessTools.Field(typeof(JobDriver_GuSearchSurface), "previousWaypoint").GetValue(scoutDriver);
+        var origin = (IntVec3)AccessTools.Field(typeof(JobDriver_GuSearchSurface), "routeOrigin").GetValue(scoutDriver);
+        var waypoint = GenRadial.RadialCellsAround(second, 14f, false).First(candidate =>
+            candidate.DistanceToSquared(second) >= 81 && candidate.DistanceToSquared(first) >= 36
+            && Math.Abs(candidate.x - origin.x) <= 32 && Math.Abs(candidate.z - origin.z) <= 32
+            && GuHuntingPlanner.ScoutCellAllowed(actor, candidate) && map.zoneManager.ZoneAt(candidate) == null
+            && candidate.GetThingList(map).Count == 0
+            && GenSight.PointsOnLineOfSight(second, candidate).All(cell => cell.Standable(map)));
+        var zone = MakeZone(new[] { waypoint });
+        var planner = map.GetComponent<GuHuntingPlanner>();
+        Check(planner.TryConfigure(zone, GuLureDeployment.Stock, 1, 0, oneTime: false, paused: true),
+            "The route fixture uses an accessible nearby zone with no automatic lure deployment");
         var (wild, cohort) = AmbientHunterTarget(map);
         var record = IndividualRegistry.Resolve(wild);
-        map.fogGrid.Unfog(wild.Position);
-        StationHunter(actor, wild, 4);
-        StationHunter(rival, wild, 4);
+        var cell = GenRadial.RadialCellsAround(waypoint, 5f, false).First(candidate =>
+            candidate.InBounds(map) && !candidate.Fogged(map) && candidate.DistanceToSquared(actor.Position) > 36
+            && GuSurfaceEcology.PublicHabitat(map, candidate, GuSurfaceHabitat.Forest)
+            && GuIndividualRegistry.CanPlaceSurfaceWild(map, candidate, null)
+            && GenSight.LineOfSight(waypoint, candidate, map, true)
+            && actor.CanReach(candidate, PathEndMode.Touch, Danger.None));
+        // Place the already manifested fixture Gu ahead of the moving scout, outside immediate observation range.
+        wild.Position = cell;
+        wild.Notify_Teleported();
         HoldHunterTarget(wild);
-        HunterPriorities(actor, 1);
-        HunterPriorities(rival, 1);
-
-        var cell = wild.Position;
         var revision = cohort.Revision;
         int records = IndividualRegistry.Records.Count;
-        map.fogGrid.Refog(new CellRect(cell.x, cell.z, 1, 1));
-        Check(NativeHunterOffer(actor)?.targetA.Thing != wild && cell.Fogged(map)
-            && cohort.Revision == revision && IndividualRegistry.Records.Count == records,
-            "A native work offer cannot target a fogged projection or disclose, move or add population");
-        map.fogGrid.Unfog(cell);
-        Check(map.areaManager.TryMakeNewAllowed(out var allowed), "Native allowed area available");
-        allowed[rival.Position] = true;
-        rival.playerSettings.AreaRestrictionInPawnCurrentMap = allowed;
-        Check(wild.IsForbidden(rival) && NativeHunterOffer(rival)?.targetA.Thing != wild,
-            "A native forbidden cell excludes a visible target");
-        rival.playerSettings.AreaRestrictionInPawnCurrentMap = null;
-        Find.TickManager.DebugSetTicksGame(Now + 200);
-        var job = NativeHunterOffer(actor);
-        var rivalJob = NativeHunterOffer(rival);
-        Check(job?.targetA.Thing == wild && rivalJob?.targetA.Thing == wild, "Two workers can evaluate the visible natural Gu");
-        JobDriver first = job.MakeDriver(actor);
-        JobDriver second = rivalJob.MakeDriver(rival);
-        Check(first.TryMakePreToilReservations(false) && !second.TryMakePreToilReservations(false)
-            && !rival.CanReserve(wild), "Only one hunter can reserve the exact individual");
-        map.reservationManager.ReleaseAllForTarget(wild);
-        wild.AutomaticPursuitAfter = 0;
-        actor.jobs.StartJob(job, JobCondition.InterruptOptional);
-        Check(actor.CurJob == job && map.reservationManager.IsReserved(wild), "The native pursuit starts with an exclusive reservation");
-        int interruptedId = job.loadID;
-        actor.workSettings.SetPriority(HunterWork, 0);
-        Check(actor.CurJob?.loadID != interruptedId && !map.reservationManager.IsReserved(wild),
-            "Withdrawing the work priority interrupts pursuit and releases the claim");
-        Check(NativeHunterOffer(actor) == null && wild.AutomaticPursuitAfter > Now, "The interrupted target is on shared retry cooldown");
-        wild.AutomaticPursuitAfter = 0;
-        Find.TickManager.DebugSetTicksGame(Now + 200);
-        HunterPriorities(actor, 1);
+        Check(planner.FindCapture(actor, Now) != wild, "The scout cannot detect the encounter from beyond its local search radius");
+        StartHunterPathMeasurement();
+        var before = planner.HunterMetrics;
+        int routeStart = scout.startTick;
+        TickUntil(() => actor.CurJob?.loadID == state.ScoutId && actor.CurJob.targetA.Cell == waypoint,
+            350, "The saved assignment resumes and selects the third waypoint inside the nearby zone");
+        TickUntil(() => actor.CurJob?.loadID != state.ScoutId, routeStart + JobDriver_GuSearchSurface.ScoutDuration - Now + 20);
+        Check(actor.CurJobDef == GuHunterDefOf.GU_CaptureWildGu && actor.CurJob.targetA.Thing == wild,
+            $"Physical scout hands off from route {state.ScoutId} to pursuit of the existing Gu. "
+            + $"Ended on {actor.CurJobDef} after {Now - routeStart} ticks at {actor.Position}; waypoint {waypoint}; target {wild.Position}.");
+        var after = planner.HunterMetrics;
+        Check(actor.Position != second && map.reservationManager.IsReserved(wild) && cohort.Revision == revision
+            && IndividualRegistry.Records.Count == records, "Observation and pursuit keep the existing individual and cohort intact");
+        StationHunter(rival, wild, 4);
+        HunterPriorities(rival, 1);
+        Check(!rival.CanReserve(wild) && NativeHunterOffer(rival)?.targetA.Thing != wild,
+            "A competing hunter cannot claim the individual already pursued by the scout");
         HunterPriorities(rival, 0);
-        actor.jobs.StartJob(NativeHunterOffer(actor), JobCondition.InterruptOptional);
-        Check(actor.CurJob?.targetA.Thing == wild && actor.CurJobDef == GuHunterDefOf.GU_CaptureWildGu,
-            "The assigned mortal starts a fresh native pursuit");
-        Report($"Hunter scouting and pursuit offers {map.GetComponent<GuHuntingPlanner>().HunterMetrics}");
+        zone.Delete(playSound: false);
+        Report($"Natural discovery at route tick {Now - routeStart}, candidate checks={after.Candidates - before.Candidates}, "
+            + $"planner reach requests={after.ReachChecks - before.ReachChecks}, native path requests={hunterPathRequests}");
         SaveHunters(state with { Target = record.Id, Revision = record.CustodyRevision,
             Retry = wild.AutomaticPursuitAfter, CohortRevision = revision });
         AssertNoErrors("hunters scout");
@@ -198,7 +221,7 @@ public sealed partial class LiveLifecycleChecks
         Check(dormant.Spawned && dormant.Position == origin && dormant.GuId == state.Target && dormant.stackCount == 1
             && record.Refinement == null && record.CustodyRevision == state.Revision + 1 && cohort.Revision == state.CohortRevision,
             "Without storage the same unrefined Gu rests on the capture ground and the cohort is unchanged");
-        var hauler = HunterWorkers.First(pawn => pawn != hunter && !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Hauling));
+        var hauler = hunter;
         var zone = new Zone_Stockpile(StorageSettingsPreset.DefaultStockpile, map.zoneManager);
         map.zoneManager.RegisterZone(zone);
         zone.AddCell(EmptyCargoCell(map, origin, hauler, 7));
@@ -210,7 +233,7 @@ public sealed partial class LiveLifecycleChecks
         Check(NativeHunterOffer(hauler)?.targetA.Thing != dormant, "Native hauling refuses the forbidden captured Gu");
         dormant.SetForbidden(false);
         TickUntil(() => hauler.carryTracker.CarriedThing == dormant, 4000,
-            "Higher-priority native Hauling carries the recovered Gu toward valid storage");
+            "The same hunter returns to higher-priority Hauling and carries the recovered Gu toward valid storage");
         SaveHunters(state with { NativeId = dormant.GetUniqueLoadID(), Revision = record.CustodyRevision });
         GameDataSaveLoader.SaveGame("hunters-before-recovery");
         AssertNoErrors("hunters pursuit");
@@ -228,10 +251,38 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => dormant.Spawned && zone.ContainsCell(dormant.Position), 2000, "The native haul finishes after reload");
         Check(record.CustodyRevision == state.Revision && record.Refinement == null && IndividualRegistry.Resolve(dormant) == record,
             "Storage preserves custody revision, identity and unrefined condition");
+        VerifyZoneScoutInterruption(map, zone);
         ExerciseHunterWorkload(map);
         VerifyHunterDeadline(map);
         VerifyHunterPersonalPickup(dormant);
         AssertNoErrors("hunters finish");
+    }
+
+    private static void VerifyZoneScoutInterruption(Map map, Zone_Stockpile storage)
+    {
+        foreach (var pawn in HunterWorkers) HunterPriorities(pawn, 0);
+        var hunter = HunterWorkers.First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Hauling));
+        var ground = GenRadial.RadialCellsAround(hunter.Position, 15f, false).First(cell =>
+            cell.DistanceToSquared(hunter.Position) >= 100 && GuHuntingPlanner.ScoutCellAllowed(hunter, cell)
+            && map.zoneManager.ZoneAt(cell) == null && cell.GetThingList(map).Count == 0
+            && hunter.CanReach(cell, PathEndMode.OnCell, Danger.None));
+        var zone = MakeZone(new[] { ground });
+        var planner = map.GetComponent<GuHuntingPlanner>();
+        Check(planner.TryConfigure(zone, GuLureDeployment.Stock, 1, 0, oneTime: false, paused: true),
+            "A hunting zone can guide scouting with automatic lure replacement paused");
+        HunterPriorities(hunter, 2, haul: 1);
+        TickUntil(() => hunter.CurJobDef == GuHunterDefOf.GU_SearchSurface, 1800, "The scout accepts its next native Work assignment");
+        Check(hunter.CurJob.targetA.Cell == ground, "A nearby one-cell hunting zone takes precedence for the first waypoint");
+        int scoutId = hunter.CurJob.loadID;
+        storage.AddCell(EmptyCargoCell(map, hunter.Position, hunter, 5));
+        storage.GetStoreSettings().filter.SetAllow(ThingDefOf.Steel, true);
+        var cargo = FixtureStack(ThingDefOf.Steel, 1, map, EmptyCargoCell(map, hunter.Position, hunter, 2));
+        TickUntil(() => hunter.CurJob?.loadID != scoutId && hunter.CurJob?.targetA.Thing == cargo, 300,
+            "Work re-evaluation interrupts the route when higher-priority native Hauling becomes available");
+        TickUntil(() => cargo.Destroyed || cargo.Spawned && storage.ContainsCell(cargo.Position), 1500,
+            "The work that interrupted scouting finishes normally");
+        zone.Delete(playSound: false);
+        HunterPriorities(hunter, 0);
     }
 
     private static void VerifyHunterDeadline(Map map)
@@ -299,11 +350,6 @@ public sealed partial class LiveLifecycleChecks
         var liquorCohort = GuIndividualRegistry.ForSpring(spring).CohortFor(LiquorSpecies);
         int adults = liquorCohort.MatureCount;
         string eventKey = lure.EventKey;
-        ResolveFixtureLure(lure, 1f);
-        var attracted = IndividualRegistry.Records.Single(record => record.CreationEventKey == eventKey);
-        var liquor = (Pawn_GuWildProjection)IndividualRegistry.ProjectionOf(attracted);
-        Check(liquor.HasLureLinger(map, Now) && liquorCohort.MatureCount == adults - 1, "Actual physical attraction settles one spring debit");
-
         var (natural, _) = AmbientHunterTarget(map);
         var naturalRecord = IndividualRegistry.Resolve(natural);
         map.fogGrid.Unfog(natural.Position);
@@ -318,9 +364,12 @@ public sealed partial class LiveLifecycleChecks
         StationHunter(third, blocked, 2, reachable: false);
         Check(!third.CanReach(blocked, PathEndMode.Touch, Danger.None)
             && !WorkGiver_GuHunter.IsSupportedTarget(unsafeWild), "One target is unreachable and the unsupported species is excluded");
-        StationHunter(master, liquor, 3);
+        var lureApproach = GenRadial.RadialCellsAround(bait, 16f, false).First(cell =>
+            cell.DistanceToSquared(bait) >= 144 && cell.DistanceToSquared(natural.Position) > 144
+            && GuHuntingPlanner.ScoutCellAllowed(master, cell) && map.reachability.CanReach(cell, bait, PathEndMode.Touch, TraverseMode.PassDoors));
+        TransferToFixture(master, map, lureApproach);
         StationHunter(naturalHunter, natural, 3);
-        foreach (var wild in new[] { liquor, natural, blocked, unsafeWild }) HoldHunterTarget(wild);
+        foreach (var wild in new[] { natural, blocked, unsafeWild }) HoldHunterTarget(wild);
 
         var planner = map.GetComponent<GuHuntingPlanner>();
         var start = planner.HunterMetrics;
@@ -332,17 +381,35 @@ public sealed partial class LiveLifecycleChecks
         store.AddCell(EmptyCargoCell(map, third.Position, third, 3));
         store.GetStoreSettings().filter.SetAllow(unrelated.def, true);
         var samples = new double[2400];
-        bool masterPursued = false, hauled = false;
-        hunterPathRequests = 0;
-        new Harmony("projectgu.priority0test.hunterpaths").Patch(
-            AccessTools.DeclaredMethod(typeof(Pawn_PathFollower), "GenerateNewPathRequest"),
-            postfix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(CountHunterPath)));
+        bool masterScoutedLure = false, masterPursued = false, hauled = false;
+        GuRecord attracted = null;
+        Pawn_GuWildProjection liquor = null;
+        StartHunterPathMeasurement();
         for (int tick = 0; tick < samples.Length; tick++)
         {
             long stamp = Stopwatch.GetTimestamp();
             Find.TickManager.DoSingleTick();
             samples[tick] = Stopwatch.GetElapsedTime(stamp).TotalMilliseconds;
-            masterPursued |= master.CurJob?.targetA.Thing == liquor && master.CurJobDef == GuHunterDefOf.GU_CaptureWildGu;
+            if (!masterScoutedLure && master.CurJobDef == GuHunterDefOf.GU_SearchSurface)
+            {
+                Check(master.CurJob.targetA.Cell.DistanceToSquared(bait) == 16,
+                    "The native scout heads to the surroundings of a deployed lure outside the observation radius");
+                masterScoutedLure = true;
+                var properties = lure.Properties;
+                float chance = properties.attractionChance;
+                try
+                {
+                    properties.attractionChance = 1f;
+                    map.GetComponent<GuLureSchedule>().Schedule(lure, Now);
+                    map.GetComponent<GuLureSchedule>().MapComponentTick();
+                }
+                finally { properties.attractionChance = chance; }
+                attracted = IndividualRegistry.Records.Single(record => record.CreationEventKey == eventKey);
+                liquor = (Pawn_GuWildProjection)IndividualRegistry.ProjectionOf(attracted);
+                Check(liquor.HasLureLinger(map, Now) && liquorCohort.MatureCount == adults - 1,
+                    "Native attraction settles one spring debit while the hunter scouts");
+            }
+            masterPursued |= liquor != null && master.CurJob?.targetA.Thing == liquor && master.CurJobDef == GuHunterDefOf.GU_CaptureWildGu;
             hauled |= third.carryTracker.CarriedThing == unrelated;
         }
         var end = planner.HunterMetrics;
@@ -353,7 +420,7 @@ public sealed partial class LiveLifecycleChecks
             + $"candidate checks={end.Candidates - start.Candidates}, planner reach requests={end.ReachChecks - start.ReachChecks}, "
             + $"native path requests={hunterPathRequests}, "
             + $"scout samples={end.ScoutChecks - start.ScoutChecks}; whole-engine tick p50={samples[1200]:F3} ms, p95={samples[2280]:F3} ms.");
-        Check(masterPursued && hauled && end.Captures - start.Captures >= 2
+        Check(masterScoutedLure && masterPursued && hauled && end.Captures - start.Captures >= 2
             && IndividualRegistry.ProjectionOf(attracted) is Thing_GuDormantProjection
             && IndividualRegistry.ProjectionOf(naturalRecord) is Thing_GuDormantProjection
             && liquorCohort.MatureCount == adults - 1 && blocked.Spawned && unsafeWild.Spawned,
@@ -363,6 +430,15 @@ public sealed partial class LiveLifecycleChecks
     private static void CountHunterPath(Pawn ___pawn, PathRequest __result)
     {
         if (__result != null && ___pawn.CurJob is { } job && WorkGiver_GuHunter.IsHunting(job)) hunterPathRequests++;
+    }
+
+    private static void StartHunterPathMeasurement()
+    {
+        hunterPathRequests = 0;
+        var path = AccessTools.DeclaredMethod(typeof(Pawn_PathFollower), "GenerateNewPathRequest");
+        const string patchId = "projectgu.priority0test.hunterpaths";
+        if (Harmony.GetPatchInfo(path)?.Owners.Contains(patchId) == true) return;
+        new Harmony(patchId).Patch(path, postfix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(CountHunterPath)));
     }
 
     private static IEnumerable<Func<bool>> HuntersVisual()

@@ -107,6 +107,26 @@ With RimWorld closed, install the reviewed payload from the repository root usin
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -PreparedPayload .\local-references\alpha6-5a4\ProjectGU-LivingCultivation
 ```
 
+## Slice 5A-4a scouting routes
+
+The owner observed that hunters scouted autonomously and could return to other responsibilities. The original job stopped at one observation point. A scout now walks up to four waypoints in one native work assignment, with a short pause at each. The route ends after at most 2,400 ticks, so a long terrain detour may leave later waypoints unreached. Waypoint samples stay within 32 cells on either axis of the start and within 24 cells on either axis of the current position. An unavailable waypoint ends the assignment when the bounded search finds no alternative.
+
+The first and third waypoints prefer nearby deployed lure surroundings or hunting-zone cells. A zone can guide scouts with lure replacement paused. A map-local index updates when zone cells change or lures spawn or despawn. A search samples local index blocks and falls back to revealed natural terrain. The second and fourth waypoints use general wilderness sampling. Each waypoint search tries at most three native reachability queries.
+
+A moving scout examines the visible six-cell radius every 120 ticks and checks again on reaching a waypoint. It uses the same capture eligibility as an idle hunter. Finding an eligible Gu records an ordinary encounter observation and gives the native work evaluator an immediate opportunity to take the existing capture job. Higher-priority work can take precedence. The scout also asks the native evaluator to check for higher-priority jobs every 240 ticks. The route, its current waypoint and the observation schedule survive save/load.
+
+The basic allowlist still contains White Boar Gu and Liquor Worm. Black Boar Gu and Stone Skin Gu were excluded because the initial slice opted in two proven targets. Black Boar Gu uses the same speed, mandibles, and flightless evasion as White Boar Gu. It is the strongest candidate for a later owner-approved expansion. Stone Skin Gu also evades and is slower, with the same base mandible damage. Its rocky habitat and value as a 200-primeval-stone defensive Gu make autonomous harvesting a separate balance decision. Keep it player-directed until an owner review of capture behavior and acquisition rate in rocky terrain. Neither species is excluded on evidence of exceptional combat danger in its present wild form.
+
+On RimWorld 1.7.5028 rev893, the Hunters fixture reached two wilderness waypoints in one assignment over 844 ticks, walking 51.2 cells with two planner reachability requests and two native path requests. A fresh process restored the route. The fixture placed an already manifested White Boar Gu near a reachable, zone-guided waypoint. The scout discovered it at route tick 2,250, with one candidate check, two planner reachability requests and two native path requests during the measured post-load segment. The pursuit held the only claim, survived another fresh load, and the hunter later hauled the same dormant Gu. A separate case verified that higher-priority hauling interrupts an active zone route.
+
+The workload ran for 2,400 ticks across three hunters and four targets, including a lured Liquor Worm and an unreachable target. It recorded two scout offers, two capture attempts, two captures, eight candidate checks, 13 planner reachability requests and seven native path requests. Hunting, HuntingZones, SurfaceManifestation, and the focused managed hunting assertions passed on the same game payload. These measurements describe the fixture.
+
+The prepared Slice 5A-4a payload and its SHA-256 manifest are under `local-references/alpha6-5a4a/ProjectGU-LivingCultivation/`. With RimWorld closed, install this payload from the repository root.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install.ps1 -PreparedPayload .\local-references\alpha6-5a4a\ProjectGU-LivingCultivation
+```
+
 ## Approved direction for later slices
 
 - Basic lures are low-tech and fully consumable. Higher-tier lures are reusable. Some species may require more advanced acquisition technology. Ordinary lures attract compatible Gu and encourage them to linger. Specialized traps physically restrain Gu.
