@@ -127,9 +127,13 @@ internal static class ImmortalTransfer
     internal static bool EnterCaravan(ImmortalProbeRecord record, Caravan caravan, Pawn pawn, out string reason)
     {
         var component = ImmortalProbeComponent.Instance;
-        if (!ImmortalProbeComponent.Enabled || component.Busy || record.Owner != pawn || record.Mode == EnvironmentMode.Dropped
-            || pawn.Dead || pawn.Downed || !caravan.Spawned || pawn.GetCaravan() != caravan || record.Parent.Map is not { } map)
-            return Refuse("Only an able owner in a spawned caravan can enter.", out reason);
+        if (!ImmortalProbeComponent.Enabled || component.Busy || record.Mode == EnvironmentMode.Dropped
+            || record.Parent.Map is not { } map)
+            return Refuse("The owned environment is unavailable.", out reason);
+        if (record.Owner != pawn || pawn.Dead || pawn.Downed)
+            return Refuse("Only the living, able owner can enter.", out reason);
+        if (!caravan.Spawned || pawn.GetCaravan() != caravan)
+            return Refuse("The owner must belong to this spawned caravan.", out reason);
         // The probe refuses before mutation because it hasn't proved custody for all sole-caravan cargo.
         if (caravan.PawnsListForReading.Count == 1)
             return Refuse("Sole-member entry is unavailable until caravan cargo custody is verified.", out reason);

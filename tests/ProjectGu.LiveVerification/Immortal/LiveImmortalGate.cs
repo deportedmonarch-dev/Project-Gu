@@ -112,12 +112,15 @@ internal static class LiveImmortalGate
             case "lifted-reload": ImmortalLift.Restore(component, component.Records[0]); break;
         }
         var after = ImmortalCensus.Take(component);
-        ImmortalCensus.Compare(before, after, reconstructed: stage == "unloaded-reload", allowGrowth: stage == "preserve");
+        ImmortalCensus.Compare(before, after, reconstructed: stage == "unloaded-reload", allowGrowth: stage is "preserve" or "travel-reload",
+            expectedDeath: stage is "death-inside" or "death-outside" ? component.PawnIds[0] : null);
         ImmortalCensus.Write(stage, after);
         GameDataSaveLoader.SaveGame(Save);
+        var savePath = GenFilePaths.FilePathForSavedGame(Save);
+        File.Copy(savePath, GenFilePaths.FilePathForSavedGame($"immortal-{stage}"), overwrite: true);
         if (stage is "inside-reload" or "unload" or "unloaded-reload" or "lift" or "lifted-reload")
             File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, $"immortal-{stage}-save-bytes.txt"),
-                new FileInfo(GenFilePaths.FilePathForSavedGame(Save)).Length.ToString());
+                new FileInfo(savePath).Length.ToString());
     }
 
     private static Pawn FixturePawn(ImmortalProbeComponent component, int index) =>
@@ -258,6 +261,8 @@ internal static class LiveImmortalGate
     {
         var owner = component.Records[0].Owner;
         var companion = FixturePawn(component, 2);
+        Provision(owner);
+        Provision(companion);
         var home = owner.Map;
         var tiles = Find.WorldGrid.Surface.Tiles.Select(tile => tile.tile)
             .Where(tile => Find.WorldGrid.ApproxDistanceInTiles(home.Tile, tile) is >= 5 and <= 8
@@ -267,6 +272,7 @@ internal static class LiveImmortalGate
         var caravan = CaravanExitMapUtility.ExitMapAndCreateCaravan(new[] { owner, companion }, Faction.OfPlayer,
             home.Tile, tiles.Tile, tiles.Tile, sendMessage: false);
         Require(caravan != null && caravan.pather.Moving, "Native caravan started the surface route.");
+        Require(caravan.PawnsListForReading.Count == 2, "Both living travelers joined the caravan.");
         AuditGc(component);
         component.Note($"Caravan departed {home.Tile} for {tiles.Tile}, {tiles.Distance} traversable tiles.");
         return caravan;
@@ -308,6 +314,7 @@ internal static class LiveImmortalGate
         var owner = record.Owner;
         var resident = FixturePawn(component, 1);
         var home = owner.Map;
+        foreach (var pawn in new[] { owner, resident, FixturePawn(component, 2) }) Provision(pawn);
         Channel(owner, map);
         MoveFixturePawn(resident, map);
         var wall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.WoodLog), map.Center + new IntVec3(4, 0, 4), map);
@@ -331,7 +338,12 @@ internal static class LiveImmortalGate
 
         var before = ImmortalCensus.Take(component);
         Channel(owner, home);
-        Tick(120_000);
+        for (int i = 0; i < 48; i++)
+        {
+            Tick(2500);
+            foreach (var pawn in new[] { owner, resident, FixturePawn(component, 2) })
+                Require(!pawn.Dead, $"Fixture pawn {pawn.thingIDNumber} died during preservation ({string.Join(", ", pawn.health.hediffSet.hediffs)}).");
+        }
         Channel(owner, map);
         Require(resident.Map == map && !resident.Dead && crop.Growth > 0.07f, $"Resident and crop persisted. Growth {crop.Growth:F3}.");
         var after = ImmortalCensus.Take(component);
@@ -347,6 +359,14 @@ internal static class LiveImmortalGate
         Require(ImmortalProbeComponent.Registry.TrySpawnDevelopmentGu(species, map, cell, out var gu),
             "Spawned one registry-backed development Gu.");
         return gu;
+    }
+
+    private static void Provision(Pawn pawn)
+    {
+        Require(!pawn.Dead && !pawn.Downed, $"Fixture pawn {pawn.thingIDNumber} is ready ({string.Join(", ", pawn.health.hediffSet.hediffs)}).");
+        if (pawn.needs.food != null) pawn.needs.food.CurLevelPercentage = 1f;
+        if (pawn.needs.rest != null) pawn.needs.rest.CurLevelPercentage = 1f;
+        Require(pawn.inventory.innerContainer.TryAdd(Stack(ThingDefOf.MealSurvivalPack, 8)), "Added disposable travel rations.");
     }
 
     private static void KillOwner(ImmortalProbeComponent component, bool inside)

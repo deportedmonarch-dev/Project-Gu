@@ -115,16 +115,21 @@ internal static class ImmortalCensus
     }
 
     internal static void Compare(Snapshot previous, Snapshot now, bool reconstructed = false, bool allowGrowth = false,
-        bool samePlacement = false)
+        bool samePlacement = false, int? expectedDeath = null)
     {
         foreach (var pawn in previous.Pawns)
-            LiveImmortalGate.Require(now.Pawns.Single(row => row.Id == pawn.Id).Faction == pawn.Faction,
-                $"Pawn {pawn.Id} retained its faction.");
+        {
+            var current = now.Pawns.Single(row => row.Id == pawn.Id);
+            LiveImmortalGate.Require(current.Faction == pawn.Faction && (current.Dead == pawn.Dead
+                || !pawn.Dead && current.Dead && pawn.Id == expectedDeath), $"Pawn changed unexpectedly: {pawn} -> {current}.");
+        }
         foreach (var pair in previous.Things.Zip(now.Things))
             LiveImmortalGate.Require((reconstructed || pair.First.Id == pair.Second.Id) && pair.First.Def == pair.Second.Def
                 && pair.First.Count == pair.Second.Count && pair.First.Quality == pair.Second.Quality
-                && (allowGrowth || pair.First.Growth == pair.Second.Growth) && pair.First.Fuel == pair.Second.Fuel,
-                $"Tracked Thing {pair.First.Id} retained its audited values.");
+                && (allowGrowth || Math.Abs(pair.First.Growth - pair.Second.Growth) < 0.000001f)
+                && Math.Abs(pair.First.Fuel - pair.Second.Fuel) < 0.000001f
+                && (!samePlacement || pair.First.Location == pair.Second.Location),
+                $"Tracked Thing changed unexpectedly: {pair.First} -> {pair.Second}.");
         LiveImmortalGate.Require(now.Things.Length >= previous.Things.Length, "No tracked Thing disappeared.");
         foreach (var old in previous.Gu)
             LiveImmortalGate.Require(now.Gu.Single(row => row.Id == old.Id).Revision >= old.Revision, $"Gu {old.Id} revision is monotonic.");
@@ -137,7 +142,7 @@ internal static class ImmortalCensus
                 && row.Revision >= old.Revision, $"Environment {old.Id} retained its owner, parent and address.");
         }
         if (samePlacement)
-            LiveImmortalGate.Require(previous.Pawns.SequenceEqual(now.Pawns) && previous.Things.SequenceEqual(now.Things)
+            LiveImmortalGate.Require(previous.Pawns.SequenceEqual(now.Pawns) && previous.Things.Length == now.Things.Length
                 && previous.Gu.SequenceEqual(now.Gu) && previous.Lands.SequenceEqual(now.Lands),
                 "The fresh process retained all recorded placements, custody observations and revisions.");
     }

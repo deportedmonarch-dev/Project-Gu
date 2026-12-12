@@ -818,9 +818,32 @@ Measure-Phase 'planning' {
             New-ProfileConfig $saveData $name
             $unit = New-Unit $name $saveData "PASS $name. Evidence in $saveData"
             if ($name -eq 'ImmortalGate') {
-                foreach ($stage in @('associate', 'travel', 'preserve', 'preserve-reload', 'travel-reload', 'inside-reload',
+                $immortalStages = @('associate', 'travel', 'preserve', 'preserve-reload', 'travel-reload', 'inside-reload',
                     'death-inside', 'dropped-reload', 'final-reload', 'death-outside', 'outside-reload',
-                    'unload', 'unloaded-reload', 'lift', 'lifted-reload', 'restored-reload')) {
+                    'unload', 'unloaded-reload', 'lift', 'lifted-reload', 'restored-reload')
+                # Resume from an earlier run's saved checkpoint. The first native process rechecks its census.
+                if ($env:PROJECTGU_IMMORTAL_RESUME) {
+                    $checkpoint = (Resolve-Path -LiteralPath $env:PROJECTGU_IMMORTAL_RESUME).Path
+                    $after = $env:PROJECTGU_IMMORTAL_RESUME_AFTER
+                    $index = [array]::IndexOf($immortalStages, $after)
+                    if ($index -lt 0 -or $index -ge $immortalStages.Count - 1 -or
+                        !(Test-Path -LiteralPath (Join-Path $checkpoint "immortal-$after.json") -PathType Leaf)) {
+                        throw 'ImmortalGate resume requires the previous census and its matching autostart save.'
+                    }
+                    New-Item -ItemType Directory -Path (Join-Path $saveData 'Saves') -Force | Out-Null
+                    foreach ($file in @(Get-ChildItem -LiteralPath $checkpoint -Filter 'immortal-*.json' -File)) {
+                        Add-Action $unit 'Copy' @{ From = $file.FullName; To = (Join-Path $saveData $file.Name) }
+                    }
+                    foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $checkpoint 'Saves') -Filter '*.rws' -File)) {
+                        Add-Action $unit 'Copy' @{ From = $file.FullName; To = (Join-Path $saveData "Saves/$($file.Name)") }
+                    }
+                    $stageSave = Join-Path $checkpoint "Saves/immortal-$after.rws"
+                    if (Test-Path -LiteralPath $stageSave -PathType Leaf) {
+                        Add-Action $unit 'Copy' @{ From = $stageSave; To = (Join-Path $saveData 'Saves/autostart.rws') }
+                    }
+                    $immortalStages = $immortalStages[($index + 1)..($immortalStages.Count - 1)]
+                }
+                foreach ($stage in $immortalStages) {
                     if ($stage -in @('death-inside', 'death-outside', 'unload')) {
                         if ($stage -eq 'death-inside') {
                             Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/autostart.rws'); To = (Join-Path $saveData 'Saves/immortal-before-death.rws') }
