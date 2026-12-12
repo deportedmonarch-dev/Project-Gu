@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectGu.Contracts;
 using ProjectGu.Domain;
 using ProjectGu.Underground;
 using RimWorld;
@@ -204,6 +205,7 @@ namespace ProjectGu.Sustenance
             if (cultivator == null || component == null) return Refuse("not in a player cultivator's own care");
             if (!component.AutoTendEnabled(cultivator)) return Refuse("automatic feeding is off");
             if (cultivator.MapHeld == null) return Refuse("its cultivator is not on a map");
+            if (!registry.AllowsAccess(GuAccessOperation.Provision, cultivator, record)) return Refuse("the Gu access policy does not allow provisioning");
             Attempts++;
 
             bool anyWanted = false;

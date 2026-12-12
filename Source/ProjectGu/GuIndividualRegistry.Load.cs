@@ -82,6 +82,10 @@ namespace ProjectGu
                 GuPlacementKind.Contained when record.ContainerKind == GuContainerKind.WorldSite
                     => string.IsNullOrWhiteSpace(record.ContainerId) || record.LastKnown?.HasTile != true
                         ? "An abstract world-location Gu has no location." : null,
+                GuPlacementKind.Contained when record.ContainerKind == GuContainerKind.Habitat
+                    => record.Condition != GuCondition.Dormant || string.IsNullOrWhiteSpace(record.ContainerId)
+                        || record.LastKnown is not { HasTile: true, Cell.IsValid: true } location || location.MapId != record.AnchorHint
+                        ? "A habitat Gu has incomplete spring custody evidence." : null,
                 GuPlacementKind.Manifested when string.IsNullOrWhiteSpace(record.ProjectionId) => "A manifested Gu has no native object ID.",
                 GuPlacementKind.Manifested when (record.Manifestation == GuManifestationKind.Pawn) != (record.Condition == GuCondition.Active)
                     => "The manifestation form contradicts the biological condition.",
@@ -185,7 +189,7 @@ namespace ProjectGu
                 }
 
                 foreach (var tag in tags[record.Id]) MarkRogue(tag, "The Gu is held in record-only containment.");
-                if (record.ContainerKind == GuContainerKind.WorldSite) continue;
+                if (record.ContainerKind is GuContainerKind.WorldSite or GuContainerKind.Habitat) continue;
                 pawns ??= PawnsByLoadId();
                 if (!pawns.TryGetValue(record.AnchorHint, out var host))
                 {

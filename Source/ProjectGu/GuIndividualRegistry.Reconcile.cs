@@ -92,6 +92,10 @@ namespace ProjectGu
                     capture.Captured[record] = GuLocation.Capture(map, host.Dead ? host.Corpse.PositionHeld : host.PositionHeld,
                         host.GetUniqueLoadID(), tick);
             }
+            string mapId = map.GetUniqueLoadID();
+            foreach (var record in records)
+                if (record is { IsLiving: true, Placement: GuPlacementKind.Contained, ContainerKind: GuContainerKind.Habitat }
+                    && record.AnchorHint == mapId) capture.Captured[record] = record.LastKnown;
             mapTeardowns.Add(map, capture);
             criticalCacheTick = -1;
             return true;
@@ -228,6 +232,11 @@ namespace ProjectGu
                     record.NoteLocation(LocationOf(aperture.pawn.Dead ? aperture.pawn.Corpse : aperture.pawn) ?? location);
                     continue;
                 }
+                if (record.ContainerKind == GuContainerKind.Habitat)
+                {
+                    if (HabitatOf(record) == null) AbandonHabitat(record, location, tick);
+                    continue;
+                }
                 // The host's remains left with the map, so its aperture Gu slipped out there (D2.7). The map is gone, so the
                 // escaped Gu is placed by its preservation policy at that location.
                 bool escaped = record.ContainerKind == GuContainerKind.MortalAperture;
@@ -266,7 +275,9 @@ namespace ProjectGu
                 record.CommitWorldSite(location, cause, detail, tick);
                 RetireNativeObject(nativeObject, record);
             }
-            else if (policy == GuPreservationPolicy.RetireFromSimulation)
+            else if (policy == GuPreservationPolicy.RetireFromSimulation
+                || record.Placement == GuPlacementKind.Contained && record.ContainerKind == GuContainerKind.Habitat
+                    && policy == GuPreservationPolicy.ReturnToPopulation)
             {
                 record.Retire(cause, location, detail, tick);
                 RetireNativeObject(nativeObject, record);
@@ -429,6 +440,11 @@ namespace ProjectGu
         private void SweepContained(GuRecord record, int tick)
         {
             if (record.ContainerKind == GuContainerKind.WorldSite) return;
+            if (record.ContainerKind == GuContainerKind.Habitat)
+            {
+                if (HabitatOf(record) == null) AbandonHabitat(record, record.LastKnown, tick);
+                return;
+            }
             if (!record.IsUnresolved)
             {
                 if (apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record)) return;
@@ -454,5 +470,9 @@ namespace ProjectGu
                 BindAperture(record, restored);
             }
         }
+
+        private void AbandonHabitat(GuRecord record, GuLocation location, int tick) =>
+            Abandon(record, null, location, GuUnresolvedCause.MapRemoved, GuTerminalEvidence.MapRemoved, "HabitatLost",
+                "The Gu's managed spring resource is no longer available.", tick);
     }
 }

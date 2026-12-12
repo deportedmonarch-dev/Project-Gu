@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectGu.Contracts;
 using ProjectGu.Presentation;
 using RimWorld;
 using Verse;
@@ -53,7 +54,7 @@ namespace ProjectGu.Jobs
 
                     var inventory = pawn.inventory?.GetDirectlyHeldThings();
                     if (inventory == null || (thing.holdingOwner != inventory
-                        && !registry.TryPickUpDormant(thing, expectedRevision, pawn, out reason)))
+                        && !registry.TryPickUpDormant(thing, expectedRevision, pawn, out reason, GuAccessOperation.Collect)))
                     {
                         Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
                         EndJobWith(JobCondition.Incompletable);

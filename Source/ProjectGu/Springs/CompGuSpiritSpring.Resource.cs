@@ -17,6 +17,7 @@ namespace ProjectGu.Springs
 
         private bool ManagedSpring => !string.IsNullOrEmpty(resourceId);
         internal GuSpringResource Resource => resource;
+        internal bool HasLiveHabitatClaim => ManagedSpring && UniqueHabitat;
         private GuSpringProfileDef Profile => boundProfile;
         private static GuPocketProbeComponent Underground => Current.Game?.GetComponent<GuPocketProbeComponent>();
         private bool BoundResource => resource != null && resource.Id == resourceId && resource.Anchor == parent && validResourceStock

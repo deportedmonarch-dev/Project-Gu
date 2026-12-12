@@ -30,17 +30,19 @@ namespace ProjectGu.Sustenance
             var state = record.GetState<GuNourishment>();
             bool hasState = state != null;
             state ??= GuNourishmentRules.Create(props, now, GuSustenanceComponent.Instance?.WouldBeLegacy(record) == true);
-            var (nourishment, starving) = GuNourishmentRules.Project(state, now, state.mode == GuSustenanceMode.Advancing && mode == GuSustenanceMode.Advancing);
+            var (nourishment, starving) = GuNourishmentRules.Project(state, now,
+                state.mode == GuSustenanceMode.Advancing && mode == GuSustenanceMode.Advancing, registry.SustenanceRateOf(record));
             return new GuNourishmentSnapshot(status, GuNourishmentRules.LevelOf(props, nourishment, starving), mode, nourishment, props.MaxTicks,
                 starving, props.ImpairTicks, props.TerminalTicks, props.HungryTicks, hasState, state.graceUntilTick > now);
         }
 
         /// <summary>Attaches the state if missing and accounts hunger up to now. Returns null for unsimulated species.</summary>
-        internal static GuNourishment Settle(GuIndividualRegistry registry, GuRecord record, int now)
+        internal static GuNourishment Settle(GuIndividualRegistry registry, GuRecord record, int now,
+            GuSustenanceMode? previousMode = null, double? previousRate = null)
         {
             if (record?.Species?.SimulatedFeeding is not { } props || registry == null || !record.IsLiving) return null;
             var state = record.GetState<GuNourishment>();
-            var mode = registry.SustenanceModeOf(record);
+            var mode = previousMode ?? registry.SustenanceModeOf(record);
             if (state == null)
             {
                 state = GuNourishmentRules.Create(props, now, GuSustenanceComponent.Instance?.WouldBeLegacy(record) == true);
@@ -48,7 +50,7 @@ namespace ProjectGu.Sustenance
                 if (!record.AttachState(state)) return null;
                 return state;
             }
-            GuNourishmentRules.Settle(state, now, mode);
+            GuNourishmentRules.Settle(state, now, mode, previousRate ?? registry.SustenanceRateOf(record));
             return state;
         }
 

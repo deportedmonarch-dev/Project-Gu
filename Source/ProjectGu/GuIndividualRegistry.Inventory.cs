@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ProjectGu.Contracts;
 using ProjectGu.Domain;
 using RimWorld;
 using Verse;
@@ -23,10 +24,12 @@ namespace ProjectGu
         internal bool CanOrderDormantPickup(Thing_GuDormantProjection thing, Pawn pawn) =>
             CanUseCustody && InventoryOf(pawn) is { } inventory && IsMapOwned(pawn) && !pawn.Downed && pawn.IsColonistPlayerControlled
             && thing?.Spawned == true && thing.Map == pawn.Map && Resolve(thing) is { } record && record.Condition == GuCondition.Dormant
-            && CanPack(pawn, inventory, thing) && pawn.CanReserveAndReach(thing, PathEndMode.ClosestTouch, pawn.NormalMaxDanger());
+            && CanPack(pawn, inventory, thing) && pawn.CanReserveAndReach(thing, PathEndMode.ClosestTouch, pawn.NormalMaxDanger())
+            && AllowsAccess(GuAccessOperation.Pickup, pawn, record);
 
-        internal bool TryPickUpDormant(Thing_GuDormantProjection thing, int expectedRevision, Pawn pawn, out string reason) =>
-            TryMoveDormant(thing, expectedRevision, pawn, thing?.Position ?? IntVec3.Invalid, taking: true, ordinary: true, out reason);
+        internal bool TryPickUpDormant(Thing_GuDormantProjection thing, int expectedRevision, Pawn pawn, out string reason,
+            GuAccessOperation operation = GuAccessOperation.Pickup) =>
+            TryMoveDormant(thing, expectedRevision, pawn, thing?.Position ?? IntVec3.Invalid, taking: true, ordinary: true, out reason, operation);
 
         private static ThingOwner InventoryOf(Pawn pawn) => pawn is { Dead: false, Destroyed: false }
             && pawn.inventory is { } tracker && tracker.ParentHolder == pawn ? tracker.GetDirectlyHeldThings() : null;
@@ -48,7 +51,7 @@ namespace ProjectGu
         private static bool IsDetached(Thing thing) => !thing.Destroyed && !thing.Spawned && thing.holdingOwner == null;
 
         private bool TryMoveDormant(Thing_GuDormantProjection thing, int expectedRevision, Pawn pawn, IntVec3 cell,
-            bool taking, bool ordinary, out string reason)
+            bool taking, bool ordinary, out string reason, GuAccessOperation operation = GuAccessOperation.Pickup)
         {
             reason = "The Gu is not an authorized dormant manifestation, or the request is stale.";
             if (!(ordinary ? CanUseCustody : CanUseDevelopmentCustody) || Resolve(thing) is not { } record
@@ -70,6 +73,11 @@ namespace ProjectGu
             bool CanTake() => CanPack(pawn, inventory, thing);
             reason = taking ? "The colonist's inventory has no room for the Gu." : "Choose an open cell for the dormant Gu.";
             if (taking ? !CanTake() : !nearDrop && !CanPlaceDormant(map, cell, null)) return false;
+            if (ordinary && taking && !AllowsAccess(operation, pawn, record))
+            {
+                reason = "The Gu access policy does not allow this pickup.";
+                return false;
+            }
 
             int custody = record.CustodyRevision, state = record.StateRevision;
             bool moved = false;
