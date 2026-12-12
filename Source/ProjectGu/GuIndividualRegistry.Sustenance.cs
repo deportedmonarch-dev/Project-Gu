@@ -1,4 +1,6 @@
+using ProjectGu.Contracts;
 using ProjectGu.Domain;
+using ProjectGu.Sustenance;
 using RimWorld;
 using Verse;
 using Verse.AI;
@@ -16,13 +18,31 @@ namespace ProjectGu
     {
         internal static string StarvationEventKey(string id) => "starvation:" + id;
 
-        /// <summary>Whether hunger advances for this record now, observed from its placement and the native graph. Read-only.</summary>
-        internal GuSustenanceMode SustenanceModeOf(GuRecord record)
+        internal double SustenanceRateOf(GuRecord record) =>
+            record.Placement == GuPlacementKind.Contained && record.ContainerKind == GuContainerKind.Habitat
+                ? GuSustenanceHolderPatches.RateOfThing(HabitatOf(record)?.parent)
+                : projectionOf.TryGetValue(record.Id, out var projection) && projection is Thing_GuDormantProjection
+                ? GuSustenanceHolderPatches.RateOf(projection.ParentHolder) : 1d;
+
+        internal void SettleSustenanceHolderBoundary(Thing_GuDormantProjection thing, int now, double rate)
         {
-            if (!ready || CustodyTransitionInProgress || record == null || !record.IsActionable) return GuSustenanceMode.Unavailable;
+            if (!ready || !byProjection.TryGetValue(thing, out var record) || !record.IsActionable
+                || !MatchesManifestation(record, thing) || record.Species?.SimulatedFeeding == null) return;
+            // A native transfer may already have detached the Thing from its default-rate holder.
+            var mode = thing.holdingOwner == null ? record.GetState<GuNourishment>()?.Mode ?? GuSustenanceMode.Advancing
+                : SustenanceModeOf(record, duringHolderChange: true);
+            GuSustenance.Settle(this, record, now, mode, rate);
+        }
+
+        /// <summary>Whether hunger advances for this record now, observed from its placement and the native graph. Read-only.</summary>
+        internal GuSustenanceMode SustenanceModeOf(GuRecord record, bool duringHolderChange = false)
+        {
+            if (!ready || CustodyTransitionInProgress && !duringHolderChange || record == null || !record.IsActionable) return GuSustenanceMode.Unavailable;
             if (record.Placement == GuPlacementKind.Contained)
             {
                 if (record.ContainerKind == GuContainerKind.WorldSite) return GuSustenanceMode.OffMap;
+                if (record.ContainerKind == GuContainerKind.Habitat)
+                    return HabitatOf(record) != null ? GuSustenanceMode.Advancing : GuSustenanceMode.Unavailable;
                 if (!apertureOf.TryGetValue(record.Id, out var aperture) || !IsBoundAperture(aperture, record)) return GuSustenanceMode.Unavailable;
                 var host = aperture.pawn;
                 if (host.Dead) return GuSustenanceMode.DeceasedHost;
@@ -63,8 +83,15 @@ namespace ProjectGu
             if (feeder == null || !IsMapOwned(feeder) || feeder.Downed || !feeder.IsColonistPlayerControlled) return GuFeedAccess.None;
             reason = $"{feeder.LabelShort} cannot handle food";
             if (feeder.health?.capacities?.CapableOf(PawnCapacityDefOf.Manipulation) != true) return GuFeedAccess.None;
+            reason = "The Gu access policy does not allow feeding.";
+            if (!AllowsAccess(GuAccessOperation.Feed, feeder, record)) return GuFeedAccess.None;
             if (record.Placement == GuPlacementKind.Contained)
             {
+                if (record.ContainerKind == GuContainerKind.Habitat)
+                {
+                    reason = "Habitat Gu have no direct feeding action.";
+                    return GuFeedAccess.None;
+                }
                 reason = "only the cultivator whose aperture holds this Gu can feed it";
                 return record.ContainerKind == GuContainerKind.MortalAperture && apertureOf.TryGetValue(record.Id, out var aperture)
                     && IsLiveAperture(aperture, record) && aperture.pawn == feeder ? GuFeedAccess.Aperture : GuFeedAccess.None;

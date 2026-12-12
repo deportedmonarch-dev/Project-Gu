@@ -56,7 +56,9 @@ public sealed partial class LiveLifecycleChecks : GameComponent
 
     private void StartedNewGameCheck()
     {
-        if (ClanSession) StartClanSessionGame();
+        if (Fr01bFixture) Run(ExerciseFr01b, "new");
+        else if (Fr01bCoreProbe) Run(ExerciseFr01bCore, "new");
+        else if (ClanSession) StartClanSessionGame();
         else if (GenCommandLine.CommandLineArgPassed("gupriority0bootstrap"))
             Run(() => GameDataSaveLoader.SaveGame(SaveName), "bootstrap");
         else if (HuntingZones) Run(ExerciseHuntingZones, "new");
@@ -74,7 +76,9 @@ public sealed partial class LiveLifecycleChecks : GameComponent
 
     private void LoadedGameCheck()
     {
-        if (HuntingZones && GenCommandLine.CommandLineArgPassed("guhuntingzonesvisual"))
+        if (Fr01bFixture) Run(VerifyFr01bReload, "reload");
+        else if (Fr01bCoreProbe) Run(VerifyFr01bCoreReload, "reload");
+        else if (HuntingZones && GenCommandLine.CommandLineArgPassed("guhuntingzonesvisual"))
             huntingVisual = HuntingZonesVisual().GetEnumerator();
         else if (HuntingZones) Run(VerifyHuntingZonesReload, "reload");
         else if (Hunters && GenCommandLine.CommandLineArgPassed("guhuntersvisual"))

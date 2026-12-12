@@ -162,6 +162,7 @@ namespace ProjectGu.Domain
         internal int starvingTicks;
         /// <summary>Hunger has been accounted up to this tick.</summary>
         internal int settledTick = -1;
+        internal double fractionalHungerTick;
         /// <summary>Hunger does not advance before this tick (older-save grace period), or -1.</summary>
         internal int graceUntilTick = -1;
         internal GuSustenanceMode mode = GuSustenanceMode.Advancing;
@@ -196,6 +197,7 @@ namespace ProjectGu.Domain
             Scribe_Values.Look(ref nourishmentTicks, "nourishmentTicks");
             Scribe_Values.Look(ref starvingTicks, "starvingTicks");
             Scribe_Values.Look(ref settledTick, "settledTick", -1);
+            Scribe_Values.Look(ref fractionalHungerTick, "fractionalHungerTick");
             Scribe_Values.Look(ref graceUntilTick, "graceUntilTick", -1);
             Scribe_Values.Look(ref mode, "mode", GuSustenanceMode.Advancing);
             Scribe_Values.Look(ref lastFedTick, "lastFedTick", -1);
@@ -211,6 +213,7 @@ namespace ProjectGu.Domain
             {
                 nourishmentTicks = Math.Max(0, nourishmentTicks);
                 starvingTicks = Math.Max(0, starvingTicks);
+                if (!(fractionalHungerTick >= 0d && fractionalHungerTick < 1d)) fractionalHungerTick = 0d;
             }
         }
     }
@@ -283,10 +286,18 @@ namespace ProjectGu.Domain
         }
 
         /// <summary>The nourishment and starvation the state would have at <paramref name="now"/>, without changing it.</summary>
-        public static (int Nourishment, int Starving) Project(GuNourishment state, int now, bool advancing)
+        public static (int Nourishment, int Starving) Project(GuNourishment state, int now, bool advancing, double rate = 1d)
         {
             if (!advancing) return (state.nourishmentTicks, state.starvingTicks);
-            long remaining = (long)state.nourishmentTicks - EffectiveElapsed(state, now);
+            return ApplyElapsed(state, (long)ScaledElapsed(state, now, rate));
+        }
+
+        private static double ScaledElapsed(GuNourishment state, int now, double rate) =>
+            Math.Min((double)int.MaxValue * 2, EffectiveElapsed(state, now) * rate + state.fractionalHungerTick);
+
+        private static (int Nourishment, int Starving) ApplyElapsed(GuNourishment state, long elapsed)
+        {
+            long remaining = (long)state.nourishmentTicks - elapsed;
             long starving = state.starvingTicks;
             if (remaining < 0)
             {
@@ -297,12 +308,18 @@ namespace ProjectGu.Domain
         }
 
         /// <summary>Accounts hunger up to now in one step. Attributes the whole interval to the mode observed now.</summary>
-        public static void Settle(GuNourishment state, int now, GuSustenanceMode mode)
+        public static void Settle(GuNourishment state, int now, GuSustenanceMode mode, double rate = 1d)
         {
             if (state.settledTick < 0) state.settledTick = now;
             if (now > state.settledTick)
             {
-                (state.nourishmentTicks, state.starvingTicks) = Project(state, now, state.mode == GuSustenanceMode.Advancing && mode == GuSustenanceMode.Advancing);
+                if (state.mode == GuSustenanceMode.Advancing && mode == GuSustenanceMode.Advancing)
+                {
+                    double elapsed = ScaledElapsed(state, now, rate);
+                    long wholeTicks = (long)elapsed;
+                    (state.nourishmentTicks, state.starvingTicks) = ApplyElapsed(state, wholeTicks);
+                    state.fractionalHungerTick = elapsed - wholeTicks;
+                }
                 state.settledTick = now;
             }
             state.mode = mode;

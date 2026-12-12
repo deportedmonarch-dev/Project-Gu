@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ProjectGu.Contracts;
 using ProjectGu.Domain;
 using ProjectGu.Underground;
 using RimWorld;
@@ -21,7 +22,8 @@ namespace ProjectGu
             && record.Refinement?.CultivatorId == null && Thing_GuDormantProjection.IsConfigured(record.Species?.dormantProjectionDef)
             && CanRetire(wild) && wild.Spawned && captor?.IsColonistPlayerControlled == true
             && !captor.Downed && IsMapOwned(captor) && captor.Map == wild.Map
-            && captor.CanReserveAndReach(wild, PathEndMode.Touch, captor.NormalMaxDanger());
+            && captor.CanReserveAndReach(wild, PathEndMode.Touch, captor.NormalMaxDanger())
+            && AllowsAccess(GuAccessOperation.Capture, captor, record);
 
         internal bool TryCaptureWild(Pawn_GuWildProjection wild, int expectedRevision, Pawn captor, IntVec3 destination,
             out Thing_GuDormantProjection dormant, out string reason) =>

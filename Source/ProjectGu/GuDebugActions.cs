@@ -79,6 +79,39 @@ namespace ProjectGu
                 Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
         }
 
+        [DebugAction("Project GU", "Deposit dormant Gu in selected spring", actionType = DebugActionType.ToolMap,
+            allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void DepositDormantInHabitat()
+        {
+            var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
+            var spring = Find.Selector.SingleSelectedThing?.TryGetComp<CompGuSpiritSpring>();
+            var cell = UI.MouseCell();
+            var thing = cell.InBounds(Find.CurrentMap)
+                ? cell.GetThingList(Find.CurrentMap).OfType<Thing_GuDormantProjection>().FirstOrDefault() : null;
+            if (registry == null) return;
+            Report(registry.TryDepositHabitat(spring, thing, thing?.GuRevision ?? 0, out _, out string reason),
+                reason, "Deposited dormant Gu in the spring.");
+        }
+
+        [DebugAction("Project GU", "Withdraw dormant Gu from selected spring", actionType = DebugActionType.ToolMap,
+            allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        private static void WithdrawDormantFromHabitat()
+        {
+            var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
+            var spring = Find.Selector.SingleSelectedThing?.TryGetComp<CompGuSpiritSpring>();
+            if (registry == null || spring is not { HasLiveHabitatClaim: true }) return;
+            var cell = UI.MouseCell();
+            var options = registry.HabitatMembers(spring.HabitatId).Select(record =>
+            {
+                int revision = record.CustodyRevision;
+                return new FloatMenuOption($"{record.SpeciesDefName} {record.Id}", () =>
+                    Report(registry.TryWithdrawHabitat(spring, record.Id, revision, cell, out _, out _, out string reason),
+                        reason, "Withdrew dormant Gu from the spring."));
+            }).ToList();
+            if (options.Count == 0) Messages.Message("This spring holds no dormant Gu.", MessageTypeDefOf.RejectInput, false);
+            else Find.WindowStack.Add(new FloatMenu(options));
+        }
+
         [DebugAction("Project GU", "Put selected dormant Gu in inventory", actionType = DebugActionType.ToolMapForPawns,
             allowedGameStates = AllowedGameStates.PlayingOnMap)]
         private static void TakeDormantGu(Pawn pawn)

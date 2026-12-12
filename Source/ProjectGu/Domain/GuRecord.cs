@@ -19,7 +19,7 @@ namespace ProjectGu.Domain
 
     public enum GuManifestationKind { Pawn = 1, Thing = 2 }
 
-    public enum GuContainerKind { MortalAperture = 1, WorldSite = 2 }
+    public enum GuContainerKind { MortalAperture = 1, WorldSite = 2, Habitat = 3 }
 
     /// <summary>Why an otherwise living record cannot currently be acted on. None means resolved.</summary>
     public enum GuUnresolvedCause

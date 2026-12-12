@@ -105,7 +105,9 @@ namespace ProjectGu.Domain
         HostDied = 6,
         Operator = 7,
         Extracted = 8,
-        Escaped = 9
+        Escaped = 9,
+        HabitatDeposit = 10,
+        HabitatWithdrawal = 11
     }
 
     /// <summary>One significant lifecycle fact with its evidence. Ordinary physical movement is never recorded.</summary>

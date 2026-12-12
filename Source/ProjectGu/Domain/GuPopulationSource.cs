@@ -144,7 +144,8 @@ namespace ProjectGu.Domain
         /// <summary>Inside the custody guard, before any source, asset or native call.</summary>
         Preflight = 8,
         /// <summary>After publication, before the committed creation's asset is spent.</summary>
-        AssetSettlement = 9
+        AssetSettlement = 9,
+        HabitatStaged = 10
     }
 
     internal static class GuTransactionProbe

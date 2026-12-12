@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectGu.Contracts;
 using System.Linq;
 using ProjectGu.Domain;
 using RimWorld;
@@ -14,6 +15,11 @@ namespace ProjectGu
     /// </summary>
     public sealed partial class GuIndividualRegistry : GameComponent
     {
+        public IGuAccessPolicy AccessPolicy { get; set; } = new GuAllowAllAccess();
+
+        internal bool AllowsAccess(GuAccessOperation operation, Pawn actor, GuRecord record) =>
+            AccessPolicy?.Allows(operation, actor, record.Id) ?? true;
+
         private List<GuRecord> records = new();
         private List<GuIndividualV1> legacyV1;
 
@@ -143,6 +149,7 @@ namespace ProjectGu
             if (record.Placement == GuPlacementKind.Manifested)
                 return projectionOf.TryGetValue(record.Id, out var thing) && MatchesManifestation(record, thing) ? record : null;
             if (record.ContainerKind == GuContainerKind.WorldSite) return record.LastKnown?.HasTile == true ? record : null;
+            if (record.ContainerKind == GuContainerKind.Habitat) return HabitatOf(record) != null ? record : null;
             return apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record) ? record : null;
         }
 
@@ -171,6 +178,10 @@ namespace ProjectGu
             {
                 if (record.ContainerKind == GuContainerKind.WorldSite)
                     return (record.IsUnresolved ? GuObservedForm.Unavailable : GuObservedForm.WorldSite, record.ContainerId, null, null);
+                if (record.ContainerKind == GuContainerKind.Habitat)
+                    return HabitatOf(record) is { } habitat && !record.IsUnresolved
+                        ? (GuObservedForm.Contained, record.ContainerId, null, habitat.parent.Map)
+                        : (GuObservedForm.Unavailable, record.ContainerId, null, null);
                 bool bound = !record.IsUnresolved && apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record);
                 if (!bound) return (GuObservedForm.Unavailable, record.ContainerId, record.AnchorHint, null);
                 var host = apertureOf[record.Id].pawn;

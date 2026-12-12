@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using ProjectGu.Contracts;
 using ProjectGu.Domain;
 using Verse;
 
@@ -44,6 +45,8 @@ namespace ProjectGu
             string apertureId = aperture.EnsureApertureId();
             reason = "This aperture has no free capacity.";
             if (ApertureClaimCount(aperture) >= MortalApertureCapacity) return false;
+            reason = "The Gu access policy does not allow aperture storage.";
+            if (!AllowsAccess(GuAccessOperation.ApertureStore, host, record)) return false;
 
             Map map = host.Map;
             IntVec3 position = host.Position;
