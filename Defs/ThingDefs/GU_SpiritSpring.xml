@@ -34,7 +34,12 @@
     <defName>GU_SpiritSpring</defName>
     <label>spirit spring (prototype)</label>
     <description>A concentration of primeval energy found in spirit spring caverns. An active spring spends its reserve to produce physical primeval stones. Its local Hope Gu can support natural awakening ceremonies.</description>
-    <thingClass>Building</thingClass>
+    <thingClass>ProjectGu.Springs.Building_GuSpiritSpring</thingClass>
+    <inspectorTabs><li>ITab_Bills</li></inspectorTabs>
+    <recipes>
+      <li>GU_NourishSpring</li>
+      <li>GU_NourishSpringGuYue</li>
+    </recipes>
     <graphicData>
       <texPath>ProjectGU/SpiritSpringSeep</texPath>
       <graphicClass>ProjectGu.Presentation.Graphic_GuSpringWater</graphicClass>

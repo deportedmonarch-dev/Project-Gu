@@ -42,6 +42,16 @@
         <!-- Clan treasury and stores. -->
         <li Class="ScenPart_StartingThing_Defined">
           <def>StartingThing_Defined</def>
+          <thingDef>GU_AncestralMoonlightManual</thingDef>
+          <count>1</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
+          <thingDef>GU_MoonOrchidSeeds</thingDef>
+          <count>6</count>
+        </li>
+        <li Class="ScenPart_StartingThing_Defined">
+          <def>StartingThing_Defined</def>
           <thingDef>GU_PrimevalStone</thingDef>
           <count>60</count>
         </li>

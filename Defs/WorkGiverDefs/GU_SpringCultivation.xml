@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorkGiverDef>
+    <defName>GU_DoSpringBills</defName>
+    <label>nourish spirit springs</label>
+    <giverClass>WorkGiver_DoBill</giverClass>
+    <workType>Growing</workType>
+    <priorityInType>110</priorityInType>
+    <verb>nourish</verb>
+    <gerund>nourishing</gerund>
+    <fixedBillGiverDefs><li>GU_SpiritSpring</li></fixedBillGiverDefs>
+    <requiredCapacities><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
+</Defs>

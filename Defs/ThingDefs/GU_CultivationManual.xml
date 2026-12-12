@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <RulePackDef>
+    <defName>GU_MoonlightManualTitle</defName>
+    <rulePack>
+      <rulesStrings><li>title->Ancestral Moonlight Manual</li></rulesStrings>
+    </rulePack>
+  </RulePackDef>
+  <RulePackDef>
+    <defName>GU_MoonlightManualDescription</defName>
+    <rulePack>
+      <rulesStrings><li>desc->The Gu Yue clan's inherited instructions for cultivating Moon Orchid habitat.</li></rulesStrings>
+    </rulePack>
+  </RulePackDef>
+  <ThingDef ParentName="BookBase">
+    <defName>GU_AncestralMoonlightManual</defName>
+    <label>ancestral Moonlight manual</label>
+    <description>A Gu Yue manual describing how to enrich a spirit spring and nurture the Moon Orchids that host Moonlight Gu. A colonist can study it without consuming it.</description>
+    <!-- Temporary Core book graphics pending approval of dedicated manual artwork. -->
+    <graphicData>
+      <texPath>Things/Item/Book/Novel/Novel</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+    </graphicData>
+    <statBases>
+      <MarketValue>200</MarketValue>
+      <Beauty>2</Beauty>
+    </statBases>
+    <comps>
+      <li Class="CompProperties_Book">
+        <pickWeight>0</pickWeight>
+        <nameMaker>GU_MoonlightManualTitle</nameMaker>
+        <descriptionMaker>GU_MoonlightManualDescription</descriptionMaker>
+        <openGraphic>
+          <texPath>Things/Item/Book/Novel/Novel_Open</texPath>
+          <graphicClass>Graphic_Multi</graphicClass>
+        </openGraphic>
+        <verticalGraphic>
+          <texPath>Things/Item/Book/Novel/Novel_Vertical</texPath>
+          <graphicClass>Graphic_Multi</graphicClass>
+        </verticalGraphic>
+        <doers><li Class="ProjectGu.Springs.GuMoonlightManualProperties" /></doers>
+      </li>
+    </comps>
+    <thingSetMakerTags Inherit="False" />
+  </ThingDef>
+</Defs>

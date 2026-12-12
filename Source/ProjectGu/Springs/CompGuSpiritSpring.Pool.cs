@@ -64,7 +64,11 @@ namespace ProjectGu.Springs
 
         private void RegisterPoolLight()
         {
-            if (!GuPocketSiteDef.IsSpringCavern(parent.Map)) return;
+            if (!GuPocketSiteDef.IsSpringCavern(parent.Map))
+            {
+                poolLight = parent.Map.glowGrid.RegisterCustomGlower(parent.Position, 3.5f, new ColorInt(54, 75, 83));
+                return;
+            }
             parent.Map.events.TerrainChanged += InvalidatePool;
             poolDirty = true;
             RefreshPoolLight();

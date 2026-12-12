@@ -107,6 +107,7 @@ namespace ProjectGu.Springs
             Scribe_Values.Look(ref resourceId, "guSpringResourceId");
             Scribe_Values.Look(ref inertSpring, "guSpringInert");
             if (ManagedSpring) return;
+            Scribe_Deep.Look(ref legacyNourishment, "guNourishment");
             if (Scribe.mode == LoadSaveMode.Saving) SyncLegacyShadows();
             Scribe_Values.Look(ref nextProductionTick, "guNextProductionTick", -1);
             Scribe_Values.Look(ref nextManifestationTick, "guNextSpringManifestation", -1);
@@ -400,6 +401,7 @@ namespace ProjectGu.Springs
             if (!parent.Spawned || parent.Map == null || Find.TickManager == null || ManagedSpring && !UniqueHabitat) return;
             RefreshPoolLight();
             int now = Find.TickManager.TicksGame;
+            TickNourishment(now);
             if (UsesCavernFlora && now >= FloraDeadline)
             {
                 CavernFloraStep();
@@ -459,6 +461,7 @@ namespace ProjectGu.Springs
                 "\nPurity: " + (ManagedSpring ? Profile?.purityPercent ?? 0 : Props.purityPercent) + "%" +
                 "\nPrimeval stones produced: " + ProductionLifetime + "; next: " + (Reserve > 0 ? ProductionDue : "reserve exhausted") +
                 "\nSpirit flora: " + currentHabitatPatches + " patches (support " + floraSupport + ")" +
+                $"\nNourishment: {BasicNourishment} basic, {GuYueNourishment} Gu Yue" +
                 InspectPopulation() +
                 (Reserve <= 0 ? "\nReserve exhausted: Hope Gu reproduction suspended"
                     : floraSupport > 0 ? "\nHabitat supports Hope Gu reproduction" : "\nNo habitat: reproduction suspended") +

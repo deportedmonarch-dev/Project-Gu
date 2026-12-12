@@ -56,7 +56,8 @@ public sealed partial class LiveLifecycleChecks : GameComponent
 
     private void StartedNewGameCheck()
     {
-        if (Fr01bFixture) Run(ExerciseFr01b, "new");
+        if (SpringCultivationFixture) Run(ExerciseSpringCultivation, "new");
+        else if (Fr01bFixture) Run(ExerciseFr01b, "new");
         else if (Fr01bCoreProbe) Run(ExerciseFr01bCore, "new");
         else if (ClanSession) StartClanSessionGame();
         else if (GenCommandLine.CommandLineArgPassed("gupriority0bootstrap"))
@@ -76,7 +77,10 @@ public sealed partial class LiveLifecycleChecks : GameComponent
 
     private void LoadedGameCheck()
     {
-        if (Fr01bFixture) Run(VerifyFr01bReload, "reload");
+        if (GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")) springCultivationVisual = SpringCultivationVisual().GetEnumerator();
+        else if (GenCommandLine.CommandLineArgPassed("guspringcultivationupgrade")) Run(VerifySpringCultivationUpgrade, "upgrade");
+        else if (SpringCultivationFixture) Run(VerifySpringCultivationReload, "reload");
+        else if (Fr01bFixture) Run(VerifyFr01bReload, "reload");
         else if (Fr01bCoreProbe) Run(VerifyFr01bCoreReload, "reload");
         else if (HuntingZones && GenCommandLine.CommandLineArgPassed("guhuntingzonesvisual"))
             huntingVisual = HuntingZonesVisual().GetEnumerator();
@@ -149,6 +153,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
     public override void GameComponentUpdate()
     {
         UpdateAlpha2Visual();
+        UpdateSpringCultivationVisual();
         UpdateHuntingVisual();
         if (pending == null || LongEventHandler.AnyEventNowOrWaiting) return;
         Action run = pending;

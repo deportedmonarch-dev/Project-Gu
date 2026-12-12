@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ResearchProjectDef>
+    <defName>GU_SpringCultivation</defName>
+    <label>spirit spring cultivation</label>
+    <description>Learn to invest personal primeval essence into a spirit spring to tend its spiritual vegetation.</description>
+    <tab>GU_Cultivation</tab>
+    <baseCost>300</baseCost>
+    <techLevel>Neolithic</techLevel>
+    <researchViewX>0</researchViewX>
+    <researchViewY>1</researchViewY>
+  </ResearchProjectDef>
+  <ResearchProjectDef>
+    <defName>GU_GuYueCultivation</defName>
+    <label>Gu Yue cultivation</label>
+    <description>Adapt the Gu Yue clan's method of nourishing Moon Orchids and their habitat. A colonist must first study the ancestral Moonlight manual by reading it.</description>
+    <tab>GU_Cultivation</tab>
+    <prerequisites><li>GU_SpringCultivation</li></prerequisites>
+    <baseCost>450</baseCost>
+    <techLevel>Neolithic</techLevel>
+    <researchViewX>1</researchViewX>
+    <researchViewY>1</researchViewY>
+  </ResearchProjectDef>
+</Defs>

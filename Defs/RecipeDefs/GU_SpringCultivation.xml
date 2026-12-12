@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ProjectGu.Springs.GuSpringNourishmentRecipe>
+    <defName>GU_NourishSpring</defName>
+    <label>nourish spirit spring</label>
+    <description>Spend three primeval essence to replenish the spring's basic nourishment. A repeating bill pauses automatically while the reserve is well supplied.</description>
+    <jobString>Nourishing the spirit spring.</jobString>
+    <essenceCost>3</essenceCost>
+    <workAmount>600</workAmount>
+    <requiredGiverWorkType>Growing</requiredGiverWorkType>
+    <workSkill>Plants</workSkill>
+    <researchPrerequisite>GU_SpringCultivation</researchPrerequisite>
+  </ProjectGu.Springs.GuSpringNourishmentRecipe>
+  <ProjectGu.Springs.GuSpringNourishmentRecipe>
+    <defName>GU_NourishSpringGuYue</defName>
+    <label>nourish Moon Orchid habitat</label>
+    <description>Spend three primeval essence on the Gu Yue method to support Moon Orchids. Orchids can spread from living plants on suitable ground.</description>
+    <jobString>Nourishing the Moon Orchid habitat.</jobString>
+    <specialized>true</specialized>
+    <essenceCost>3</essenceCost>
+    <workAmount>600</workAmount>
+    <requiredGiverWorkType>Growing</requiredGiverWorkType>
+    <workSkill>Plants</workSkill>
+    <researchPrerequisite>GU_GuYueCultivation</researchPrerequisite>
+  </ProjectGu.Springs.GuSpringNourishmentRecipe>
+</Defs>
