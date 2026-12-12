@@ -87,6 +87,9 @@ namespace ProjectGu
                 foreach (Pawn pawn in map.mapPawns.AllPawnsSpawned)
                     if (pawn != null && !pawn.Dead)
                     {
+                        // A passing visitor or raider without cultivation history needs no durable identity.
+                        if (!pawn.IsColonist && !store.ByPawn.ContainsKey(pawn)
+                            && pawn.health?.hediffSet?.GetFirstHediffOfDef(ApertureDef) is not Hediff_Aperture) continue;
                         GuCultivatorRecord record = GetOrCreate(pawn);
                         if (record != null) SyncMortalStatus(pawn, record);
                     }
