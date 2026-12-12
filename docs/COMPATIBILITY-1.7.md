@@ -4,20 +4,27 @@
 
 1. Reference the locally installed 1.7 game assemblies. Do not check proprietary game DLLs into git.
 2. Use `net10.0` and emit only `1.7/Assemblies/ProjectGu.dll`. Never package a 1.6 build.
-3. Avoid Harmony, reflection, private methods, Unity engine bindings, and external mod dependencies in prototype 0.1.
+3. Harmony 3 is a declared dependency. Production uses manually registered native patches; each patch target is verified per profile on the current build. Avoid reflection on private members and Unity engine bindings where a public API exists. Add no other third-party dependency without an owner decision ([D2, D4](DECISIONS.md#dependencies-and-compatibility)).
 4. Use game-supported XML Defs, `GameComponent`, `Hediff`, and `Scribe_Values` for persistence.
 5. Keep serialized keys (`guAptitude`, `guRank`, `guEssence`) and XML `defName` / `packageId` stable so old Project GU saves remain recognizable.
 6. Before upgrading a 1.7 beta to a newer beta or 1.7 stable: back up the mod, branch/tag the code, archive a test save, build against the updated game DLLs, run static validation, then load old and new test saves.
 7. Test at 1x/3x speed, spawn new pawns, move between maps, and verify no duplication and correct state after reload. Check error log.
 8. If a beta engine API changes, edit code at one integration point; keep rules in self-contained classes rather than scattered engine patches.
-9. Postpone Harmony until necessary. If introduced, explicitly target Harmony 3 and test every patch with the current 1.7 build.
+9. Prefer a native extension point over a Harmony patch. Keep new patches confined to the owning subsystem's patch class.
+
+## DLC policy (owner decision D1–D3, 2026-12-12)
+
+- **Canonical environment:** Core plus all five official DLCs (Royalty, Ideology, Biotech, Anomaly, Odyssey). Owner-acceptance candidates are verified here.
+- **Core-only:** a lightweight smoke profile while Core-only remains supported.
+- **Runtime dependencies:** none beyond Harmony. A DLC becomes mandatory only when an actual gameplay or engineering requirement justifies it. Biotech and Ideology are the strongest candidates. DLC-specific content uses `MayRequire` or `ModsConfig` gating until then.
+- Recommend native DLC functionality over recreating equivalent systems.
 
 ## Version verification gates
 
 - Build: `./scripts/verify.ps1` (PowerShell).
-- In-game: `docs/TEST-PLAN.md`.
+- Verification depth: [risk tiers](VERIFICATION-TIERS.md).
 - Archive release notes: `docs/RELEASE-CHECKLIST.md`.
-- Use an isolated test save and a lightweight mod list (Core + Project GU) when debugging.
+- When isolating a defect, a lightweight mod list (Core + Harmony + Project GU) is still useful. The canonical verification environment is all DLCs.
 
 Useful references:
 - https://rimworldwiki.com/wiki/Modding_Tutorials/RimWorld_1.7_Mod_Updates

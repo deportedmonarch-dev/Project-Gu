@@ -8,5 +8,5 @@
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li></loadAfter>
-  <description>RimWorld 1.7 (Waylith). Project GU 0.2.5 development build with persistent underground spirit springs, native Spirit Grass and Moon Orchid cultivation on primeval qi-rich soil, physical primeval stones, natural awakening that consumes mature Hope Gu, and a provisional developer-only individual Gu framework.</description>
+  <description>RimWorld 1.7 (Waylith). Alpha 6 development build of a Reverend Insanity-inspired cultivation sandbox: apertures, awakening and Rank 1 cultivation; individually tracked Gu with capture, refinement, feeding and abilities; persistent underground spirit springs with Spirit Grass and Moon Orchids; wild and regional Gu ecology; and Gu hunting with lures, hunting zones and autonomous scouting.</description>
 </ModMetaData>

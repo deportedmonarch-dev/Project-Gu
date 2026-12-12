@@ -1,6 +1,60 @@
 # Project GU roadmap
 
-Target RimWorld 1.7 Waylith / .NET 10. See [project vision](PROJECT-VISION.md) for design requirements and [architecture](../ARCHITECTURE.md) for current save ownership and open defects.
+Target RimWorld 1.7 Waylith / .NET 10. See [project vision](PROJECT-VISION.md) for design requirements and [architecture](../ARCHITECTURE.md) for current save ownership and open defects. Owner decisions are in the [decision register](DECISIONS.md).
+
+## Current state (2026-12-12)
+
+- **Accepted head:** `26275c7` on `feature/alpha6-gu-hunting`, RimWorld 1.7.5028 rev893. It contains every accepted line through Alpha 6 Slice 5A-4a. `main` (`229df4e`, v0.2.5) is a fast-forwardable ancestor; see the [consolidation procedure](agent/CONSOLIDATION-AND-TRACKS.md).
+- **Playable today:**
+  - Southern Border clan start;
+  - awakening and Rank 1 cultivation (Initial through Peak);
+  - capture, will-enforcement refinement and aperture storage;
+  - Moonblade, Liquor Worm and Stone Skin abilities;
+  - Black and White Boar bodily cultivation;
+  - Gu feeding and starvation;
+  - Moon Orchid and Spirit Grass cultivation;
+  - underground spirit springs with automatic hauling;
+  - wild and regional ecology;
+  - Gu hunting with lures, hunting zones and autonomous scouting.
+- **In flight:** FR-01a (this documentation consolidation). Next: FR-01b reinforcement, then Slice 5B.
+
+## Strategic direction (December 2026)
+
+Owner decisions [S1–S9](DECISIONS.md#strategy-and-process).
+
+- **Gameplay first.** New infrastructure needs a gameplay consumer. Extend verified systems, reuse native and DLC functionality, and bundle low-risk content into **content chunks**. Reserve **slices** for persistence, custody and high-risk simulation; use **patches** for fixes. Verify by [risk tier](VERIFICATION-TIERS.md).
+- **Two cooperating tracks:**
+  - **Track A, foundational gameplay:** FR-01b, Slice 5B artificial production, broader ecology content, refinement, cultivation progression.
+  - **Track B, immortal feasibility:** the [feasibility gate](IMMORTAL-FEASIBILITY-GATE.md), then immortal aperture and dropped-land continuity, then initial immortal gameplay.
+
+  Hunting, research and crafting stations, spring development and managed propagation are foundational gameplay that immortal cultivation will reuse. The deadline must not hollow them out.
+- **December 31, 2026 target:** an initial playable immortal vertical slice. Its objectives, in order:
+  1. managed Moonlight production;
+  2. Ranks 2–5;
+  3. Rank 6 ascension;
+  4. immortal essence;
+  5. individually associated immortal apertures;
+  6. blessed-land generation;
+  7. entry, exit and persistence;
+  8. initial blessed-land production.
+
+  The [feasibility gate](IMMORTAL-FEASIBILITY-GATE.md#effort-estimate-and-the-december-31-target-inference) gives the assessment and the proposed smallest scope reduction. Advanced attainment, full Society Core integration, the complete Gu Yue scenario, advanced combat, elaborate tribulations, Treasure Yellow Heaven and comprehensive off-map immortal simulation need not come first.
+
+### Alpha 6 post-5A sequence (original plan, preserved)
+
+From the [Alpha 6 delivery order](ALPHA-6-IMPLEMENTATION-AND-VERIFICATION.md#delivery-order):
+- **Slice 5, artificial propagation and introduction.** Now Slice 5B: Moonlight founding, managed habitats, visible development, harvest collection, spring nourishment, knowledge manuals, feeding pillars ([decisions B1–B20](DECISIONS.md#alpha-6-slice-5b--artificial-production-gameplay-implementation-belongs-to-5b)).
+- **Slice 6, broader presentation and content.** The first non-animal discovery or presentation role. A Thing adapter only when needed. Spring profiles extended with underground flora and Earth, Water, stone or hibernating content as it is defined. Resource-point relocation stays future scope.
+
+Standing follow-ups that are not superseded by the December target:
+- exhausted-spring decay;
+- physical Liquor Worm hunting equipment;
+- wild Hope Gu artwork;
+- Gu identity diagnostics;
+- advanced lures and traps;
+- beast phantoms and the Strength Path;
+- species-specific refinement recipes;
+- the Bone Scholar milk spring and Blood Path methods.
 
 ## Delivered milestones
 
@@ -31,8 +85,8 @@ Target RimWorld 1.7 Waylith / .NET 10. See [project vision](PROJECT-VISION.md) f
 | Phase 3B increment 3 | Timed, essence-consuming will-enforcement for ordinary mortal Gu. Allegiance changes only when the durable process completes. | Focused managed checks and RimWorld 1.7.5014 rev1195 `Slice3B3C` passed. Forced interruption retained progress and sunk essence; an active job saved, resumed in a fresh process, completed, and authorized the same Gu into its owner's aperture. Evidence: `tests/obj/Priority0-7fe02bf658f54ba38e75c4c78bc24726`. |
 | Playable Alpha 1 | Southern Border Clan founding, awakening, natural Hope Gu acquisition, interrupted refinement and aperture storage in one fresh colony. | RimWorld 1.7.5014 rev1195 passed the three-stage native Alpha 1 lifecycle and eight accepted-feature regression stages. Graphical player acceptance remains open. [Player flow and evidence](ALPHA-1-SOUTHERN-BORDER.md). |
 | Rank 1 cultivation foundation | Paid aperture-wall nourishment, Initial through Peak advancement, and mixed-quality essence in the existing aperture. | A fresh Southern Border Clan reached Peak through player commands on RimWorld 1.7.5014 rev1195. Active cultivation and the final four-quality stock survived fresh-process reloads. [Rules, integration contract and verification](RANK-1-CULTIVATION.md). |
-| Alpha 4A Aperture interface | Native Aperture inspection tab (Cultivation, Gu, Techniques, Foundation) with a layered living primeval sea, shared revalidating aperture actions, individual Gu cards, a Gu technique reference and a will-enforcement effect. On `feature/alpha4a-aperture-tab`, not merged. | Managed checks, native `Alpha4A` and rendered `Alpha4AVisual` campaigns, and accepted-feature regressions. Owner acceptance pending. [Interface, art pipeline and evidence](ALPHA-4A-APERTURE-INTERFACE.md). |
-| Alpha 5A Gu feeding | Species-defined feeding and persistent individual nourishment; Liquor Worm drinks beer, Moonlight Gu eats moon orchid petals harvested from living orchids; physical feeding jobs, routine feeding by Gu Masters, hunger, withering and starvation death; Aperture Gu page integration. On `feature/alpha5a-gu-feeding`, not merged. | Managed checks, native `Alpha5A` and rendered `Alpha5AVisual` campaigns, and accepted-feature regressions. Owner acceptance pending. [Rules, balance and evidence](ALPHA-5A-GU-FEEDING.md). |
+| Alpha 4A Aperture interface | Native Aperture inspection tab (Cultivation, Gu, Techniques, Foundation) with a layered living primeval sea, shared revalidating aperture actions, individual Gu cards, a Gu technique reference and a will-enforcement effect. Merged into the Alpha 6 line. | Managed checks, native `Alpha4A` and rendered `Alpha4AVisual` campaigns, and accepted-feature regressions. Included in the owner-accepted Alpha 5B integration (`c86bf6b`); no separate 4A acceptance record. [Interface, art pipeline and evidence](ALPHA-4A-APERTURE-INTERFACE.md). |
+| Alpha 5A Gu feeding | Species-defined feeding and persistent individual nourishment; Liquor Worm drinks beer, Moonlight Gu eats moon orchid petals harvested from living orchids; physical feeding jobs, routine feeding by Gu Masters, hunger, withering and starvation death; Aperture Gu page integration. Merged into the Alpha 6 line. | Managed checks, native `Alpha5A` and rendered `Alpha5AVisual` campaigns, and accepted-feature regressions. Included in the owner-accepted Alpha 5B integration (`c86bf6b`); no separate 5A acceptance record. [Rules, balance and evidence](ALPHA-5A-GU-FEEDING.md). |
 | Alpha 5B gameplay integration | Moon orchids as ordinary crops (double-click selection, right-click harvest and seed gathering with reasons); the Project GU plant framework with seed-gated sowing; autonomous surface dispatch with a dedicated Underground hauling priority and fair cargo rotation; background Gu provisioning with a Storage Gu extension point; luminous Hope Gu ambience, spring encounter guidance, capture in spirit grass, registry-safe developer spawning and verified cultivation/Rest separation. | Owner accepted `c86bf6bdc898ce0b06ea0d9cb8db5e5342c8d740` on 2026-11-26 after the final gameplay retest. The verified development baseline is `integration/alpha5b`, with managed, native, historical-save and installer upgrade evidence. Intermittent regression records remain open. [Owner acceptance](ALPHA-5B-PLAYTEST-CORRECTIONS.md#final-owner-acceptance) · [Integration verification](ALPHA-5B-PLAYTEST-CORRECTIONS.md#integration-verification) · [Open regressions](ALPHA-5B-PLAYTEST-CORRECTIONS.md#open-regression-records) |
 | Alpha 6 Slice 0 registry transaction foundation | Owner-authorized materialization, durable replay receipts and debit evidence, exact rollback or one counted unresolved claim, and guarded lure settlement. | Engineering accepted at `b9612e5` on `feature/alpha6-wild-gu-ecology`. All eight findings reviewed against 19 native failure reproductions and the 31/31 regression campaign. Owner acceptance is pending. [Engineering acceptance](ALPHA-6-SLICE-0-CORRECTIONS.md#engineering-acceptance) · [Slice 1A preparation](ALPHA-6-IMPLEMENTATION-AND-VERIFICATION.md#slice-1a-implementation-preparation) |
 | Alpha 6 Slice 1A surface ecology | Natural Black Boar Gu populations, proximity and deliberate discovery, capture, refinement and five-day feeding. Shared wild physiology and native animal exclusions. | The owner accepted `67c1a30` on RimWorld 1.7.5021 rev1365 with deferred manual checks and no blocking defects. [Owner acceptance](ALPHA-6-SLICE-1A.md#owner-acceptance) · [Automated verification](ALPHA-6-SLICE-1A.md#verification) |
@@ -45,10 +99,10 @@ Target RimWorld 1.7 Waylith / .NET 10. See [project vision](PROJECT-VISION.md) f
 | 0.2.5 owner acceptance | Rendered controlled lifecycle, including aperture save and reload. | Owner reported an active Rank 1 developer Gu at revision 5 with cohort provenance and adult debit retained, and no red errors during the successful run. [Owner evidence and inventory follow-up](IMPLEMENTATION-0.2.5.md#owner-acceptance-and-inventory-follow-up). |
 | 0.2.5 ordinary inventory acceptance | Ordinary pickup and Gear drop outside Development Mode. | The owner reported 10/10. The relayed screenshot showed a Rank 1 developer Gu at revision 7 in `DormantInventory` custody with no reported quarantine. `VanillaGuInventory` passed separately. [Release readiness](RELEASE-0.2.5.md#ordinary-inventory-acceptance). |
 | V2 engine investigation | `V2EngineProbe` characterization of native death, downing, imprisonment, stripping, destruction, map removal and world-pawn GC against Schema V1. | Native run on 1.7.5014 rev1195 with fresh-process reload: all 11 scenario records quarantined. A comp read V1 keys on 7 of 7 projections. [Engine investigation](ENGINE-1.7-GU-V2-INVESTIGATION.md). |
-| Gu Framework V2 Phase 1 | Schema V2 records, pure queries, component manifestation, reconciliation, transitional aperture identity, V1 migration, Gear guard removed. On `feature/gu-framework-v2`, not merged. | All Gu fixtures, V1 migration of 41 records from 7 real V1 saves, the regression suite and the benchmark passed natively. [Phase 1 journal](IMPLEMENTATION-V2.md). |
+| Gu Framework V2 Phase 1 | Schema V2 records, pure queries, component manifestation, reconciliation, transitional aperture identity, V1 migration, Gear guard removed. Merged into the Alpha 6 line. | All Gu fixtures, V1 migration of 41 records from 7 real V1 saves, the regression suite and the benchmark passed natively. [Phase 1 journal](IMPLEMENTATION-V2.md). |
 | Gu Framework V2 Phase 1 rendered acceptance | Spawn, dormancy, pickup and aperture storage of one Gu shown in owner screenshots. Reload and release reported by the owner. | Revisions matched the V2 rules with no unresolved or quarantine state. [Journal](IMPLEMENTATION-V2.md#owner-rendered-acceptance). |
-| Gu Framework V2 Phase 2 | Terminal outcomes, deceased-host custody, escape on body destruction, world-location custody and preservation policy, selective GC retention, operator recovery, compaction, dormant Gu hauling, Anomaly gate replaced. On `feature/gu-framework-v2`, not merged. | All Gu fixtures, Anomaly and Royalty/Biotech/Odyssey passes, V1 migration, regression and benchmark passed natively. [Phase 2 journal](IMPLEMENTATION-V2.md#phase-2--lifecycle-outcomes-recovery-and-hauling). |
-| M1 clan start (in progress) | `GU_SouthernBorderClan` scenario: awakened elder, prospective disciples, mortal workers, a spring pit at the start, ordinary spring travel and a starting economy. On `feature/m1-clan-start`, not merged. | Game-linked build, managed checks and automated native acceptance (start, ordinary travel, awakening, reload, second game, hauling, trading, obstructed start) passed. Owner rendered playthrough pending. [M1 status](M1-CLAN-START.md) |
+| Gu Framework V2 Phase 2 | Terminal outcomes, deceased-host custody, escape on body destruction, world-location custody and preservation policy, selective GC retention, operator recovery, compaction, dormant Gu hauling, Anomaly gate replaced. Merged into the Alpha 6 line. | All Gu fixtures, Anomaly and Royalty/Biotech/Odyssey passes, V1 migration, regression and benchmark passed natively. [Phase 2 journal](IMPLEMENTATION-V2.md#phase-2--lifecycle-outcomes-recovery-and-hauling). |
+| M1 clan start | `GU_SouthernBorderClan` scenario: awakened elder, prospective disciples, mortal workers, a spring pit at the start, ordinary spring travel and a starting economy. Merged into the Alpha 6 line. | Game-linked build, managed checks and automated native acceptance (start, ordinary travel, awakening, reload, second game, hauling, trading, obstructed start) passed. Owner rendered playthrough pending. [M1 status](M1-CLAN-START.md) |
 
 Evidence and test plans are recorded in the [0.2.4 release](RELEASE-0.2.4.md), [0.2.5 journal](IMPLEMENTATION-0.2.5.md), and [Slice 2 test plan](TEST-SLICE-0.2.5-2.md).
 
