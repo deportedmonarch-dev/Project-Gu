@@ -276,13 +276,19 @@ internal static class SourceTransactionChecks
         Check(replay < authority && authority < credential && credential < authorize && authorize < unique && unique < floor
             && floor < evidence && evidence < stale,
             "Receipt replay precedes independent authority, credential, authorization, ownership, evidence and revision checks");
-        int spawn = Index("TryPlaceStagedWildPawn(tx.Staged");
+        int spawn = Index("!PlaceSourceProjection(tx)");
         int owned = Index("if (byCreationEvent.ContainsKey(key)) return false;");
         int debit = Index("tx.Cohort.TryDebitForReceipt(key)");
         int recorded = Index("TryRecordSourceCreation(tx.Record");
-        int publish = Index("tx.Staged.SetReleaseSuppressed(false);");
+        int publish = Index("tx.Published = true;", spawn);
         Check(spawn < owned && owned < debit && debit < recorded && recorded < publish,
             "Native staging precedes the event ownership check, the debit, the receipt and publication");
+        int placeProjection = Index("private bool PlaceSourceProjection(SourceTransaction tx)");
+        int placePawn = Index("TryPlaceStagedWildPawn(pawn, tx.Record", placeProjection);
+        int placeThing = Index("GenPlace.TryPlaceThing(tx.Staged", placeProjection);
+        int exactThing = Index("placed == tx.Staged", placeThing);
+        Check(placeProjection < placePawn && placePawn < placeThing && placeThing < exactThing,
+            "Native placement uses the gated pawn path or keeps the exact staged dormant object");
         Check(!source.Contains("byCreationEvent[record.CreationEventKey] = record;\n            RaiseCommittedFloor(tx.FloorKey")
             && source.Contains("if (byCreationEvent.TryGetValue(record.CreationEventKey, out var claim) && claim != record) return false;"),
             "Event insertion refuses an existing claim instead of overwriting it");
