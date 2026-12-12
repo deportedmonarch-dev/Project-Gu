@@ -489,7 +489,7 @@ public sealed partial class LiveLifecycleChecks
         Check(perVisit < 20, $"Visiting one individual costs {perVisit:0.00} µs");
         File.WriteAllText(Alpha5AStatePath, JsonSerializer.Serialize(state with
         {
-            Tick = Now, Petals = TotalItems(cave, PetalDef),
+            Tick = Now, Records = registry.Records.Count, Petals = TotalItems(cave, PetalDef),
             Beer = TotalItems(cave, ThingDefOf.Beer) + TotalItems(Find.Maps.Single(map => map.IsPlayerHome), ThingDefOf.Beer)
         }));
         GameDataSaveLoader.SaveGame(Alpha5ALegacySource);
