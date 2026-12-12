@@ -566,4 +566,87 @@ The development probe ran on RimWorld 1.7.5028 rev893. Core runs were used for i
 | 1. Associate | Pass | `associate` in run `d7512db415674e6bb85d7439b5f5c7ef` created one hidden map parent for the clan elder's cultivator ID and refused a duplicate and a simulated exhausted address pool. Its ID, address and seeded terrain hash matched on the first reload. |
 | 2. Enter and exit | Pass | `travel` in the same run executed the 60-tick channel while drafted and undrafted. The exact carried Thing, packed stack and equipment survived. Draft changes and damage interrupted the channel, a downed pawn and non-owner were refused, and an injected post-despawn failure returned the pawn and cargo to the source. |
 | 3. Preserve | Pass | `preserve` and `preserve-reload` in run `9b5a69ac82d447d28f455e97ba9069df` retained the wall, steel stack of 23, resident, dormant and wild Gu, and the owner's aperture Gu. Rice grew from 0.070 to 0.307 across 120,000 loaded ticks. The fresh-process census retained the saved placements and values. |
-| 4. Travel | Pass | `travel` and `travel-reload` followed a native caravan at least five traversable tiles from home and tracked its companion caravan one tile onward while the owner was inside. Exit joined the moved caravan. The fixture also proved entry and exit from a new settlement, missing-anchor fallback to a surface caravan, and sole-member refusal before mutation. |
+| 4. Travel | Pass | `travel` and `travel-reload` followed a native caravan at least five traversable tiles from home and tracked its companion caravan one tile onward while the owner was inside. `inside-reload` in run `e7c9f65539844c51a7805588a43d78a5` rejoined the moved caravan, and `death-inside` loaded that save with both members. The fixture also proved entry and exit from a new settlement, missing-anchor fallback to a surface caravan, and sole-member refusal before mutation. |
+| 5. Unload and restore | Partial | 5a passed for the ledger fixture. 5b preserved the native holder and its contents through a fresh load and immediate restoration. It failed the strict exact-identity criterion after the restored map was saved and reloaded, when native compression recreated four Things. See the per-category results below. |
+| 6. Persist | Pass | Separate native processes loaded the save after map entry, entry from a travelling caravan, rejoining the moved caravan, and both death branches. The census independently checked the saved unloaded ledger and native holder, then checked the restored map against the documented compression rule. |
+| 7. Death transfer | Pass | `death-inside` and `final-reload` in run `05c0f6b19e0c4c2f98a69147aa196339`, and `death-outside` and `outside-reload` in run `f7838f0e05db43a891245753cd272ba0`, produced exactly one fixed site at the surface tile in separate branches from the same live-owner save. The original environment, contents, owner corpse, and all three Gu records survived. The owner's aperture Gu was in `DeceasedAperture` custody, and the resident successfully exited the inside-death branch to the surface tile. |
+| 8. Discovery | Pass | `dropped-reload` refused premature entry, used the caravan discovery option, admitted the companion and returned them to the surface with the original 23-steel stack. `final-reload` found the stack in the same companion's inventory. |
+| 9. Integrity | Pass | Checkpoints and explicit world-pawn GC conserved the fixture pawns, tracked Things and three Gu records without introducing quarantine or unresolved custody. The census distinguishes a caravan's physical custody from the world-pawn index that deep-saves its members. It rejected an earlier re-entry implementation that saved a caravan member's reference without that member's native record. Ledger reconstruction and native compression changed the specific Thing IDs described below. |
+
+### Unload and retention fidelity
+
+**5a passed for the fixture.** `unload` and `unloaded-reload` in run `f7838f0e05db43a891245753cd272ba0` proved occupied-map refusal, protection of a second environment under a map-specific removal guard, and restoration from 912 Thing rows and 515 terrain and roof runs. The seeded terrain hash matched. Both environment Gu passed through `WorldSite` and returned with their original individual IDs and one further custody revision each. Unload took 56.2 ms and restore took 327.6 ms. The ledger save was 6,366,909 bytes and the restored save was 6,416,769 bytes.
+
+**5b failed the exact-identity criterion and demonstrated a bounded native-holder path.** In runs `1c92f3ad3b654a0cae0196f75cfebc07` and `d245828689224e9f9a55987a3b3fd7d9`, all 914 held Things retained ID, Def, cell, rotation, stack count, quality, growth and fuel through a fresh-process holder reload and immediate respawn. The campfire retained 7 fuel, the revolver remained Excellent, and the rice retained growth 0.3074855. The subsequent ordinary map save and load recreated four compressible Things in their original cells. No plant growth changed in that pass. Unload took 101.6 ms and restore took 427.1 ms. The holder save was 6,455,538 bytes and the restored save was 6,420,056 bytes. The mechanism uses the native Thing hold and respawn pattern inspired by Odyssey. No gravship launch is required for this probe.
+
+The normal 5b path used `WorldSite` for the two environment Gu. A separate diagnostic directly held one dormant Gu in the parent. It retained the same native ID and custody revision across a fresh process, with observed form and custody both `OtherHolder`, no unresolved cause and no quarantine. The diagnostic ended while that Gu was held. It did not test direct-holder restoration, active wild Gu in the holder, or pawn retention.
+
+The timed holder variant uncovered a separate blocker. In all-DLC run `55bf5d62b5c5473596b8a65cc9705cc1`, `perf-lifted-8-1` reached `WorldObject.DoTick` → `ThingOwner.DoTick` → `Plant.TickLong` → `GridsUtility.IsPolluted`. The plant lacked a map, and the native pollution query threw. The holder row was stopped and its timings were excluded. The runner retains this negative reproduction as an opt-in through `PROJECTGU_IMMORTAL_PERF_LIFT=1`.
+
+| State | 5a ledger regeneration | 5b native holder and ledger grids |
+|---|---|---|
+| Terrain and roof | Regenerated terrain matched the initial hash. The stored current surface terrain and roof were reapplied cell by cell. Terrain layers, snow, pollution, fog and filth are outside the ledger. | Used the same regeneration and grid path. Retaining Things alone does not preserve these grids or layers. |
+| Inhabitants | The loaded path retained a resident. The unload refused ordinary pawns, including animals under the same precondition. The fixture resident was moved to the surface before unload. | The same precondition applied. No resident pawn or animal was lifted, and population health, needs and reproduction were not simulated while unloaded. |
+| Crops and plants | Def, cell, hit points and growth were carried forward. The loaded rice growth measurement is separate. | Native plants retained identity and their sampled growth through the brief lift. A timed run exposed a native plant tick that requires a map. Holders with ordinary plant ticking enabled cannot serve as dormant storage as tested. |
+| Ecology and Gu | The ledger stored ordinary plants and resource Things. The two environment Gu held stable individual IDs through `WorldSite`, with new native projections after recovery. Ecological regeneration, population dynamics and habitat continuity remain unmeasured. | Ordinary ecological Things used the holder. The verified Gu round trip used `WorldSite`. Direct retention of one dormant Gu was separately demonstrated through the holder save and reload. |
+| Structures and items | Def, stuff, position, rotation, hit points, quantity, quality and faction were restored under new Thing IDs. Art, tales, bills, power networks, arbitrary component state and stockpile settings are outside the ledger. Fuel was recorded for comparison and was not restored from ledger rows. | Native Thing fields survived the holder and immediate respawn. The later map reload changed the IDs of four compressible Things. Power networks and other map-level relationships require separate reconstruction. |
+| Environment state | Environment ID, owner history, hidden world parent, address and seed survived. The map was a new native instance. Areas, zones, temperature history, unfinished work and map-component state were not captured. | The holder preserved native Thing data with the same persistent environment record. Map-level systems, cross-Thing links and external references require their own coverage. |
+
+### Outcome levels
+
+| Level | Outcome | Scope |
+|---|---|---|
+| L1. Functional persistence | Pass | Association, channel transfer, time spent away, caravan access and fresh-process custody passed on a loaded environment. |
+| L2. Unload and restore | Partial | Guarded unloading, a scoped ledger restore and native Thing retention work for pawn-free fixtures. Full inhabited or exact-identity map restoration remains open. |
+| L3. Dropped-land continuity | Pass | Both death branches and discovery, entry and exit by another pawn passed with fresh-process continuity. |
+| L4. Multi-environment scalability | Partial | The 27 bare, furnished and ledger samples quantify tested costs at up to eight environments. The tick data do not establish a stable per-map slope or a practical ceiling. The native-holder stress row failed. |
+
+### Scaling measurements
+
+All five DLCs were enabled. The 75×75 map matrix used three fresh processes per cell, alternating the order. After 2,500 warmup ticks each process timed 12,500 ticks in five windows. These uncapped rates describe tick work in the headless fixture. The table uses the average of the three process means for mean tick time and derived TPS, the median of the three process values for percentiles, memory and load time, and the largest observed tick for max. Generation is the median of the generations through each count, with the first native tick included. Save sizes are from the prepared saves.
+
+The nine valid samples from `55bf5d62b5c5473596b8a65cc9705cc1` were combined with the 18 from `2a8836fed264471da2907dbe9ca4b2a3`. SHA-256 matched all nine prepared saves between campaigns. Raw `immortal-perf-*.json` and `timing-*.json` are under the respective local `tests/obj/Priority0-<run>/ImmortalGatePerf` directories. The runner could not independently validate system sleep events. Each row passed the native error check, except for the separately excluded holder stress row.
+
+| Fixture | Environments | Maps / addresses | TPS | Mean ms | p50 / p95 / p99 ms | Max ms | Heap / working set MiB | Save MiB | Load s | Generate ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bare | 0 | 1 / 0 | 1,421 | 0.704 | 0.439 / 1.788 / 2.929 | 74.386 | 610 / 1,137 | 9.32 | 5.48 | — |
+| Bare | 1 | 2 / 1 | 1,499 | 0.667 | 0.425 / 1.763 / 2.843 | 35.101 | 616 / 1,152 | 9.36 | 5.72 | 601.4 |
+| Bare | 4 | 5 / 4 | 1,381 | 0.724 | 0.475 / 1.863 / 2.991 | 38.990 | 663 / 1,219 | 9.43 | 5.93 | 175.2 |
+| Bare | 8 | 9 / 8 | 1,644 | 0.608 | 0.413 / 1.558 / 2.500 | 102.802 | 715 / 1,311 | 9.53 | 5.94 | 113.8 |
+| Furnished | 0 | 1 / 0 | 1,523 | 0.657 | 0.501 / 1.748 / 2.720 | 29.067 | 605 / 1,135 | 9.03 | 5.21 | — |
+| Furnished | 1 | 2 / 1 | 1,559 | 0.641 | 0.378 / 1.722 / 2.841 | 40.730 | 613 / 1,154 | 9.16 | 5.24 | 576.7 |
+| Furnished | 4 | 5 / 4 | 1,389 | 0.720 | 0.444 / 1.927 / 3.066 | 59.327 | 665 / 1,226 | 9.50 | 5.59 | 208.9 |
+| Furnished | 8 | 9 / 8 | 1,515 | 0.660 | 0.430 / 1.820 / 2.684 | 57.648 | 710 / 1,311 | 9.95 | 5.72 | 145.4 |
+| Ledger, 1 loaded | 8 | 2 / 8 | 1,447 | 0.691 | 0.435 / 1.855 / 3.313 | 30.077 | 621 / 1,163 | 10.04 | 5.88 | 145.4 |
+
+- **Tick cost and ceiling.** The fitted mean slopes were −0.00916 ms per bare environment and +0.00255 ms per furnished environment. The observed repeat variation exceeded the fitted effect. The bare slope yields no positive estimate. For furnished maps, the unconstrained formula gives 833 at 360 TPS and 1,924 at 180 TPS. Both clip to 32 at the hard limits of 127 maps and 32 addresses in the otherwise empty shared pool. Neither target has a defensible empirical ceiling from this matrix. Every tested mean fit within both budgets, with individual ticks above each budget.
+- **Cost of keeping an idle map loaded.** Eight bare maps used 105 MiB more managed heap and 174 MiB more process working set than the zero-map addition baseline. Save growth across counts fitted about 27,355 bytes per bare map and 120,112 bytes per furnished map. The furnished baseline came from reloading the same initial colony and writing a fresh save, so save increments are compared within each tier.
+- **Effect of unloading.** Seven furnished maps moved into the ledger lowered the median managed heap by 89 MiB and the working set by 148 MiB against eight furnished maps loaded. The ledger used 89,184 more save bytes overall, or about 12.4 KiB per converted map. Unloading the seven fixture maps took 6.1–38.9 ms each in prepare. The ledger row ran 15,000 ticks per repeat without a native error. The tick data did not resolve a savings estimate for an unloaded map.
+
+### Demonstrated platform feasibility
+
+- Cultivator identity can bind an independent native map. Location changes on the surface need not change the land or invalidate its access route.
+- A fixed surface site can preserve access to the same loaded environment after the owner's death and admit a new visitor.
+- A pawn-free environment can leave the loaded map set while its persistent parent and census remain available. Gu can be abstracted as individual `WorldSite` records and rematerialized with the same IDs.
+
+### Experimental limitations
+
+- The headless fixtures used a controlled climate and disabled ordinary storyteller incidents. They establish custody and simulation in the exercised paths. They leave UI, raids, quests and broader climate behavior open.
+- A reset to a normal native map save applies RimWorld's own compression rules after lift. Arbitrary map components, network state and inhabitant lifecycles need dedicated preservation.
+- The ledger and holder round trips crossed process boundaries with zero elapsed unloaded ticks. They provide no longitudinal measurement of ecology or crop progression while unloaded.
+
+### Scalable production architecture
+
+- Keeping an idle map loaded retains native map behavior and exact fixture continuity. Its measured bare-map cost is the baseline for a loaded-dormant candidate. An idle fixture still runs native map ticks. Selective tick omission and its correctness were outside the probe.
+- Native holders retain rich object state through a save but need grid and map-state reconstruction. The plant tick failure means native retention also needs a verified dormancy rule per held type. Normal map compression limits lasting native identity for some Things.
+- A hybrid of authoritative abstract records and materialized maps has evidence for the environment record, terrain and roof, a bounded contents ledger and Gu custody. It still needs explicit authority and progression rules for inhabitants, plant growth, ecology and environment-specific systems across materialization boundaries.
+
+### Unresolved engineering questions
+
+- Which resident pawns and animals must stay native, and which world custody and progression contracts can safely cover them while the map is absent?
+- Which construction, power, storage, zone, incident and resource states require full fidelity, and which can be reconstructed from an authoritative ledger?
+- How should persistent references distinguish ordinary compressible Things from objects whose identity remains significant after save and reload?
+- What native types can stay in an unloaded holder safely, and which need abstract state because their ticks require a live map?
+- How should populated dormant lands advance needs, crop growth and ecological resources, and what should happen when a simulation or restoration fails partway?
+
+**Recommendation.** Go for a bounded first playable slice on the verified loaded path, labelled experimental. Keep the scope to the proved ownership, access and continuity behaviors while production unload and scaling are evaluated.
