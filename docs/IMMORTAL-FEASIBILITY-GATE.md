@@ -1,6 +1,6 @@
-# Immortal Environment Feasibility Gate — proposed assignment
+# Immortal Environment Feasibility Gate
 
-**Status:** PROPOSED. Scope is prepared; **not executed**. Owner direction: [S3, S4, S9](DECISIONS.md#strategy-and-process).
+**Status:** EXECUTED and ACCEPTED 2026-12-12 ([S14](DECISIONS.md#strategy-and-process)) as a successful feasibility investigation: L1 and L3 passed, L2 and L4 partial. See [Results](#results-track-b-phase-2). The always-loaded path is an **experimental limitation, not the scalable production architecture** (S11). The probe stays development-only in the test mod; all evidence, including failed experiments, is preserved under `tests/obj/Priority0-*/ImmortalGate*` in the probe session worktree and summarized in Results. Owner direction: [S3, S4, S9](DECISIONS.md#strategy-and-process).
 **Track:** B. Worktree `Project-Gu-trackB`, branch `research/immortal-feasibility`, from consolidated `main`. See [tracks](agent/CONSOLIDATION-AND-TRACKS.md#3-parallel-tracks).
 **Agents:**
 - **Claude** designs the probe, reviews engine evidence and writes up results.
