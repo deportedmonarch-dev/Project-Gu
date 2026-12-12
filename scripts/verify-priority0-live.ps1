@@ -2,7 +2,7 @@ param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -850,6 +850,92 @@ Measure-Phase 'planning' {
             continue
         }
         New-ProfileConfig $saveData $name
+        # Immortal feasibility uses one serialized, disposable campaign.
+        if ($name -in @('ImmortalGate', 'ImmortalGatePerf')) {
+            if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw "$name must run alone with -Parallel 1." }
+            New-ProfileConfig $saveData $name
+            $unit = New-Unit $name $saveData "PASS $name. Evidence in $saveData"
+            if ($name -eq 'ImmortalGate') {
+                $immortalStages = @('associate', 'travel', 'preserve', 'preserve-reload', 'travel-reload', 'inside-reload',
+                    'death-inside', 'dropped-reload', 'final-reload', 'death-outside', 'outside-reload',
+                    'unload', 'unloaded-reload', 'lift', 'lifted-reload', 'restored-reload', 'held-gu', 'held-gu-reload')
+                # Resume from an earlier run's saved checkpoint. The first native process rechecks its census.
+                if ($env:PROJECTGU_IMMORTAL_RESUME) {
+                    $checkpoint = (Resolve-Path -LiteralPath $env:PROJECTGU_IMMORTAL_RESUME).Path
+                    $after = $env:PROJECTGU_IMMORTAL_RESUME_AFTER
+                    $index = [array]::IndexOf($immortalStages, $after)
+                    if ($index -lt 0 -or $index -ge $immortalStages.Count - 1 -or
+                        !(Test-Path -LiteralPath (Join-Path $checkpoint "immortal-$after.json") -PathType Leaf)) {
+                        throw 'ImmortalGate resume requires the previous census and its matching autostart save.'
+                    }
+                    New-Item -ItemType Directory -Path (Join-Path $saveData 'Saves') -Force | Out-Null
+                    foreach ($file in @(Get-ChildItem -LiteralPath $checkpoint -Filter 'immortal-*.json' -File)) {
+                        Add-Action $unit 'Copy' @{ From = $file.FullName; To = (Join-Path $saveData $file.Name) }
+                    }
+                    foreach ($file in @(Get-ChildItem -LiteralPath (Join-Path $checkpoint 'Saves') -Filter '*.rws' -File)) {
+                        Add-Action $unit 'Copy' @{ From = $file.FullName; To = (Join-Path $saveData "Saves/$($file.Name)") }
+                    }
+                    $stageSave = Join-Path $checkpoint "Saves/immortal-$after.rws"
+                    if (Test-Path -LiteralPath $stageSave -PathType Leaf) {
+                        Add-Action $unit 'Copy' @{ From = $stageSave; To = (Join-Path $saveData 'Saves/autostart.rws') }
+                    }
+                    $immortalStages = $immortalStages[($index + 1)..($immortalStages.Count - 1)]
+                }
+                foreach ($stage in $immortalStages) {
+                    if ($stage -in @('death-inside', 'death-outside', 'unload')) {
+                        if ($stage -eq 'death-inside') {
+                            Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/autostart.rws'); To = (Join-Path $saveData 'Saves/immortal-before-death.rws') }
+                        } else {
+                            Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/immortal-before-death.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                        }
+                    }
+                    Add-Launch $unit $stage ($stage -eq 'associate') $false "-guclanstart -guimmortal=$stage"
+                }
+            } else {
+                $cells = @('bare-0', 'furnished-8', 'bare-1', 'furnished-4', 'bare-4',
+                    'furnished-1', 'bare-8', 'furnished-0', 'ledger-8')
+                $repeats = 1..3
+                if ($env:PROJECTGU_IMMORTAL_RESUME) {
+                    $checkpoint = (Resolve-Path -LiteralPath $env:PROJECTGU_IMMORTAL_RESUME).Path
+                    if ($env:PROJECTGU_IMMORTAL_RESUME_AFTER -ne 'perf-repeat-1') {
+                        throw 'ImmortalGatePerf resume requires the first complete bare, furnished and ledger repeat.'
+                    }
+                    New-Item -ItemType Directory -Path (Join-Path $saveData 'Saves') -Force | Out-Null
+                    foreach ($cell in $cells) {
+                        $sample = Join-Path $checkpoint "immortal-perf-$cell-1.json"
+                        $prepared = "Saves/gu-immortal-$cell.rws"
+                        if (!(Test-Path -LiteralPath $sample -PathType Leaf) -or
+                            !(Test-Path -LiteralPath (Join-Path $checkpoint $prepared) -PathType Leaf)) {
+                            throw "Missing first-repeat sample or matched save for $cell."
+                        }
+                        Add-Action $unit 'Copy' @{ From = (Join-Path $checkpoint $prepared); To = (Join-Path $saveData $prepared) }
+                    }
+                    $repeats = 2..3
+                } else {
+                    foreach ($tier in @('bare', 'furnished')) {
+                        Add-Launch $unit "perf-prepare-$tier" ($tier -eq 'bare') $false "-guclanstart -guimmortal=perf-prepare-$tier"
+                    }
+                }
+                foreach ($repeat in $repeats) {
+                    $matrix = @($cells.Clone())
+                    if ($repeat -eq 2) { [array]::Reverse($matrix) }
+                    foreach ($cell in $matrix) {
+                        $stage = "perf-$cell-$repeat"
+                        Add-Action $unit 'Copy' @{ From = (Join-Path $saveData "Saves/gu-immortal-$cell.rws"); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                        Add-Launch $unit $stage $false $false "-guimmortal=$stage"
+                    }
+                }
+                # Optional stress reproduction. Native plants in a mapless holder currently raise tick errors.
+                if ($env:PROJECTGU_IMMORTAL_PERF_LIFT -eq '1') {
+                    Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/gu-immortal-furnished-8.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                    Add-Launch $unit 'perf-prepare-lifted' $false $false '-guimmortal=perf-prepare-lifted'
+                    Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/gu-immortal-lifted-8.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                    Add-Launch $unit 'perf-lifted-8-1' $false $false '-guimmortal=perf-lifted-8-1'
+                }
+            }
+            continue
+        }
+
         if ($name -eq 'Slice3B5BPerf') {
             # No game-side timing patches here: the benchmark's measured saves and loads must stay unpatched.
             $unit = New-Unit $name $saveData "PASS $name matched native benchmark. Raw JSON samples in $saveData"

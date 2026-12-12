@@ -25,7 +25,7 @@ Owner decisions [S1–S9](DECISIONS.md#strategy-and-process).
 - **Gameplay first.** New infrastructure needs a gameplay consumer. Extend verified systems, reuse native and DLC functionality, and bundle low-risk content into **content chunks**. Reserve **slices** for persistence, custody and high-risk simulation; use **patches** for fixes. Verify by [risk tier](VERIFICATION-TIERS.md).
 - **Two cooperating tracks:**
   - **Track A, foundational gameplay:** FR-01b, Slice 5B artificial production, broader ecology content, refinement, cultivation progression.
-  - **Track B, immortal feasibility:** the [feasibility gate](IMMORTAL-FEASIBILITY-GATE.md), then immortal aperture and dropped-land continuity, then initial immortal gameplay.
+  - **Track B, immortal feasibility:** the [feasibility gate](IMMORTAL-FEASIBILITY-GATE.md) is **executed and accepted** (S14: L1 and L3 pass; L2 and L4 partial; always-loaded is experimental only). Next, after owner gameplay and visual design deliberation: immortal aperture and dropped-land continuity, then initial immortal gameplay.
 
   Hunting, research and crafting stations, spring development and managed propagation are foundational gameplay that immortal cultivation will reuse. The deadline must not hollow them out.
 - **December 31, 2026 target:** an initial playable immortal vertical slice. Its objectives, in order:
