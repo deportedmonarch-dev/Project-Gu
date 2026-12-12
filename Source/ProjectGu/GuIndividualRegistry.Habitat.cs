@@ -29,13 +29,14 @@ namespace ProjectGu
         }
 
         internal bool TryDepositHabitat(CompGuSpiritSpring spring, Thing_GuDormantProjection thing, int expectedRevision,
-            out GuHabitatTransferReceipt receipt, out string reason)
+            out GuHabitatTransferReceipt receipt, out string reason, bool development = true)
         {
             receipt = default;
             reason = "Choose a live managed spring and an authorized dormant Gu on the same map.";
-            if (!CanUseDevelopmentCustody || spring is not { HasLiveHabitatClaim: true } || !IsMapOwned(thing)
+            if (!(development ? CanUseDevelopmentCustody : CanUseCustody) || spring is not { HasLiveHabitatClaim: true } || !IsMapOwned(thing)
                 || thing.Map != spring.parent.Map || Resolve(thing) is not { } record || record.RefinementProcess != null
                 || record.CustodyRevision != expectedRevision || expectedRevision == int.MaxValue) return false;
+            if (!development && !spring.CanRetainManaged(record)) return false;
 
             var map = thing.Map;
             var origin = thing.Position;
@@ -55,7 +56,8 @@ namespace ProjectGu
                     thing.DeSpawnOrDeselect(DestroyMode.Vanish);
                     GuTransactionProbe.Reach(GuTransactionPoint.HabitatStaged, record.Id);
                     if (!IsDetached(thing) || !MatchesManifestation(record, thing) || !spring.HasLiveHabitatClaim
-                        || spring.HabitatId != springId || spring.parent.Map != map || spring.parent.Position != location.Cell) return false;
+                        || spring.HabitatId != springId || spring.parent.Map != map || spring.parent.Position != location.Cell
+                        || !development && !spring.CanRetainManaged(record)) return false;
                 }
                 catch (Exception exception)
                 {
@@ -68,6 +70,7 @@ namespace ProjectGu
                 UnbindAll(record);
                 receipt = RecordHabitatTransfer(record, springId, GuLifecycleEventKind.HabitatDeposit, expectedRevision, projectionId, location);
                 committed = true;
+                if (!development) spring.NotifyManagedDeposit(record);
                 RetireNativeObject(thing, record);
                 reason = null;
                 return true;
@@ -80,12 +83,12 @@ namespace ProjectGu
         }
 
         internal bool TryWithdrawHabitat(CompGuSpiritSpring spring, string id, int expectedRevision, IntVec3 cell,
-            out Thing_GuDormantProjection withdrawn, out GuHabitatTransferReceipt receipt, out string reason)
+            out Thing_GuDormantProjection withdrawn, out GuHabitatTransferReceipt receipt, out string reason, bool development = true)
         {
             withdrawn = null;
             receipt = default;
             reason = "The Gu's habitat containment or revision is unavailable.";
-            if (!CanUseDevelopmentCustody || Resolve(id) is not { Placement: GuPlacementKind.Contained,
+            if (!(development ? CanUseDevelopmentCustody : CanUseCustody) || Resolve(id) is not { Placement: GuPlacementKind.Contained,
                     ContainerKind: GuContainerKind.Habitat, Condition: GuCondition.Dormant } record
                 || HabitatOf(record) != spring || spring == null || record.CustodyRevision != expectedRevision
                 || expectedRevision == int.MaxValue || !Thing_GuDormantProjection.IsConfigured(record.Species?.dormantProjectionDef)) return false;

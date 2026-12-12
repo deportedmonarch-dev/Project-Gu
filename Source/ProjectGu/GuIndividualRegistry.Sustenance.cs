@@ -18,11 +18,24 @@ namespace ProjectGu
     {
         internal static string StarvationEventKey(string id) => "starvation:" + id;
 
+        private Building_GuStorageBowl StorageBowlOf(Thing projection) =>
+            projection is Thing_GuDormantProjection { Spawned: true } dormant
+            && dormant.Position.GetSlotGroup(dormant.Map)?.parent is Building_GuStorageBowl bowl
+            && bowl.Accepts(dormant) ? bowl : null;
+
+        internal bool TryProvisionFromHousing(GuRecord record, GuNourishment state, int now)
+        {
+            if (record.ContainerKind == GuContainerKind.Habitat && record.Placement == GuPlacementKind.Contained)
+                return HabitatOf(record)?.TryNourishRetained(record, state, now) == true;
+            return StorageBowlOf(ProjectionOf(record))?.TryGetComp<CompGuBowlSustenance>()?.TryFeed(record, state, now) == true;
+        }
+
         internal double SustenanceRateOf(GuRecord record) =>
             record.Placement == GuPlacementKind.Contained && record.ContainerKind == GuContainerKind.Habitat
                 ? GuSustenanceHolderPatches.RateOfThing(HabitatOf(record)?.parent)
                 : projectionOf.TryGetValue(record.Id, out var projection) && projection is Thing_GuDormantProjection
-                ? GuSustenanceHolderPatches.RateOf(projection.ParentHolder) : 1d;
+                ? StorageBowlOf(projection) is { } bowl ? GuSustenanceHolderPatches.RateOfThing(bowl)
+                    : GuSustenanceHolderPatches.RateOf(projection.ParentHolder) : 1d;
 
         internal void SettleSustenanceHolderBoundary(Thing_GuDormantProjection thing, int now, double rate)
         {

@@ -12,6 +12,10 @@
     <soundInteract>Grain_Drop</soundInteract>
     <soundDrop>Grain_Drop</soundDrop>
     <stackLimit>75</stackLimit>
+    <tickerType>Rare</tickerType>
+    <comps>
+      <li Class="CompProperties_Rottable"><daysToRotStart>30</daysToRotStart><rotDestroys>true</rotDestroys></li>
+    </comps>
     <statBases>
       <MarketValue>1.6</MarketValue>
       <Mass>0.02</Mass>

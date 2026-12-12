@@ -15,10 +15,10 @@ Dimensions are in pixels. Pending artwork dimensions are proposed source sizes. 
 |---|---:|---|---|
 | Ancestral Moonlight manual, closed, open and upright | 128 × 128 each, proposed | Single closed sprite. South, north and east for open and upright, with west mirrored. | Physical manual, reading and bookshelf. Core Novel graphics are temporary. |
 | Moon Orchid seeds `ProjectGU/Items/MoonOrchidSeeds` | 64 × 64 | One orientation | Existing seed item for sowing and scenario supplies. |
-| Small storage bowl | 128 × 128, proposed | One orientation for the provisional symmetric 1 × 1 footprint | Checkpoint 2 storage furniture. |
-| Large storage bowl | 256 × 256, proposed | One orientation for the provisional symmetric 2 × 2 footprint | Checkpoint 2 storage furniture. |
-| Feeding pillar | 128 × 128, proposed | One orientation for a symmetric pillar | Checkpoint 2 facility. |
-| Spirit spring, Gu Yue method and feeding research icons | 128 × 128 each, proposed | One orientation | Research interface. |
+| Small storage bowl | 128 × 128, proposed | One orientation for the symmetric 1 × 1 footprint | Dormant Gu storage. Temporarily uses the Core plant pot. |
+| Large storage bowl | 256 × 256, proposed | One orientation for the symmetric 2 × 2 footprint | Dormant Gu storage. Temporarily uses the Core plant pot at a larger scale. |
+| Feeding pillar | 128 × 128, proposed | One orientation for a symmetric pillar | Linked feed store. Temporarily uses the Core column. |
+| Spirit spring, Gu Yue method, Gu storage and feeding research icons | 128 × 128 each, proposed | One orientation | Research interface. Uses the default research presentation pending approved art. |
 
 ## Implementation
 

@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef Name="GU_StorageBowlBase" ParentName="BuildingBase" Abstract="True">
+    <thingClass>ProjectGu.Sustenance.Building_GuStorageBowl</thingClass>
+    <category>Building</category>
+    <designationCategory>Furniture</designationCategory>
+    <rotatable>false</rotatable>
+    <altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <surfaceType>Item</surfaceType>
+    <canOverlapZones>false</canOverlapZones>
+    <inspectorTabs><li>ITab_Storage</li></inspectorTabs>
+    <placeWorkers><li>PlaceWorker_ShowFacilitiesConnections</li></placeWorkers>
+    <statBases><MaxHitPoints>160</MaxHitPoints><WorkToBuild>1300</WorkToBuild><Flammability>0</Flammability><Mass>6</Mass></statBases>
+    <building>
+      <preventDeteriorationOnTop>true</preventDeteriorationOnTop>
+      <ignoreStoredThingsBeauty>true</ignoreStoredThingsBeauty>
+      <blueprintClass>Blueprint_Storage</blueprintClass>
+      <storageGroupTag>GU_StorageBowl</storageGroupTag>
+      <fixedStorageSettings><filter><categories><li>GU_DormantGu</li></categories></filter></fixedStorageSettings>
+      <defaultStorageSettings><priority>Important</priority><filter><categories><li>GU_DormantGu</li></categories></filter></defaultStorageSettings>
+    </building>
+    <comps>
+      <li Class="CompProperties_AffectedByFacilities"><linkableFacilities><li>GU_FeedingPillar</li></linkableFacilities></li>
+      <li><compClass>ProjectGu.Sustenance.CompGuBowlSustenance</compClass></li>
+    </comps>
+    <researchPrerequisites><li>GU_GuStorage</li></researchPrerequisites>
+  </ThingDef>
+  <ThingDef ParentName="GU_StorageBowlBase">
+    <defName>GU_SmallStorageBowl</defName>
+    <label>small Gu storage bowl</label>
+    <description>A stone bowl with room for one dormant Gu. A nearby feeding pillar can supply it with suitable feed.</description>
+    <size>(1,1)</size>
+    <!-- Temporary Core art. See the Slice 5B asset manifest. -->
+    <graphicData><texPath>Things/Building/Furniture/PlantPot</texPath><graphicClass>Graphic_Single</graphicClass><drawSize>(0.85,0.85)</drawSize></graphicData>
+    <building><maxItemsInCell>1</maxItemsInCell></building>
+    <costList><BlocksGranite>20</BlocksGranite></costList>
+  </ThingDef>
+  <ThingDef ParentName="GU_StorageBowlBase">
+    <defName>GU_LargeStorageBowl</defName>
+    <label>large Gu storage bowl</label>
+    <description>A broad stone bowl with forty individual dormant Gu slots. A nearby feeding pillar can supply it with suitable feed.</description>
+    <size>(2,2)</size>
+    <!-- Temporary Core art. See the Slice 5B asset manifest. -->
+    <graphicData><texPath>Things/Building/Furniture/PlantPot</texPath><graphicClass>Graphic_Single</graphicClass><drawSize>(1.85,1.85)</drawSize></graphicData>
+    <building><maxItemsInCell>10</maxItemsInCell></building>
+    <costList><BlocksGranite>55</BlocksGranite></costList>
+  </ThingDef>
+  <ThingDef ParentName="BuildingBase">
+    <defName>GU_FeedingPillar</defName>
+    <label>Gu feeding pillar</label>
+    <description>Holds physical feed and rations it to linked Gu storage bowls. It halves feeding consumption and slows spoilage of contained feed.</description>
+    <thingClass>ProjectGu.Sustenance.Building_GuFeedingPillar</thingClass>
+    <designationCategory>Furniture</designationCategory>
+    <size>(1,1)</size>
+    <altitudeLayer>Building</altitudeLayer>
+    <passability>PassThroughOnly</passability>
+    <tickerType>Normal</tickerType>
+    <rotatable>false</rotatable>
+    <!-- Temporary Core art. See the Slice 5B asset manifest. -->
+    <graphicData><texPath>Things/Building/Furniture/Column</texPath><graphicClass>Graphic_Single</graphicClass><drawSize>(1.1,1.5)</drawSize></graphicData>
+    <inspectorTabs><li>ITab_Storage</li></inspectorTabs>
+    <placeWorkers><li>PlaceWorker_ShowFacilitiesConnections</li></placeWorkers>
+    <statBases><MaxHitPoints>190</MaxHitPoints><WorkToBuild>2200</WorkToBuild><Flammability>0</Flammability><Mass>10</Mass></statBases>
+    <costList><BlocksGranite>40</BlocksGranite><GU_PrimevalStone>12</GU_PrimevalStone><Jade>5</Jade></costList>
+    <building>
+      <preventDeteriorationInside>true</preventDeteriorationInside>
+      <fixedStorageSettings>
+        <filter><thingDefs>
+          <li>GU_MoonOrchidPetals</li><li>Beer</li><li>Meat_Pig</li><li>ChunkSandstone</li>
+          <li>ChunkGranite</li><li>ChunkLimestone</li><li>ChunkSlate</li><li>ChunkMarble</li>
+        </thingDefs></filter>
+      </fixedStorageSettings>
+      <defaultStorageSettings><priority>Important</priority><filter><thingDefs><li>GU_MoonOrchidPetals</li></thingDefs></filter></defaultStorageSettings>
+    </building>
+    <comps><li Class="CompProperties_Facility"><maxDistance>6</maxDistance><maxSimultaneous>4</maxSimultaneous></li></comps>
+    <researchPrerequisites><li>GU_GuFeeding</li></researchPrerequisites>
+  </ThingDef>
+</Defs>

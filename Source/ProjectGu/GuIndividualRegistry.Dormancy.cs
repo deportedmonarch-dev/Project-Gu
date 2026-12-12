@@ -152,10 +152,10 @@ namespace ProjectGu
             && pawn.carryTracker?.CarriedThing == null && pawn.equipment?.AllEquipmentListForReading.Count is not > 0
             && pawn.apparel?.WornApparel.Count is not > 0;
 
-        internal static bool CanPlaceDormant(Map map, IntVec3 cell, Pawn source) =>
+        internal static bool CanPlaceDormant(Map map, IntVec3 cell, Thing source) =>
             CanPlaceSurfaceWild(map, cell, source) && !cell.Fogged(map);
 
-        internal static bool CanPlaceSurfaceWild(Map map, IntVec3 cell, Pawn source) => map is { Disposed: false }
+        internal static bool CanPlaceSurfaceWild(Map map, IntVec3 cell, Thing source) => map is { Disposed: false }
             && Find.Maps.Contains(map) && cell.InBounds(map) && cell.Standable(map)
             && cell.GetThingList(map).All(thing => thing == source || SharesCellWithGu(thing));
 

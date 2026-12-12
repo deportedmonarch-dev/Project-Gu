@@ -149,7 +149,8 @@ namespace ProjectGu.Sustenance
             if (existing == null && state.FromLegacySave) legacyInitialized++;
             // Alpha 5B background provisioning: a hungry Gu in its cultivator's own care is fed from real supplies, with no job.
             if (state.Mode == GuSustenanceMode.Advancing
-                && GuNourishmentRules.LevelOf(props, state.NourishmentTicks, state.StarvingTicks) >= GuNourishmentLevel.Hungry)
+                && GuNourishmentRules.LevelOf(props, state.NourishmentTicks, state.StarvingTicks) >= GuNourishmentLevel.Hungry
+                && !registry.TryProvisionFromHousing(record, state, now))
                 LastProvision[record.Id] = GuProvisioning.TryProvision(registry, record, state, now);
             var level = GuNourishmentRules.LevelOf(props, state.NourishmentTicks, state.StarvingTicks);
             if (state.Mode == GuSustenanceMode.Advancing && GuNourishmentRules.IsTerminal(props, state.NourishmentTicks, state.StarvingTicks))

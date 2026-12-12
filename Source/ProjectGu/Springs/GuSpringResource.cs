@@ -19,6 +19,7 @@ namespace ProjectGu.Springs
         internal int NextManifestationTick = -1;
         internal int NextFloraTick = -1;
         internal GuSpringNourishment Nourishment;
+        internal List<GuManagedBrood> ManagedBroods = new();
         internal List<GuPopulationRecord> Cohorts = new();
 
         internal GuSpringProfileDef Profile => string.IsNullOrEmpty(ProfileName)
@@ -39,6 +40,8 @@ namespace ProjectGu.Springs
             Scribe_Values.Look(ref NextManifestationTick, "nextManifestation", -1);
             Scribe_Values.Look(ref NextFloraTick, "nextFlora", -1);
             Scribe_Deep.Look(ref Nourishment, "nourishment");
+            Scribe_Collections.Look(ref ManagedBroods, "managedBroods", LookMode.Deep);
+            ManagedBroods ??= new();
             Scribe_Collections.Look(ref Cohorts, "cohorts", LookMode.Deep);
         }
     }

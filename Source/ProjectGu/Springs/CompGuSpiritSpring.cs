@@ -373,6 +373,7 @@ namespace ProjectGu.Springs
         public override IEnumerable<Gizmo> CompGetGizmosExtra()
         {
             foreach (Gizmo g in base.CompGetGizmosExtra()) yield return g;
+            foreach (Gizmo g in ManagedGizmos()) yield return g;
             if (Prefs.DevMode && parent.Spawned)
             {
                 foreach (Gizmo gizmo in ProductionGizmos())
@@ -402,6 +403,7 @@ namespace ProjectGu.Springs
             RefreshPoolLight();
             int now = Find.TickManager.TicksGame;
             TickNourishment(now);
+            TickManagedBrood(now);
             if (UsesCavernFlora && now >= FloraDeadline)
             {
                 CavernFloraStep();
@@ -462,6 +464,7 @@ namespace ProjectGu.Springs
                 "\nPrimeval stones produced: " + ProductionLifetime + "; next: " + (Reserve > 0 ? ProductionDue : "reserve exhausted") +
                 "\nSpirit flora: " + currentHabitatPatches + " patches (support " + floraSupport + ")" +
                 $"\nNourishment: {BasicNourishment} basic, {GuYueNourishment} Gu Yue" +
+                (ManagedInspect() is { } managed ? "\n" + managed : "") +
                 InspectPopulation() +
                 (Reserve <= 0 ? "\nReserve exhausted: Hope Gu reproduction suspended"
                     : floraSupport > 0 ? "\nHabitat supports Hope Gu reproduction" : "\nNo habitat: reproduction suspended") +

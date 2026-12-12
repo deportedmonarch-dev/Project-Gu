@@ -18,7 +18,7 @@ namespace ProjectGu
         public IGuAccessPolicy AccessPolicy { get; set; } = new GuAllowAllAccess();
 
         internal bool AllowsAccess(GuAccessOperation operation, Pawn actor, GuRecord record) =>
-            AccessPolicy?.Allows(operation, actor, record.Id) ?? true;
+            AccessPolicy?.Allows(operation, actor, record?.Id) ?? true;
 
         private List<GuRecord> records = new();
         private List<GuIndividualV1> legacyV1;

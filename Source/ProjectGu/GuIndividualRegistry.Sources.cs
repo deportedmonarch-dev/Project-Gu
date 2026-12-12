@@ -12,14 +12,34 @@ namespace ProjectGu
     {
         /// <summary>The established spring as a population source for the shared transaction. Owns no state.</summary>
         internal static IGuPopulationSource ForSpring(IGuCohortHabitat habitat) => habitat == null ? null : new SpringPopulationSource(habitat);
+        internal static IGuPopulationSource ForManagedSpring(CompGuSpiritSpring spring) => new ManagedSpringSource(spring);
 
         /// <summary>The spring sources a map's ecology component holds under a habitat ID (its <see cref="IGuPopulationSourceDirectory"/>).</summary>
         internal static void CollectSpringSources(IEnumerable<CompGuSpiritSpring> springs, string ownerKind, string sourceId,
             List<IGuPopulationSource> into)
         {
-            if (ownerKind != SpringPopulationSource.Kind || string.IsNullOrEmpty(sourceId)) return;
+            if (ownerKind is not (SpringPopulationSource.Kind or ManagedSpringSource.Kind) || string.IsNullOrEmpty(sourceId)) return;
             foreach (var spring in springs)
-                if (spring?.parent?.Spawned == true && spring.HabitatId == sourceId) into.Add(new SpringPopulationSource(spring));
+                if (spring?.parent?.Spawned == true && spring.HabitatId == sourceId)
+                    into.Add(ownerKind == ManagedSpringSource.Kind ? ForManagedSpring(spring) : ForSpring(spring));
+        }
+
+        private sealed class ManagedSpringSource(CompGuSpiritSpring spring) : IGuPopulationSource
+        {
+            internal const string Kind = "managed-spring";
+            public string OwnerKind => Kind;
+            public string SourceId => spring.HabitatId;
+            public object Binding => spring;
+            public string CurrentCredential => spring.parent.GetUniqueLoadID();
+            public bool HasUniqueIdentity => spring.HasLiveHabitatClaim;
+            public bool RequiresDevelopmentMode(string trigger) => false;
+            public GuPopulationRecord CohortFor(string speciesDefName) => spring.ManagedBroodFor(speciesDefName)?.Offspring;
+            public string RefuseIssue(GuSpeciesDef species, int rank, GuCohortStage stage, string trigger, IGuSourceAsset asset) =>
+                trigger == GuSourceTriggers.ManagedHarvest && asset == null && spring.CanHarvest(species.defName)
+                    ? null : "The spring has no mature managed Gu above its breeding reserve.";
+            public string PlacementRefusal => "Choose a clear cell beside the managed spring.";
+            public bool PlacementReady(Map map, IntVec3 cell, string trigger) =>
+                spring.parent.Map == map && spring.parent.Position.DistanceToSquared(cell) <= 36;
         }
 
         /// <summary>

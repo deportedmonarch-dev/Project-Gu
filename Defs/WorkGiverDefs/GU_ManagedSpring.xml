@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorkGiverDef>
+    <defName>GU_HarvestManagedGu</defName>
+    <label>harvest managed Gu</label>
+    <giverClass>ProjectGu.Springs.WorkGiver_HarvestManagedGu</giverClass>
+    <workType>PlantCutting</workType>
+    <priorityInType>95</priorityInType>
+    <verb>harvest managed Gu at</verb>
+    <gerund>harvesting managed Gu at</gerund>
+    <requiredCapacities><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
+</Defs>

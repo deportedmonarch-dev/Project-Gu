@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <JobDef>
+    <defName>GU_RetainMoonlight</defName>
+    <driverClass>ProjectGu.Springs.JobDriver_RetainMoonlight</driverClass>
+    <reportString>bringing a founder to TargetB.</reportString>
+  </JobDef>
+  <JobDef>
+    <defName>GU_HarvestManagedGu</defName>
+    <driverClass>ProjectGu.Springs.JobDriver_HarvestManagedGu</driverClass>
+    <reportString>collecting mature Gu at TargetA.</reportString>
+  </JobDef>
+</Defs>

@@ -103,7 +103,12 @@ namespace ProjectGu.Springs
                 Aperture(billDoer)?.TrySpendEssence(nourishment.essenceCost) == true)
                 spring.ReceiveNourishment(nourishment.specialized);
             else
+            {
+                if (spring?.NeedsNourishment(nourishment.specialized) == true)
+                    Messages.Message($"{billDoer.LabelShort} no longer has enough primeval essence to nourish the spring.",
+                        billDoer, MessageTypeDefOf.RejectInput, false);
                 return;
+            }
 
             base.Notify_IterationCompleted(billDoer, ingredients);
         }

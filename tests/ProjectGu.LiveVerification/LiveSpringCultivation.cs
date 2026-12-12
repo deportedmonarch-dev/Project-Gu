@@ -129,6 +129,7 @@ public sealed partial class LiveLifecycleChecks
             "The host plant grew and every new Orchid occupied suitable habitat");
         Check(spring.Reserve == stones, "Nourishment never changed the finite primeval reserve");
         File.WriteAllText(SpringCultivationState, JsonSerializer.Serialize(Snapshot(spring, cultivator)));
+        if (ManagedProductionFixture) ExerciseManagedProduction(spring, cultivator);
         GameDataSaveLoader.SaveGame(SaveName);
     }
 

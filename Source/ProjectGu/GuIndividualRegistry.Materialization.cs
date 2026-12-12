@@ -219,7 +219,7 @@ namespace ProjectGu
             internal IntVec3 Cell;
             internal string Id;
             internal int Tick;
-            internal Pawn_GuWildProjection Staged;
+            internal Thing Staged;
             internal GuRecord Record;
             internal bool Debited;
             internal bool Published;
@@ -407,15 +407,18 @@ namespace ProjectGu
         private bool StageAndCommitSource(SourceTransaction tx, LifeStageAge adult)
         {
             string key = tx.Request.EventKey;
-            var kind = tx.Species.wildProjectionKind;
             GuTransactionProbe.Reach(GuTransactionPoint.BeforeStaging, key);
-            tx.Staged = PrepareWildPawn(kind, adult, tx.Map);
+            tx.Staged = tx.Request.Trigger == GuSourceTriggers.ManagedHarvest
+                ? ThingMaker.MakeThing(tx.Species.dormantProjectionDef)
+                : PrepareWildPawn(tx.Species.wildProjectionKind, adult, tx.Map);
             tx.Record = GuRecord.PrepareFromSource(tx.Id, tx.Species, tx.Request, tx.Tick, tx.Staged.GetUniqueLoadID(), tx.Asset?.AssetId);
-            tx.Staged.InitializeBinding(tx.Record);
+            if (tx.Staged is Thing_GuDormantProjection dormant) dormant.InitializeBinding(tx.Record);
+            else ((Pawn_GuWildProjection)tx.Staged).InitializeBinding(tx.Record);
             // Native SpawnSetup and modded callbacks run inside TryPlaceStagedWildPawn. The source, its authority, policy and
             // evidence, and the asset are revalidated afterwards.
-            if (!CanRestoreDetached(tx.Staged) || !CanRetire(tx.Staged) || !RevalidateSource(tx, null)
-                || !TryPlaceStagedWildPawn(tx.Staged, tx.Record, kind, tx.Map, tx.Cell) || !RevalidateSource(tx, tx.Staged))
+            if (tx.Staged is Pawn_GuWildProjection provisional && (!CanRestoreDetached(provisional) || !CanRetire(provisional))
+                || !RevalidateSource(tx, null)
+                || !PlaceSourceProjection(tx) || !RevalidateSource(tx, tx.Staged))
                 return false;
             GuTransactionProbe.Reach(GuTransactionPoint.AfterStagingBeforeDebit, key);
 
@@ -431,12 +434,20 @@ namespace ProjectGu
             BindProjection(tx.Record, tx.Staged);
             GuTransactionProbe.Reach(GuTransactionPoint.BeforePublication, key);
 
-            tx.Staged.SetReleaseSuppressed(false);
+            if (tx.Staged is Pawn_GuWildProjection pawn) pawn.SetReleaseSuppressed(false);
             tx.Published = true;
             return MatchesManifestation(tx.Record, tx.Staged) && IsOnCell(tx.Staged, tx.Map, tx.Cell);
         }
 
-        private bool SourceReady(SourceTransaction tx, Pawn_GuWildProjection staged, out string refusal)
+        private bool PlaceSourceProjection(SourceTransaction tx)
+        {
+            if (tx.Staged is Pawn_GuWildProjection pawn)
+                return TryPlaceStagedWildPawn(pawn, tx.Record, tx.Species.wildProjectionKind, tx.Map, tx.Cell);
+            return GenPlace.TryPlaceThing(tx.Staged, tx.Cell, tx.Map, ThingPlaceMode.Direct, out var placed)
+                && placed == tx.Staged && IsOnCell(tx.Staged, tx.Map, tx.Cell) && MatchesManifestation(tx.Record, tx.Staged);
+        }
+
+        private bool SourceReady(SourceTransaction tx, Thing staged, out string refusal)
         {
             var request = tx.Request;
             refusal = null;
@@ -459,7 +470,7 @@ namespace ProjectGu
                 && source.PlacementReady(tx.Map, tx.Cell, request.Trigger);
         }
 
-        private bool RevalidateSource(SourceTransaction tx, Pawn_GuWildProjection staged)
+        private bool RevalidateSource(SourceTransaction tx, Thing staged)
         {
             GuTransactionProbe.Reach(GuTransactionPoint.SourceRevalidation, tx.Request.EventKey);
             return SourceReady(tx, staged, out _);
@@ -619,12 +630,14 @@ namespace ProjectGu
             try
             {
                 GuTransactionProbe.Reach(GuTransactionPoint.Cleanup, tx.Request.EventKey);
-                return DiscardProvisionalWildPawn(tx.Staged);
+                if (tx.Staged is Pawn_GuWildProjection pawn) return DiscardProvisionalWildPawn(pawn);
+                RetireNativeObject(tx.Staged, tx.Record);
+                return tx.Staged.Destroyed;
             }
             catch (Exception exception)
             {
                 SafeWarning($"[Project GU] Cleanup of the provisional Pawn for event {tx.Request.EventKey} was interrupted. {exception.Message}");
-                try { tx.Staged.SetReleaseSuppressed(true); }
+                try { if (tx.Staged is Pawn_GuWildProjection pawn) pawn.SetReleaseSuppressed(true); }
                 catch (Exception suppress) { SafeWarning($"[Project GU] Could not suppress the provisional Pawn. {suppress.Message}"); }
                 try { DetachFailedRetirement(tx.Staged); }
                 catch (Exception detach) { SafeWarning($"[Project GU] Could not detach the provisional Pawn. {detach.Message}"); }
@@ -632,7 +645,7 @@ namespace ProjectGu
             }
         }
 
-        private void SafeMarkRogue(Pawn_GuWildProjection staged, string reason)
+        private void SafeMarkRogue(Thing staged, string reason)
         {
             try { MarkRogue(staged?.GuTag(), reason); }
             catch (Exception exception) { SafeWarning($"[Project GU] Could not mark a provisional Pawn rogue. {exception.Message}"); }

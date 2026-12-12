@@ -32,6 +32,7 @@ namespace ProjectGu.Springs
             foreach (var spring in springs)
             {
                 spring.DrawPoolSurface();
+                spring.DrawManagedBrood();
                 ProjectGu.Presentation.GuSpringAmbience.Draw(spring);
             }
         }

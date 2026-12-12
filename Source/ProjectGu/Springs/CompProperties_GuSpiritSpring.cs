@@ -5,6 +5,7 @@ namespace ProjectGu.Springs
 {
     public sealed class CompProperties_GuSpiritSpring : CompProperties
     {
+        public int managedSpeciesCapacity = 3;
         public int productionIntervalTicks = 60000;
         public int stonesPerCycle = 1;
         public string stoneDefName = "GU_PrimevalStone";
