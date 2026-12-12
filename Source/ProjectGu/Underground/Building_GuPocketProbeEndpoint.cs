@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using LudeonTK;
 using ProjectGu.Springs;
 using RimWorld;
+using UnityEngine;
 using Verse;
 using Verse.AI;
 
@@ -9,7 +10,23 @@ namespace ProjectGu.Underground
 {
     public sealed class Building_GuPocketProbeEndpoint : Building
     {
+        private static readonly Vector3 CaveRopeDrawOffset = new(0f, 1f, 1f);
+        private Graphic caveRopeGraphic;
+
         internal bool RejectNextGeneration { get; private set; }
+
+        protected override void DrawAt(Vector3 drawLoc, bool flip = false)
+        {
+            if (def.defName != "GU_SpringRopeExit")
+            {
+                base.DrawAt(drawLoc, flip);
+                return;
+            }
+
+            caveRopeGraphic ??= GraphicDatabase.Get<Graphic_Single_AgeSecs>(
+                def.graphicData.texPath, ShaderDatabase.CaveExitRope, def.graphicData.drawSize, Color.white);
+            caveRopeGraphic.Draw(DrawPos + CaveRopeDrawOffset, Rot4.North, this);
+        }
 
         public override string LabelNoCount => Spawned
             ? Map.IsPocketMap ? "return passage to surface"

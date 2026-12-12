@@ -25,7 +25,11 @@ Physical Things supply all counts. The nearest eligible spring claims each patch
 
 ## Passages and lighting
 
-New passages use original 256-pixel sprites for a rock pit with a descending rope and a return shaft with an ascending rope. Their art spans roughly two cells and their anchors occupy one cell. The surface pit requires a clear 3×3 approach. Site profiles may choose their own entrance and return Defs. Saved endpoints retain their existing references and original marker. [Passage Defs](../Defs/ThingDefs/GU_SpringPassages.xml), [pit sprite](../Textures/ProjectGU/SpringPitEntrance.png), [return sprite](../Textures/ProjectGU/SpringRopeExit.png).
+Collapsed Earth is the default spirit spring entrance. Slate Fissure is a reusable texture for future underground sites, inheritances and events. Both are 128 × 128 original sprites designed for a 2.2 × 2.2-cell draw size. All surface entrances use natural earth and stone colors, broken terrain edges and descending rock faces that fade into shadow. [Collapsed Earth](../Textures/ProjectGU/SpringPitEntrance.png), [Slate Fissure](../Textures/ProjectGU/SlateFissureEntrance.png).
+
+The standard return passage draws the Core Cave Exit rope alone using the native shader, north facing, 3 × 3-cell draw size and native offset. Both endpoints keep their one-cell anchors and existing ThingDef identities. The surface pit requires a clear 3 × 3 approach. Saved passage references resolve to the same endpoints and display the integrated graphics. The rope uses installed Core resources, and the retired custom rope candidates are archived locally. [Passage Defs](../Defs/ThingDefs/GU_SpringPassages.xml), [vanilla-art skill](../.agents/skills/vanilla-art/SKILL.md).
+
+Future surface art follows the spring's setting and shares the approved natural palette, including at the deepest visible point. The Gu Yue clan's constructed stone staircase and the Northern Plains' geyser-like formations are deferred. Prefer a suitable native asset when one already conveys the fixture.
 
 The spring shows a softly illuminated spot over the center of the connected basin with a smooth radial falloff. The original spring can be selected from the pool highlight or its bank footprint. Awakening, search and lure still use the saved entity and footprint. A stationary native light reaches roughly 11 cells from the focal point. The soft shore lights, approach reflection and blue-violet orchid accents continue to follow the cavern's lighting profile. Dry seeps use a smaller highlight at the spring's footprint. Spirit Grass uses green native-style clumps with light cyan tips, and qi-rich soil stays earthy with sparse flecks. [Pool highlight](../Textures/ProjectGU/SpiritSpringSeep.png), [Spirit Grass](../Textures/ProjectGU/SpiritGrassBank), [qi-rich soil](../Textures/ProjectGU/Terrain/PrimevalQiRichSoil.png).
 
@@ -121,7 +125,7 @@ The [0.2.5 botanical decision](BOTANICAL-FOUNDATION.md) records why new caverns 
 
 | Area | Files |
 |---|---|
-| Passages | `Defs/ThingDefs/GU_SpringPassages.xml`, `Building_GuPocketProbeEndpoint.cs`, `GuPocketSiteDef.cs` and `GuPocketProbeComponent.cs` under `Source/ProjectGu/Underground`, `SpringPitEntrance.png` and `SpringRopeExit.png` under `Textures/ProjectGU` |
+| Passages | `Defs/ThingDefs/GU_SpringPassages.xml`, `Building_GuPocketProbeEndpoint.cs`, `GuPocketSiteDef.cs` and `GuPocketProbeComponent.cs` under `Source/ProjectGu/Underground`, and `SpringPitEntrance.png` and `SlateFissureEntrance.png` under `Textures/ProjectGU` |
 | Layout | `Defs/MapGeneration/GU_SpiritSpringCavern.xml`, `GenStep_GuSpringCavern.cs` and `GuSpringCavernLayout.cs` under `Source/ProjectGu/Underground` |
 | Flora | `GU_SpiritFlora.xml`, `GU_MoonOrchidHabitat.xml` and `GU_SpiritSpring.xml` under `Defs/ThingDefs`, `CompGuSpiritFlora.cs`, `CompGuSpiritSpring.cs`, `CompGuSpiritSpring.Flora.cs`, `CompProperties_GuSpiritFlora.cs`, `CompProperties_GuSpiritSpring.cs`, `GuEcologyMapComponent.cs` and `GuFloraGrowth.cs` under `Source/ProjectGu/Springs`, `Textures/ProjectGU/SpiritGrass/PatchA.png` through `PatchD.png` and `Textures/ProjectGU/MoonOrchid/ColonyA.png` and `ColonyB.png` |
 | Production | `Defs/ThingDefs/GU_SpiritSpring.xml` and `Source/ProjectGu/Springs/CompGuSpiritSpring.Production.cs` |

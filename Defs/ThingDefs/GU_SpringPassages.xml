@@ -10,12 +10,6 @@
     <useHitPoints>false</useHitPoints>
     <destroyable>false</destroyable>
     <passability>Standable</passability>
-    <comps>
-      <li Class="CompProperties_Glower">
-        <glowRadius>2.6</glowRadius>
-        <glowColor>(27,67,73,0)</glowColor>
-      </li>
-    </comps>
     <building>
       <deconstructible>false</deconstructible>
       <isTargetable>false</isTargetable>
@@ -26,13 +20,23 @@
   <ThingDef ParentName="GU_SpringPassageBase">
     <defName>GU_SpringPitEntrance</defName>
     <label>spirit spring pit</label>
-    <description>A hemp rope disappears into a natural shaft. A faint teal light shows through the darkness below.</description>
+    <description>A natural shaft descends into the earth.</description>
     <graphicData><texPath>ProjectGU/SpringPitEntrance</texPath></graphicData>
   </ThingDef>
   <ThingDef ParentName="GU_SpringPassageBase">
     <defName>GU_SpringRopeExit</defName>
     <label>spirit spring rope exit</label>
     <description>A knotted rope leads up the rock shaft to the surface.</description>
-    <graphicData><texPath>ProjectGU/SpringRopeExit</texPath></graphicData>
+    <drawerType>RealtimeOnly</drawerType>
+    <graphicData>
+      <texPath>Things/Building/Misc/CaveExit/CaveExit_Rope</texPath>
+      <drawSize>(3,3)</drawSize>
+    </graphicData>
+    <comps>
+      <li Class="CompProperties_Glower">
+        <glowRadius>2.6</glowRadius>
+        <glowColor>(27,67,73,0)</glowColor>
+      </li>
+    </comps>
   </ThingDef>
 </Defs>

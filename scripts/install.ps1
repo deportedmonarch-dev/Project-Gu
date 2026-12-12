@@ -137,7 +137,11 @@ try {
         if (Test-Path -LiteralPath $symbols -PathType Leaf) { $payload.Add('1.7/Assemblies/ProjectGu.pdb', $symbols) }
     }
 
-    foreach ($asset in @('SpiritSpring.png','SpringPitEntrance.png','SpringRopeExit.png',
+    # Retain exact installation of older prepared payloads with the original exit texture.
+    $passageAsset = if ($PreparedPayload -and
+        !$payload.ContainsKey('Textures/ProjectGU/SlateFissureEntrance.png')) { 'SpringRopeExit.png' }
+        else { 'SlateFissureEntrance.png' }
+    foreach ($asset in @('SpiritSpring.png','SpringPitEntrance.png',$passageAsset,
                         'SpiritGrass\PatchA.png','SpiritGrass\PatchB.png','SpiritGrass\PatchC.png','SpiritGrass\PatchD.png',
                         'MoonOrchid\ColonyA.png','MoonOrchid\ColonyB.png')) {
         if (!$payload.ContainsKey('Textures/ProjectGU/' + $asset.Replace('\', '/'))) {

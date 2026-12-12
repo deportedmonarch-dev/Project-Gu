@@ -42,7 +42,7 @@ $requiredFiles = @(
     'Textures\ProjectGU\SpiritGrass\PatchC.png',
     'Textures\ProjectGU\SpiritGrass\PatchD.png',
     'Textures\ProjectGU\SpringPitEntrance.png',
-    'Textures\ProjectGU\SpringRopeExit.png',
+    'Textures\ProjectGU\SlateFissureEntrance.png',
     'Textures\ProjectGU\StonePassage.png',
     'docs\TEST-PLAN-0.2.0.md',
     'docs\TEST-PLAN-0.2.1.md'
@@ -71,7 +71,7 @@ Assert-Gu ($null -ne $cavern.SelectSingleNode('//ProjectGu.Underground.GuPocketS
 Assert-Gu ($null -ne $cavern.SelectSingleNode('//genStep[exit="GU_SpringRopeExit"]')) 'Spring generator exit mismatch'
 Assert-Gu ($null -ne $probe.SelectSingleNode('//ProjectGu.Underground.GuPocketSiteDef[mapSize="31" and endpoint="GU_PocketProbeEndpoint"]')) 'Generic probe dimensions or endpoint changed'
 Assert-Gu ($null -ne $passages.SelectSingleNode('//ThingDef[defName="GU_SpringPitEntrance" and graphicData/texPath="ProjectGU/SpringPitEntrance"]')) 'Pit sprite reference missing'
-Assert-Gu ($null -ne $passages.SelectSingleNode('//ThingDef[defName="GU_SpringRopeExit" and graphicData/texPath="ProjectGU/SpringRopeExit"]')) 'Rope sprite reference missing'
+Assert-Gu ($null -ne $passages.SelectSingleNode('//ThingDef[defName="GU_SpringRopeExit" and drawerType="RealtimeOnly" and graphicData/texPath="Things/Building/Misc/CaveExit/CaveExit_Rope" and graphicData/drawSize="(3,3)"]')) 'Core rope graphic or draw settings missing'
 Assert-Gu ($null -ne $grass.SelectSingleNode('//graphicData[texPath="ProjectGU/SpiritGrass" and graphicClass="Graphic_Random"]')) 'Grass variants missing'
 Assert-Gu ($null -ne $orchid.SelectSingleNode('//graphicData[texPath="ProjectGU/MoonOrchid" and graphicClass="Graphic_Random"]')) 'Orchid variants missing'
 $botanical = Read-GuXml 'Defs\ThingDefs\GU_BotanicalPlants.xml'
