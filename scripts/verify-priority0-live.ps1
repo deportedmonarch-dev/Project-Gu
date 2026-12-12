@@ -854,20 +854,45 @@ Measure-Phase 'planning' {
                     Add-Launch $unit $stage ($stage -eq 'associate') $false "-guclanstart -guimmortal=$stage"
                 }
             } else {
-                foreach ($tier in @('bare', 'furnished')) {
-                    Add-Launch $unit "perf-prepare-$tier" ($tier -eq 'bare') $false "-guclanstart -guimmortal=perf-prepare-$tier"
+                $cells = @('bare-0', 'furnished-8', 'bare-1', 'furnished-4', 'bare-4',
+                    'furnished-1', 'bare-8', 'furnished-0', 'ledger-8')
+                $repeats = 1..3
+                if ($env:PROJECTGU_IMMORTAL_RESUME) {
+                    $checkpoint = (Resolve-Path -LiteralPath $env:PROJECTGU_IMMORTAL_RESUME).Path
+                    if ($env:PROJECTGU_IMMORTAL_RESUME_AFTER -ne 'perf-repeat-1') {
+                        throw 'ImmortalGatePerf resume requires the first complete bare, furnished and ledger repeat.'
+                    }
+                    New-Item -ItemType Directory -Path (Join-Path $saveData 'Saves') -Force | Out-Null
+                    foreach ($cell in $cells) {
+                        $sample = Join-Path $checkpoint "immortal-perf-$cell-1.json"
+                        $prepared = "Saves/gu-immortal-$cell.rws"
+                        if (!(Test-Path -LiteralPath $sample -PathType Leaf) -or
+                            !(Test-Path -LiteralPath (Join-Path $checkpoint $prepared) -PathType Leaf)) {
+                            throw "Missing first-repeat sample or matched save for $cell."
+                        }
+                        Add-Action $unit 'Copy' @{ From = (Join-Path $checkpoint $prepared); To = (Join-Path $saveData $prepared) }
+                    }
+                    $repeats = 2..3
+                } else {
+                    foreach ($tier in @('bare', 'furnished')) {
+                        Add-Launch $unit "perf-prepare-$tier" ($tier -eq 'bare') $false "-guclanstart -guimmortal=perf-prepare-$tier"
+                    }
                 }
-                Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/gu-immortal-furnished-8.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
-                Add-Launch $unit 'perf-prepare-lifted' $false $false '-guimmortal=perf-prepare-lifted'
-                foreach ($repeat in 1..3) {
-                    $matrix = @('bare-0', 'furnished-8', 'bare-1', 'furnished-4', 'bare-4',
-                        'furnished-1', 'bare-8', 'furnished-0', 'ledger-8', 'lifted-8')
+                foreach ($repeat in $repeats) {
+                    $matrix = @($cells.Clone())
                     if ($repeat -eq 2) { [array]::Reverse($matrix) }
                     foreach ($cell in $matrix) {
                         $stage = "perf-$cell-$repeat"
                         Add-Action $unit 'Copy' @{ From = (Join-Path $saveData "Saves/gu-immortal-$cell.rws"); To = (Join-Path $saveData 'Saves/autostart.rws') }
                         Add-Launch $unit $stage $false $false "-guimmortal=$stage"
                     }
+                }
+                # Optional stress reproduction. Native plants in a mapless holder currently raise tick errors.
+                if ($env:PROJECTGU_IMMORTAL_PERF_LIFT -eq '1') {
+                    Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/gu-immortal-furnished-8.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                    Add-Launch $unit 'perf-prepare-lifted' $false $false '-guimmortal=perf-prepare-lifted'
+                    Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/gu-immortal-lifted-8.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                    Add-Launch $unit 'perf-lifted-8-1' $false $false '-guimmortal=perf-lifted-8-1'
                 }
             }
             continue
