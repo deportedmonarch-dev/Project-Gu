@@ -820,7 +820,7 @@ Measure-Phase 'planning' {
             if ($name -eq 'ImmortalGate') {
                 $immortalStages = @('associate', 'travel', 'preserve', 'preserve-reload', 'travel-reload', 'inside-reload',
                     'death-inside', 'dropped-reload', 'final-reload', 'death-outside', 'outside-reload',
-                    'unload', 'unloaded-reload', 'lift', 'lifted-reload', 'restored-reload')
+                    'unload', 'unloaded-reload', 'lift', 'lifted-reload', 'restored-reload', 'held-gu', 'held-gu-reload')
                 # Resume from an earlier run's saved checkpoint. The first native process rechecks its census.
                 if ($env:PROJECTGU_IMMORTAL_RESUME) {
                     $checkpoint = (Resolve-Path -LiteralPath $env:PROJECTGU_IMMORTAL_RESUME).Path
@@ -857,9 +857,11 @@ Measure-Phase 'planning' {
                 foreach ($tier in @('bare', 'furnished')) {
                     Add-Launch $unit "perf-prepare-$tier" ($tier -eq 'bare') $false "-guclanstart -guimmortal=perf-prepare-$tier"
                 }
+                Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/gu-immortal-furnished-8.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                Add-Launch $unit 'perf-prepare-lifted' $false $false '-guimmortal=perf-prepare-lifted'
                 foreach ($repeat in 1..3) {
                     $matrix = @('bare-0', 'furnished-8', 'bare-1', 'furnished-4', 'bare-4',
-                        'furnished-1', 'bare-8', 'furnished-0', 'ledger-8')
+                        'furnished-1', 'bare-8', 'furnished-0', 'ledger-8', 'lifted-8')
                     if ($repeat -eq 2) { [array]::Reverse($matrix) }
                     foreach ($cell in $matrix) {
                         $stage = "perf-$cell-$repeat"

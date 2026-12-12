@@ -24,6 +24,11 @@ internal static class LiveImmortalGate
         {
             Require(ImmortalGuards.Installed, "Immortal lifecycle patches installed.");
             if (stage.StartsWith("perf-prepare-", StringComparison.Ordinal)) ImmortalMeasure.Prepare(component, stage.Split('-')[2]);
+            else if (stage is "held-gu" or "held-gu-reload")
+            {
+                ImmortalLift.ObserveHeldGu(component, stage);
+                if (stage == "held-gu") SaveCheckpoint(stage);
+            }
             else Exercise(component, stage);
             Finish(CheckNativeErrors(stage));
         }
@@ -109,18 +114,29 @@ internal static class LiveImmortalGate
             case "unload": Unload(component); break;
             case "unloaded-reload": ImmortalLedger.Restore(component, component.Records[0]); break;
             case "lift": Lift(component); break;
-            case "lifted-reload": ImmortalLift.Restore(component, component.Records[0]); break;
+            case "lifted-reload":
+                ImmortalLift.CheckThings(component, component.Records[0], capture: false);
+                ImmortalLift.Restore(component, component.Records[0]);
+                ImmortalLift.CheckThings(component, component.Records[0], capture: false);
+                break;
+            case "restored-reload": ImmortalLift.CheckThings(component, component.Records[0], capture: false, mapReloaded: true); break;
         }
         var after = ImmortalCensus.Take(component);
         ImmortalCensus.Compare(before, after, reconstructed: stage == "unloaded-reload", allowGrowth: stage is "preserve" or "travel-reload",
             expectedDeath: stage is "death-inside" or "death-outside" ? component.PawnIds[0] : null);
         ImmortalCensus.Write(stage, after);
-        GameDataSaveLoader.SaveGame(Save);
-        var savePath = GenFilePaths.FilePathForSavedGame(Save);
-        File.Copy(savePath, GenFilePaths.FilePathForSavedGame($"immortal-{stage}"), overwrite: true);
+        var savePath = SaveCheckpoint(stage);
         if (stage is "inside-reload" or "unload" or "unloaded-reload" or "lift" or "lifted-reload")
             File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, $"immortal-{stage}-save-bytes.txt"),
                 new FileInfo(savePath).Length.ToString());
+    }
+
+    private static string SaveCheckpoint(string stage)
+    {
+        GameDataSaveLoader.SaveGame(Save);
+        var savePath = GenFilePaths.FilePathForSavedGame(Save);
+        File.Copy(savePath, GenFilePaths.FilePathForSavedGame($"immortal-{stage}"), overwrite: true);
+        return savePath;
     }
 
     private static Pawn FixturePawn(ImmortalProbeComponent component, int index) =>
@@ -450,12 +466,17 @@ internal static class LiveImmortalGate
         var record = component.Records[0];
         var map = record.Parent.Map;
         var campfire = GenSpawn.Spawn(ThingDef.Named("Campfire"), map.Center + new IntVec3(9, 0, 9), map);
-        campfire.TryGetComp<CompRefuelable>().Refuel(7f);
+        var fuel = campfire.TryGetComp<CompRefuelable>();
+        fuel.Refuel(7f);
+        if (fuel.Fuel > 7f) fuel.ConsumeFuel(fuel.Fuel - 7f);
+        Require(fuel.Fuel == 7f, "Lift fixture has a partially fueled campfire.");
         var item = GenSpawn.Spawn(ThingDef.Named("Gun_Revolver"), map.Center + new IntVec3(10, 0, 9), map);
         item.TryGetComp<CompQuality>().SetQuality(QualityCategory.Excellent, null);
         component.ThingIds.AddRange(new[] { campfire.thingIDNumber, item.thingIDNumber });
         var before = ImmortalCensus.Take(component);
+        ImmortalLift.CheckThings(component, record, capture: true);
         ImmortalLift.Capture(component, record);
+        ImmortalLift.CheckThings(component, record, capture: false);
         ImmortalCensus.Compare(before, ImmortalCensus.Take(component));
     }
 

@@ -14,7 +14,7 @@ internal static class ImmortalMeasure
         var parts = stage.Split('-');
         int expected = int.Parse(parts[2]);
         int loaded = component.Records.Count(record => record.Parent.HasMap);
-        LiveImmortalGate.Require(component.Records.Count == expected && loaded == (parts[1] == "ledger" ? 1 : expected),
+        LiveImmortalGate.Require(component.Records.Count == expected && loaded == (parts[1] is "ledger" or "lifted" ? 1 : expected),
             "The matched performance fixture loaded with the intended environment counts.");
         for (int warmup = 0; warmup < 2500;)
         {
@@ -66,6 +66,12 @@ internal static class ImmortalMeasure
 
     internal static void Prepare(ImmortalProbeComponent component, string tier)
     {
+        if (tier == "lifted")
+        {
+            foreach (var record in component.Records.Skip(1)) ImmortalLift.Capture(component, record);
+            GameDataSaveLoader.SaveGame("gu-immortal-lifted-8");
+            return;
+        }
         var home = Find.CurrentMap;
         var owners = home.mapPawns.FreeColonistsSpawned.Take(8).ToList();
         while (owners.Count < 8)
