@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorldObjectDef>
+    <defName>GU_ImmortalProbeEnvironment</defName>
+    <label>immortal probe environment</label>
+    <worldObjectClass>ProjectGu.Verification.Immortal.ImmortalEnvironmentParent</worldObjectClass>
+    <selectable>false</selectable>
+    <canBePlayerHome>false</canBePlayerHome>
+    <allowCaravanIncidentsWhichGenerateMap>false</allowCaravanIncidentsWhichGenerateMap>
+  </WorldObjectDef>
+  <WorldObjectDef>
+    <defName>GU_ImmortalProbeDroppedSite</defName>
+    <label>dropped blessed land probe</label>
+    <worldObjectClass>ProjectGu.Verification.Immortal.ImmortalDroppedSite</worldObjectClass>
+    <texture>World/WorldObjects/Site</texture>
+    <canBePlayerHome>false</canBePlayerHome>
+  </WorldObjectDef>
+  <MapGeneratorDef>
+    <defName>GU_ImmortalProbeLand</defName>
+    <disableCallAid>true</disableCallAid>
+    <pocketMapProperties>
+      <biome>TemperateForest</biome>
+      <temperature>21</temperature>
+      <destroyOnParentMapAbandoned>false</destroyOnParentMapAbandoned>
+    </pocketMapProperties>
+    <genSteps><li>GU_ImmortalProbeTerrain</li></genSteps>
+  </MapGeneratorDef>
+  <GenStepDef>
+    <defName>GU_ImmortalProbeTerrain</defName>
+    <order>210</order>
+    <genStep Class="ProjectGu.Verification.Immortal.ImmortalGenStep" />
+  </GenStepDef>
+  <JobDef>
+    <defName>GU_ImmortalProbeChannel</defName>
+    <driverClass>ProjectGu.Verification.Immortal.ImmortalChannel</driverClass>
+    <reportString>channeling immortal environment travel.</reportString>
+    <playerInterruptible>true</playerInterruptible>
+    <dropThingBeforeJob>false</dropThingBeforeJob>
+  </JobDef>
+</Defs>

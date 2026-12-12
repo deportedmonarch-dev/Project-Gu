@@ -2,7 +2,7 @@ param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
-    [ValidateSet('Core', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'ImmortalGate', 'ImmortalGatePerf', 'Both', 'Regression')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -812,6 +812,42 @@ Measure-Phase 'planning' {
             continue
         }
         New-ProfileConfig $saveData $name
+        # Immortal feasibility uses one serialized, disposable campaign.
+        if ($name -in @('ImmortalGate', 'ImmortalGatePerf')) {
+            if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw "$name must run alone with -Parallel 1." }
+            New-ProfileConfig $saveData $name
+            $unit = New-Unit $name $saveData "PASS $name. Evidence in $saveData"
+            if ($name -eq 'ImmortalGate') {
+                foreach ($stage in @('associate', 'travel', 'preserve', 'preserve-reload', 'travel-reload', 'inside-reload',
+                    'death-inside', 'dropped-reload', 'final-reload', 'death-outside', 'outside-reload',
+                    'unload', 'unloaded-reload', 'lift', 'lifted-reload', 'restored-reload')) {
+                    if ($stage -in @('death-inside', 'death-outside', 'unload')) {
+                        if ($stage -eq 'death-inside') {
+                            Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/autostart.rws'); To = (Join-Path $saveData 'Saves/immortal-before-death.rws') }
+                        } else {
+                            Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/immortal-before-death.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                        }
+                    }
+                    Add-Launch $unit $stage ($stage -eq 'associate') $false "-guclanstart -guimmortal=$stage"
+                }
+            } else {
+                foreach ($tier in @('bare', 'furnished')) {
+                    Add-Launch $unit "perf-prepare-$tier" ($tier -eq 'bare') $false "-guclanstart -guimmortal=perf-prepare-$tier"
+                }
+                foreach ($repeat in 1..3) {
+                    $matrix = @('bare-0', 'furnished-8', 'bare-1', 'furnished-4', 'bare-4',
+                        'furnished-1', 'bare-8', 'furnished-0', 'ledger-8')
+                    if ($repeat -eq 2) { [array]::Reverse($matrix) }
+                    foreach ($cell in $matrix) {
+                        $stage = "perf-$cell-$repeat"
+                        Add-Action $unit 'Copy' @{ From = (Join-Path $saveData "Saves/gu-immortal-$cell.rws"); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                        Add-Launch $unit $stage $false $false "-guimmortal=$stage"
+                    }
+                }
+            }
+            continue
+        }
+
         if ($name -eq 'Slice3B5BPerf') {
             # No game-side timing patches here: the benchmark's measured saves and loads must stay unpatched.
             $unit = New-Unit $name $saveData "PASS $name matched native benchmark. Raw JSON samples in $saveData"
