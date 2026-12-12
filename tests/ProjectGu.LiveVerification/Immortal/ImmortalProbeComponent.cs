@@ -83,7 +83,8 @@ public sealed class ImmortalProbeComponent : GameComponent
     {
         if (!Enabled || Busy || Find.TickManager.TicksGame % 250 != 0) return;
         foreach (var record in Records)
-            if (record.Owner is { Dead: true, Discarded: false } owner) ObserveDeath(owner, PlanetTile.Invalid);
+            if (record.Mode != EnvironmentMode.Dropped && record.Owner is { Dead: true, Discarded: false } owner)
+                ObserveDeath(record, owner, PlanetTile.Invalid);
     }
 
     internal void Note(string message)
@@ -159,10 +160,9 @@ public sealed class ImmortalProbeComponent : GameComponent
         return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(terrain)));
     }
 
-    internal void ObserveDeath(Pawn pawn, PlanetTile deathTile)
+    internal void ObserveDeath(ImmortalProbeRecord record, Pawn pawn, PlanetTile deathTile)
     {
-        var record = Records.SingleOrDefault(row => row.Mode != EnvironmentMode.Dropped && row.Owner == pawn);
-        if (record == null || !pawn.Dead || pawn.Discarded) return;
+        if (record.Mode == EnvironmentMode.Dropped || !pawn.Dead || pawn.Discarded) return;
         if (!deathTile.Valid || !deathTile.Layer.IsRootSurface)
             deathTile = record.AnchorCaravan?.Tile ?? record.AnchorTile;
         if (!deathTile.Valid || !GenWorldClosest.TryFindClosestPassableTile(deathTile, out var tile))

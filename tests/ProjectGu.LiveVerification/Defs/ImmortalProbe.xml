@@ -19,12 +19,22 @@
     <defName>GU_ImmortalProbeLand</defName>
     <disableCallAid>true</disableCallAid>
     <pocketMapProperties>
-      <biome>TemperateForest</biome>
+      <biome>GU_ImmortalProbeClimate</biome>
       <temperature>21</temperature>
       <destroyOnParentMapAbandoned>false</destroyOnParentMapAbandoned>
     </pocketMapProperties>
     <genSteps><li>GU_ImmortalProbeTerrain</li></genSteps>
   </MapGeneratorDef>
+  <BiomeDef ParentName="TemperateForest">
+    <defName>GU_ImmortalProbeClimate</defName>
+    <label>immortal probe climate</label>
+    <description>Controlled growing conditions for the disposable probe.</description>
+    <generatesNaturally>false</generatesNaturally>
+    <constantOutdoorTemperature>21</constantOutdoorTemperature>
+    <animalDensity>0</animalDensity>
+    <wildAnimalsCanWanderInto>false</wildAnimalsCanWanderInto>
+    <baseWeatherCommonalities Inherit="False"><Clear>1</Clear></baseWeatherCommonalities>
+  </BiomeDef>
   <GenStepDef>
     <defName>GU_ImmortalProbeTerrain</defName>
     <order>210</order>

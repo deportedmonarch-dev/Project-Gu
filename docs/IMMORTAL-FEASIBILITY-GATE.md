@@ -554,3 +554,16 @@ If the owner supplies a link, review it read-only. Copy no code, and use it only
 ### P8. Stop point
 
 This design is complete when this section is committed. Implementation, native runs and the results section are a separate, authorized phase.
+
+## Results (Track B phase 2)
+
+The development probe ran on RimWorld 1.7.5028 rev893. Core runs were used for iteration. Gate findings use Royalty, Ideology, Biotech, Anomaly and Odyssey together, with disposable saves and a fresh game process for each stage. The runner writes the case census, stage result, native output and save timings to the local `tests/obj/Priority0-<run>/ImmortalGate` directory. Saves and native output are excluded from Git.
+
+### Cases
+
+| Case | Outcome | Native evidence |
+|---|---|---|
+| 1. Associate | Pass | `associate` in run `d7512db415674e6bb85d7439b5f5c7ef` created one hidden map parent for the clan elder's cultivator ID and refused a duplicate and a simulated exhausted address pool. Its ID, address and seeded terrain hash matched on the first reload. |
+| 2. Enter and exit | Pass | `travel` in the same run executed the 60-tick channel while drafted and undrafted. The exact carried Thing, packed stack and equipment survived. Draft changes and damage interrupted the channel, a downed pawn and non-owner were refused, and an injected post-despawn failure returned the pawn and cargo to the source. |
+| 3. Preserve | Pass | `preserve` and `preserve-reload` in run `9b5a69ac82d447d28f455e97ba9069df` retained the wall, steel stack of 23, resident, dormant and wild Gu, and the owner's aperture Gu. Rice grew from 0.070 to 0.307 across 120,000 loaded ticks. The fresh-process census retained the saved placements and values. |
+| 4. Travel | Pass | `travel` and `travel-reload` followed a native caravan at least five traversable tiles from home and tracked its companion caravan one tile onward while the owner was inside. Exit joined the moved caravan. The fixture also proved entry and exit from a new settlement, missing-anchor fallback to a surface caravan, and sole-member refusal before mutation. |

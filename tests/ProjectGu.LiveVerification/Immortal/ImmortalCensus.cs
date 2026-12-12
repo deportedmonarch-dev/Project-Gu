@@ -23,6 +23,8 @@ internal static class ImmortalCensus
             var pawn = (Pawn)row.Thing;
             LiveImmortalGate.Require(!pawn.Discarded && (pawn.Dead || row.Location != "world pawn index"),
                 $"Pawn {id} has physical custody.");
+            LiveImmortalGate.Require(pawn.GetCaravan() == null || pawn.IsWorldPawn(),
+                $"Caravan pawn {id} is registered for native deep save.");
             return new PawnRow(id, row.Location, pawn.Faction?.GetUniqueLoadID(), pawn.Dead);
         }).ToArray();
         var items = component.ThingIds.Select(id =>

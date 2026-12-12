@@ -157,7 +157,7 @@ internal static class ImmortalTransfer
         catch
         {
             if (pawn.Spawned && pawn.Map == map) pawn.DeSpawn();
-            if (JobDriver_GuPocketProbeTravel.CanRestoreUnheld(pawn)) caravan.AddPawn(pawn, true);
+            if (JobDriver_GuPocketProbeTravel.CanRestoreUnheld(pawn)) JoinCaravan(caravan, pawn);
             throw;
         }
         finally { component.Busy = false; }
@@ -178,7 +178,7 @@ internal static class ImmortalTransfer
         else
         {
             pawn.DeSpawnOrDeselect();
-            caravan.AddPawn(pawn, true);
+            JoinCaravan(caravan, pawn);
         }
         if (caravan != null && pawn.GetCaravan() == caravan)
         {
@@ -187,6 +187,13 @@ internal static class ImmortalTransfer
         }
         JobDriver_GuPocketProbeTravel.TryRestorePawn(pawn, source, cell, rotation);
         return Refuse("Caravan exit failed.", out reason);
+    }
+
+    private static void JoinCaravan(Caravan caravan, Pawn pawn)
+    {
+        caravan.AddPawn(pawn, true);
+        // The caravan saves pawn references. WorldPawns saves the unspawned pawns themselves.
+        if (caravan.ContainsPawn(pawn) && !pawn.IsWorldPawn()) Find.WorldPawns.PassToWorld(pawn);
     }
 }
 

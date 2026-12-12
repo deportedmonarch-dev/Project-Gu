@@ -311,10 +311,14 @@ internal static class LiveImmortalGate
     {
         var record = component.Records[0];
         var map = record.Parent.Map;
+        map.TileInfo.PrimaryBiome = DefDatabase<BiomeDef>.GetNamed("GU_ImmortalProbeClimate");
+        map.weatherManager.TransitionTo(WeatherDefOf.Clear);
         var owner = record.Owner;
         var resident = FixturePawn(component, 1);
+        var discoverer = FixturePawn(component, 2);
         var home = owner.Map;
-        foreach (var pawn in new[] { owner, resident, FixturePawn(component, 2) }) Provision(pawn);
+        var fixturePawns = new[] { owner, resident, discoverer };
+        foreach (var pawn in fixturePawns) Provision(pawn);
         Channel(owner, map);
         MoveFixturePawn(resident, map);
         var wall = GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.WoodLog), map.Center + new IntVec3(4, 0, 4), map);
@@ -340,12 +344,15 @@ internal static class LiveImmortalGate
         Channel(owner, home);
         for (int i = 0; i < 48; i++)
         {
+            // Direct ticks do not run the frame update that refreshes the native sky.
+            map.skyManager.SkyManagerUpdate();
             Tick(2500);
-            foreach (var pawn in new[] { owner, resident, FixturePawn(component, 2) })
+            foreach (var pawn in fixturePawns)
                 Require(!pawn.Dead, $"Fixture pawn {pawn.thingIDNumber} died during preservation ({string.Join(", ", pawn.health.hediffSet.hediffs)}).");
         }
         Channel(owner, map);
-        Require(resident.Map == map && !resident.Dead && crop.Growth > 0.07f, $"Resident and crop persisted. Growth {crop.Growth:F3}.");
+        Require(resident.Map == map && !resident.Dead && crop.Growth > 0.07f,
+            $"Resident and crop persisted. Growth {crop.Growth:F3}, temperature {crop.AmbientTemperature:F1}, light {crop.GrowthRateFactor_Light:F2}.");
         var after = ImmortalCensus.Take(component);
         ImmortalCensus.Compare(before, after, allowGrowth: true);
         Require(before.Gu.SequenceEqual(after.Gu), "Preservation kept all Gu placements and revisions.");
@@ -378,7 +385,7 @@ internal static class LiveImmortalGate
         var tile = caravan.Tile;
         owner.Kill(null);
         ImmortalProbeComponent.Registry.ApplyPendingEvents();
-        Require(record.DroppedSite.Tile == tile, "Dropped land used the surface anchor or caravan death tile.");
+        Require(record.DroppedSite?.Tile == tile, "Dropped land used the surface anchor or caravan death tile.");
         AssertDrop(component);
         if (inside)
         {

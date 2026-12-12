@@ -30,7 +30,9 @@ internal static class ImmortalGuards
         Patch(typeof(WorldObject), nameof(WorldObject.Destroy), nameof(BeforeDestroy));
         Patch(typeof(WorldObjectsHolder), nameof(WorldObjectsHolder.Remove), nameof(BeforeWorldRemoval));
         Patch(typeof(WorldGrid), nameof(WorldGrid.RemovePlanetLayer), nameof(BeforeLayerRemoval));
-        Patch(typeof(Pawn), nameof(Pawn.Kill), nameof(BeforeDeath), nameof(AfterDeath));
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.Kill)),
+            prefix: new HarmonyMethod(typeof(ImmortalGuards), nameof(BeforeDeath)) { before = new[] { GuLifecyclePatches.HarmonyId } },
+            postfix: new HarmonyMethod(typeof(ImmortalGuards), nameof(AfterDeath)));
         Patch(typeof(Pawn), nameof(Pawn.GetGizmos), postfix: nameof(PawnGizmos));
         Patch(typeof(Caravan), nameof(Caravan.GetGizmos), postfix: nameof(CaravanGizmos));
         Patch(typeof(IncidentWorker), nameof(IncidentWorker.TryExecute), postfix: nameof(AfterIncident));
@@ -49,11 +51,19 @@ internal static class ImmortalGuards
     private static bool BeforeLayerRemoval(PlanetLayer __0) => !ImmortalProbeComponent.Enabled
         || __0 is not GuUndergroundAddressLayer || ImmortalProbeComponent.Instance?.Records.Count == 0;
 
-    private static void BeforeDeath(Pawn __instance, out PlanetTile __state) =>
-        __state = __instance.GetCaravan()?.Tile ?? __instance.MapHeld?.Tile ?? PlanetTile.Invalid;
-    private static void AfterDeath(Pawn __instance, PlanetTile __state)
+    private static void BeforeDeath(Pawn __instance, out (ImmortalProbeRecord Record, PlanetTile Tile) __state)
     {
-        if (ImmortalProbeComponent.Enabled) ImmortalProbeComponent.Instance?.ObserveDeath(__instance, __state);
+        __state = default;
+        if (!ImmortalProbeComponent.Enabled || ImmortalProbeComponent.Instance is not { } component) return;
+        var record = component.Records.SingleOrDefault(row => row.Mode != EnvironmentMode.Dropped && row.Owner == __instance);
+        if (record != null)
+            __state = (record, __instance.GetCaravan()?.Tile ?? __instance.MapHeld?.Tile ?? PlanetTile.Invalid);
+    }
+
+    private static void AfterDeath(Pawn __instance, (ImmortalProbeRecord Record, PlanetTile Tile) __state)
+    {
+        if (__state.Record != null)
+            ImmortalProbeComponent.Instance.ObserveDeath(__state.Record, __instance, __state.Tile);
     }
 
     private static void PawnGizmos(Pawn __instance, ref IEnumerable<Gizmo> __result)
