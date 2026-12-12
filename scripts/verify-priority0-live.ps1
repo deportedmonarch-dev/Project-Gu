@@ -384,7 +384,11 @@ try {
         }
         foreach ($entry in @('About','1.7','LoadFolders.xml')) { Copy-Item -LiteralPath (Join-Path $harmonyMod $entry) -Destination $harmony -Recurse }
         Copy-Item -LiteralPath (Join-Path $source 'About.xml') -Destination (Join-Path $test 'About')
-        Copy-Item -LiteralPath (Join-Path $source 'Defs') -Destination $test -Recurse
+        $testDefs = Join-Path $test 'Defs'
+        New-Item -ItemType Directory -Path $testDefs -Force | Out-Null
+        Get-ChildItem -LiteralPath (Join-Path $source 'Defs') | Where-Object {
+            $_.Name -ne 'Fr01bProbe.xml' -or $profiles -contains 'Fr01b' -or $profiles -contains 'Fr01bCore'
+        } | ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination $testDefs -Recurse }
         Copy-Item -LiteralPath (Join-Path $source 'bin/Release/net10.0/ProjectGu.Verification.dll') -Destination (Join-Path $test 'Assemblies')
     }
 }
