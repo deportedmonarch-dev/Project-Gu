@@ -7,11 +7,13 @@ namespace ProjectGu.Springs
 {
     // Native DefMap priorities are positional and only padded at the end on load. GU_Cultivation
     // precedes later work types, so a save written before it existed loads every later priority one
-    // slot early. Pawns whose saved list is exactly one entry short are shifted back during the
-    // one-time migration. Kept apart from the Harmony patch class so every load can clear it.
+    // slot early. The raw list of each pawn whose saved list is exactly one entry short is kept and
+    // rebuilt during the one-time migration: native PostLoadInit zeroes disabled work types at the
+    // misaligned positions first, which would otherwise erase the neighbouring work type's value.
+    // Kept apart from the Harmony patch class so every load can clear it.
     internal static class GuCultivationWorkLoad
     {
-        internal static readonly HashSet<Pawn> MissingCultivationSlot = new HashSet<Pawn>();
+        internal static readonly Dictionary<Pawn, int[]> MissingCultivationSlot = new Dictionary<Pawn, int[]>();
 
         internal static void End() => MissingCultivationSlot.Clear();
     }
@@ -21,7 +23,7 @@ namespace ProjectGu.Springs
     {
         internal static WorkTypeDef Type => DefDatabase<WorkTypeDef>.GetNamed("GU_Cultivation");
 
-        private static HashSet<Pawn> MissingCultivationSlot => GuCultivationWorkLoad.MissingCultivationSlot;
+        private static Dictionary<Pawn, int[]> MissingCultivationSlot => GuCultivationWorkLoad.MissingCultivationSlot;
         private static readonly AccessTools.FieldRef<Pawn_WorkSettings, DefMap<WorkTypeDef, int>> Priorities =
             AccessTools.FieldRefAccess<Pawn_WorkSettings, DefMap<WorkTypeDef, int>>("priorities");
 
@@ -40,20 +42,22 @@ namespace ProjectGu.Springs
         private static void DetectMissingSlot(Pawn ___pawn)
         {
             if (Scribe.mode != LoadSaveMode.LoadingVars || ___pawn == null) return;
-            var values = Scribe.loader?.curXmlParent?["priorities"]?["vals"];
-            if (values?.SelectNodes("li")?.Count == DefDatabase<WorkTypeDef>.DefCount - 1)
-                MissingCultivationSlot.Add(___pawn);
+            var items = Scribe.loader?.curXmlParent?["priorities"]?["vals"]?.SelectNodes("li");
+            if (items == null || items.Count != DefDatabase<WorkTypeDef>.DefCount - 1) return;
+            var saved = new int[items.Count];
+            for (int i = 0; i < saved.Length; i++)
+                if (!int.TryParse(items[i].InnerText, out saved[i])) return;
+            MissingCultivationSlot[___pawn] = saved;
         }
 
         private static void RestoreShiftedPriorities(Pawn pawn)
         {
-            if (!MissingCultivationSlot.Remove(pawn) || pawn.workSettings is not { Initialized: true } settings) return;
+            if (!MissingCultivationSlot.TryGetValue(pawn, out var saved) || !MissingCultivationSlot.Remove(pawn) ||
+                pawn.workSettings is not { Initialized: true } settings) return;
             var priorities = Priorities(settings);
-            var byIndex = new WorkTypeDef[DefDatabase<WorkTypeDef>.DefCount];
-            foreach (var def in DefDatabase<WorkTypeDef>.AllDefsListForReading) byIndex[def.index] = def;
-            for (int i = byIndex.Length - 1; i > Type.index; i--)
-                priorities[byIndex[i]] = priorities[byIndex[i - 1]];
-            priorities[Type] = 0;
+            int cultivation = Type.index;
+            foreach (var def in DefDatabase<WorkTypeDef>.AllDefsListForReading)
+                priorities[def] = def.index == cultivation ? 0 : saved[def.index > cultivation ? def.index - 1 : def.index];
             foreach (var disabled in pawn.GetDisabledWorkTypes()) settings.Disable(disabled);
         }
 
