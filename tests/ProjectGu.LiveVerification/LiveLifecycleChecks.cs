@@ -81,6 +81,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         if (GenCommandLine.CommandLineArgPassed("gucultivationworkupgrade")) Run(VerifyCultivationWorkUpgrade, "upgrade");
         else if (GenCommandLine.CommandLineArgPassed("gucultivationworkpersist")) Run(VerifyCultivationWorkPersistence, "persist");
         else if (GenCommandLine.CommandLineArgPassed("gucultivationworkhistorical")) Run(VerifyHistoricalCultivationWork, "historical");
+        else if (GenCommandLine.CommandLineArgPassed("gufeedingartvisual")) springCultivationVisual = FeedingArtVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")) springCultivationVisual = SpringCultivationVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("gumanagedproductionvisual")) springCultivationVisual = ManagedProductionVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("guspringcultivationupgrade")) Run(VerifySpringCultivationUpgrade, "upgrade");

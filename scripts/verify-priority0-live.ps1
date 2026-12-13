@@ -2,6 +2,7 @@ param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
+    [switch]$SkipProjectGuBuild,
     [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
@@ -102,6 +103,9 @@ if ($SpringDiversityLegacySave) {
 }
 if ($CultivatorFixtures -and $profiles -notcontains 'CultivatorMigration') {
     throw 'CultivatorFixtures requires -Profile CultivatorMigration.'
+}
+if ($SkipProjectGuBuild -and !$InstalledProjectGuPath) {
+    throw 'SkipProjectGuBuild requires -InstalledProjectGuPath.'
 }
 if ($PlanOnly) {
     if ($Rendered -and $Parallel -gt 1) { throw 'Rendered runs require -Parallel 1.' }
@@ -390,7 +394,9 @@ $buildMutex = [Threading.Mutex]::new($false, 'Local\ProjectGu.LiveVerification.B
 try {
     try { [void]$buildMutex.WaitOne() } catch [Threading.AbandonedMutexException] { }
     Measure-Phase 'build' {
-        & dotnet build (Join-Path $source 'ProjectGu.LiveVerification.csproj') -c Release "-p:RimWorldPath=$RimWorldPath" "-p:HarmonyPath=$HarmonyPath" --nologo |
+        $buildProperties = @("-p:RimWorldPath=$RimWorldPath", "-p:HarmonyPath=$HarmonyPath")
+        if ($SkipProjectGuBuild) { $buildProperties += '-p:BuildProjectReferences=false' }
+        & dotnet build (Join-Path $source 'ProjectGu.LiveVerification.csproj') -c Release @buildProperties --nologo |
             Out-File -Encoding utf8 (Join-Path $testRoot 'build.log')
         if ($LASTEXITCODE -ne 0) { Get-Content (Join-Path $testRoot 'build.log') -Tail 30; throw 'Live verification build failed.' }
     }
