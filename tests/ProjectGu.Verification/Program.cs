@@ -111,6 +111,7 @@ ClanStartChecks.Run(root, args[1]);
 GuGenerationChecks.Run(root);
 ApertureInterfaceChecks.Run(root);
 GuFeedingChecks.Run(root);
+GuFurnitureLayoutChecks.Run(root);
 Alpha5BChecks.Run(root);
 SourceTransactionChecks.Run(root);
 RegionalEcologyChecks.Run();

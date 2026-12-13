@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -613,6 +613,13 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'upgrade' $false $false '-guspringcultivationupgrade'
             continue
         }
+        if ($name -eq 'FeedingArt') {
+            $unit = New-Unit $name $saveData "PASS $name furniture rendering, selection and fresh-process persistence. Evidence in $saveData"
+            Add-Launch $unit 'bootstrap' $true $false '-gupriority0bootstrap'
+            Add-Launch $unit 'visual' $false $true '-gufeedingartvisual'
+            Add-Launch $unit 'reload' $false $true '-gufeedingartreload'
+            continue
+        }
         if ($name -eq 'ManagedProduction') {
             $unit = New-Unit $name $saveData "PASS $name knowledge-to-storage integration and fresh-process persistence. Evidence in $saveData"
             Add-Launch $unit 'new' $true $false '-guclanstart -guspringcultivation -gumanagedproduction'
@@ -1141,13 +1148,22 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
     if (!$Problem -and !((Test-Path -LiteralPath $result) -and (Select-String -LiteralPath $result -SimpleMatch "PASS $($Step.Stage)" -Quiet))) {
         $Problem = "Live stage $($Step.Stage) failed. See $($Unit.SaveData)"
     }
-    if (!$Problem -and $SpringCultivationVisual -and $Step.Stage -eq 'visual') {
+    if (!$Problem -and $Step.Stage -eq 'visual' -and ($SpringCultivationVisual -or $Unit.Name -eq 'FeedingArt')) {
         $screenshots = switch ($Unit.Name) {
             'SpringCultivation' {
                 '5b-globe-surface', '5b-globe-spring', '5b-jump-menu-surface', '5b-jump-menu-spring',
                 '5b-research-manual', '5b-awakening-walk', 'spring-cultivation-visual'
             }
             'ManagedProduction' { 'managed-production', '5b-founder-walk' }
+            'FeedingArt' {
+                foreach ($ground in 'soil', 'slate') {
+                    foreach ($light in 'day', 'lamplight') {
+                        foreach ($zoom in 'ordinary', 'close') { "5b-art-$ground-$light-$zoom" }
+                    }
+                }
+                '5b-art-bowl-40', '5b-art-bowl-mixed', '5b-art-altar-empty', '5b-art-altar-partial',
+                '5b-art-altar-heavy', '5b-art-altar-unloaded'
+            }
         }
         foreach ($name in $screenshots) {
             $image = Get-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -ErrorAction SilentlyContinue

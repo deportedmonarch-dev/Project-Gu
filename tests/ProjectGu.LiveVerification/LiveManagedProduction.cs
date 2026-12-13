@@ -184,7 +184,7 @@ public sealed partial class LiveLifecycleChecks
             "Held feed advances native rot at exactly half the ambient rate");
         GuSustenanceComponent.Instance.Visit(registry, harvested, Now);
         GuSustenanceComponent.Instance.Visit(registry, liquor, Now);
-        Check(moonState.FeedRevision == 1 && moonState.lastFeedSource == "feeding pillar" &&
+        Check(moonState.FeedRevision == 1 && moonState.lastFeedSource == "feeding altar" &&
             registry.SustenanceRateOf(harvested) == 1d && FeedCount(pillar, petals) == 11
             && FeedCount(overlap, petals) == 0 && liquorState.FeedRevision == 1 && FeedCount(pillar, ThingDefOf.Beer) == 0,
             "One pillar removes one petal for a two-petal meal and conserves the unused half of the first beer");
