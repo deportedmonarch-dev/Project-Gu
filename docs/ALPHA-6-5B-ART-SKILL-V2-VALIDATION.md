@@ -4,7 +4,7 @@ Status: **PROPOSED (awaiting owner authorization; do not start without approval)
 
 ## Purpose
 
-Validate whether [Vanilla Art V2](file:///C:/Users/monve/.ao/data/worktrees/project-gu-agent-foundation/project-gu-agent-foundation-9/.agents/skills/vanilla-art/SKILL.md) materially improves first-pass RimWorld fidelity and transfers across asset categories—specifically from single-facing `Graphic_Single` stone/wood furniture to a multi-state, multi-facing item (`Graphic_Multi` / `Book`-adjacent physical manual).
+Validate whether [Vanilla Art V2](../.agents/skills/vanilla-art/SKILL.md) materially improves first-pass RimWorld fidelity and transfers across asset categories—specifically from single-facing `Graphic_Single` stone/wood furniture to a multi-state, multi-facing item (`Graphic_Multi` / `Book`-adjacent physical manual).
 
 ## Inputs (clean start)
 

@@ -14,7 +14,7 @@ Run this gate **after** exporting PNGs and generating comparison sheets, and **b
 
 | Defect | How to spot it | Concrete fix |
 | --- | --- | --- |
-| **Front-heavy cabinet / kiosk perspective** | Front face takes ~45–60% of height; top surface looks squashed compared to `SmallAltar` / `PlantPot`. | Rebalance to native overhead proportion (~68–80% functional top surface, ~18–30% front reveal). |
+| **Front-heavy cabinet / kiosk perspective** | Front face takes ~45–60% of height; top surface looks squashed compared to the primary native reference. | Measure the top-surface vs. front-face row split of your chosen **primary** native reference (e.g., via alpha-bounds / vertical pixel scan) and match that ratio. Worked example (5B bowls & `SmallAltar`): `~68–80%` functional top surface / `~18–30%` front reveal. |
 | **Wireframe / vector-diagram look** | Thin dark strokes wrap every inner panel, lip, bevel, or groove. | Remove internal dark strokes; separate planes and recesses with soft value shifts and edge shadow only. |
 | **Cabinet panels & nested bevels** | Repeated rectangular insets or twin drawer-like boxes on bases/dais fronts. | Replace with a single broad stone face and at most one simple masonry course step. |
 | **Pillowy stone** | Radial dome gradients on flat stone tops; overly rounded soft corners. | Flatten top into a crisp directional stone plane (`top-left` lit) with tighter chamfer bevels and a firm front lip. |
@@ -28,3 +28,10 @@ Run this gate **after** exporting PNGs and generating comparison sheets, and **b
 ## 3. Bounded correction rule
 - If you spot any defect above, run **at most one focused internal correction pass** to fix the identified issues, re-export, and re-inspect.
 - Do **not** enter an endless autonomous redesign loop. If any uncertainty or native-shader question remains after one internal fix, report it honestly in the owner review notes.
+
+## 4. Required gate record (include in every owner delivery)
+Every Stage 4 delivery (and validation test run) must include a concise written gate record listing:
+- **Defects checked**: checklist rows evaluated (plus primary native reference ratios measured).
+- **Defects found**: specific issues observed in the first internal visual inspection.
+- **Fixed in the 1 internal pass**: exact adjustments made and re-verified.
+- **Residual concerns**: any remaining uncertainties, trade-offs, or items needing live native verification.
