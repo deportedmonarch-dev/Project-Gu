@@ -8,6 +8,7 @@ public sealed partial class LiveLifecycleChecks
     {
         DisableFixtureAutosave();
         Find.TickManager.Pause();
+        Prefs.DevMode = true;
         Map map = Home;
         Current.Game.CurrentMap = map;
         map.fogGrid.ClearAllFog();
@@ -37,7 +38,10 @@ public sealed partial class LiveLifecycleChecks
             foreach (IntVec3 slot in bowl.AllSlotCells())
             {
                 var source = EmptyCargoCell(map, center, null, 8);
-                var gu = SpawnDormant(Species("GU_MoonlightGu"), map, source);
+                Check(IndividualRegistry.TrySpawnDevelopmentGu(Species("GU_MoonlightGu"), map, source,
+                    configuredSpecies: true, out var wild), "Created a registered Moonlight Gu for the render fixture");
+                foreach (Hediff condition in wild.health.hediffSet.hediffs.ToArray()) wild.health.RemoveHediff(condition);
+                Check(IndividualRegistry.TryMakeDormant(wild, wild.GuRevision, source, out var gu, out string reason), reason);
                 gu.DeSpawn();
                 GenSpawn.Spawn(gu, slot, map);
             }

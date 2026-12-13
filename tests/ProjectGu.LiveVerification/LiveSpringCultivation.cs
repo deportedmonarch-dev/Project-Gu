@@ -27,8 +27,9 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.Scenario == ClanQuickStart.Def.scenario, "Gu Yue started from the actual clan scenario");
         var home = Home;
         var elder = Clan(GuClanRole.Elder).Single();
-        var cultivator = (MeasureSpringBaseline ? new[] { elder }.Concat(Clan(GuClanRole.Disciple)) : Clan(GuClanRole.Disciple))
-            .First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing));
+        var cultivator = MeasureSpringBaseline
+            ? new[] { elder }.Concat(Clan(GuClanRole.Disciple)).First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing))
+            : Clan(GuClanRole.Disciple).First();
         var reader = home.mapPawns.FreeColonistsSpawned.First(p => !StatDefOf.ResearchSpeed.Worker.IsDisabledFor(p));
         var manual = (Book)home.listerThings.ThingsOfDef(MoonlightManual).Single();
         int seeds = home.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("GU_MoonOrchidSeeds")).Sum(thing => thing.stackCount);
@@ -58,8 +59,7 @@ public sealed partial class LiveLifecycleChecks
         manual.Destroy();
 
         var entry = Pits(home).Single();
-        TransferToFixture(cultivator, home, entry.Position + East);
-        Check(JobDriver_GuPocketProbeTravel.TryTravel(cultivator, entry, out var travelFailure), $"Cultivator entered the spring cavern. {travelFailure}");
+        EnterFixtureSpring(cultivator, entry);
         var map = cultivator.Map;
         map.fogGrid.ClearAllFog();
         Current.Game.CurrentMap = map;
@@ -166,6 +166,28 @@ public sealed partial class LiveLifecycleChecks
         File.WriteAllText(SpringCultivationState, JsonSerializer.Serialize(Snapshot(spring, cultivator)));
         if (ManagedProductionFixture) ExerciseManagedProduction(spring, cultivator);
         GameDataSaveLoader.SaveGame(SaveName);
+    }
+
+    private static void EnterFixtureSpring(Pawn traveler, Building_GuPocketProbeEndpoint entry)
+    {
+        var home = entry.Map;
+        var approach = GenAdjFast.AdjacentCellsCardinal(entry.Position).First(cell =>
+            JobDriver_GuPocketProbeTravel.CanLand(home, cell, traveler));
+        foreach (var blocker in entry.Position.GetThingList(home).OfType<Pawn>().Where(pawn => pawn != traveler).ToArray())
+            TransferToFixture(blocker, home, EmptyCargoCell(home, entry.Position, null, 2));
+        TransferToFixture(traveler, home, approach);
+        bool entered = JobDriver_GuPocketProbeTravel.TryTravel(traveler, entry, out string failure);
+        if (!entered && GuPocketProbeComponent.TryGetIndependentEndpoint(entry, out var site, out _))
+        {
+            foreach (var end in site.Endpoints.Where(end => end.Anchor?.Spawned == true))
+            {
+                var endpoint = end.Anchor;
+                var occupants = endpoint.Position.GetThingList(endpoint.Map).OfType<Pawn>().Select(pawn => pawn.LabelShort);
+                Report($"Passage at {endpoint.Map.Tile} {endpoint.Position}, standable {endpoint.Position.Standable(endpoint.Map)}, " +
+                    $"fogged {endpoint.Position.Fogged(endpoint.Map)}, pawns {string.Join(", ", occupants)}.");
+            }
+        }
+        Check(entered, $"Cultivator entered the spring cavern from standable approach {approach}. {failure}");
     }
 
     private static void VerifySpringResearchExistingSave()

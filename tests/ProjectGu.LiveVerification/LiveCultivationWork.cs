@@ -3,7 +3,6 @@ using System.Xml.Linq;
 using ProjectGu;
 using ProjectGu.Clan;
 using ProjectGu.Springs;
-using ProjectGu.Underground;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;
@@ -23,16 +22,27 @@ public sealed partial class LiveLifecycleChecks
         Check(elder.workSettings.GetPriority(GuCultivationWork.Type) == 3 &&
             disciples.Concat(workers).All(pawn => !pawn.workSettings.WorkIsActive(GuCultivationWork.Type)),
             "Fresh simple mode enabled Cultivate for the awakened elder only");
+        Report($"Fresh simple mode: awakened elder 3, {disciples.Count + workers.Count} mortals 0.");
 
-        Pawn grown = disciples.First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing));
-        Pawn restricted = disciples.Single(pawn => pawn != grown);
+        Pawn restricted = disciples[0];
+        Pawn grown = disciples[1];
         Pawn passenger = workers[0];
         Pawn caravaner = workers[1];
         Pawn mortal = workers[2];
         Find.PlaySettings.useWorkPriorities = true;
+        var stories = DefDatabase<BackstoryDef>.AllDefsListForReading;
+        WorkTags growingTags = WorkTypeDefOf.Growing.workTags;
+        grown.story.Childhood = stories.First(story => story.slot == BackstorySlot.Childhood && (story.workDisables & growingTags) == 0);
+        grown.story.Adulthood = stories.First(story => story.slot == BackstorySlot.Adulthood && (story.workDisables & growingTags) == 0);
+        foreach (var trait in grown.story.traits.allTraits.Where(trait => trait.GetDisabledWorkTypes().Contains(WorkTypeDefOf.Growing)).ToArray())
+            grown.story.traits.RemoveTrait(trait);
+        grown.Notify_DisabledWorkTypesChanged();
+        Check(!grown.WorkTypeIsDisabled(WorkTypeDefOf.Growing), "The first disciple can Grow");
         grown.workSettings.SetPriority(WorkTypeDefOf.Growing, 2);
-        restricted.story.Adulthood = DefDatabase<BackstoryDef>.AllDefsListForReading.First(story =>
-            story.slot == BackstorySlot.Adulthood && (story.workDisables & WorkTypeDefOf.Growing.workTags) != 0);
+        passenger.workSettings.SetPriority(WorkTypeDefOf.Growing, 0);
+        caravaner.workSettings.SetPriority(WorkTypeDefOf.Growing, 0);
+        restricted.story.Adulthood = stories.First(story =>
+            story.slot == BackstorySlot.Adulthood && (story.workDisables & growingTags) != 0);
         restricted.Notify_DisabledWorkTypesChanged();
         Check(restricted.WorkTypeIsDisabled(WorkTypeDefOf.Growing) && !restricted.WorkTypeIsDisabled(GuCultivationWork.Type),
             "The second disciple is permanently incapable of Growing and capable of Cultivate");
@@ -44,6 +54,7 @@ public sealed partial class LiveLifecycleChecks
         Check(grown.workSettings.GetPriority(GuCultivationWork.Type) == 2 &&
             restricted.workSettings.GetPriority(GuCultivationWork.Type) == 3,
             "Awakening assigned the original Growing priority and the Growing-disabled default immediately");
+        Report("Awakening assignments: Growing 2 copied to Cultivate 2, Growing-incapable cultivator initialized at 3.");
         var recruit = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
         Check(!recruit.workSettings.WorkIsActive(GuCultivationWork.Type), "Generated player mortal starts with Cultivate off");
         recruit.SetFaction(Faction.OfAncients);
@@ -53,8 +64,7 @@ public sealed partial class LiveLifecycleChecks
 
         Map home = Home;
         var entry = Pits(home).Single();
-        TransferToFixture(restricted, home, entry.Position + East);
-        Check(JobDriver_GuPocketProbeTravel.TryTravel(restricted, entry, out string failure), failure);
+        EnterFixtureSpring(restricted, entry);
         caravaner.DeSpawn();
         CaravanMaker.MakeCaravan(new[] { caravaner }, Faction.OfPlayer, home.Tile, addToWorldPawnsIfNotAlready: true);
         if (passenger.Spawned) passenger.DeSpawn();
@@ -109,6 +119,7 @@ public sealed partial class LiveLifecycleChecks
         Check(pawns.Where((_, index) => index != 2).All(pawn =>
             Cultivators.FindCultivator(pawn)?.CultivationWorkInitialized == true),
             "Each upgraded cultivator recorded its one-time assignment");
+        Report($"Migrated surface, Growing-disabled underground, mortal, caravan and transporter priorities: {string.Join(", ", actual)}.");
         pawns[0].workSettings.SetPriority(GuCultivationWork.Type, 0);
         pawns[1].workSettings.SetPriority(GuCultivationWork.Type, 1);
         GameDataSaveLoader.SaveGame(SaveName);
@@ -131,6 +142,7 @@ public sealed partial class LiveLifecycleChecks
         Check(pawns[0].workSettings.GetPriority(GuCultivationWork.Type) == 0 &&
             pawns[1].workSettings.GetPriority(GuCultivationWork.Type) == 1,
             "Native work-initialization resets preserve both player choices");
+        Report($"Fresh-process priorities after manual 0 and 1, including the off-map pawns: {string.Join(", ", actual)}.");
     }
 
     private static void VerifyHistoricalCultivationWork()
