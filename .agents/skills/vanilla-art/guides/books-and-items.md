@@ -15,12 +15,12 @@ Grounded in RimWorld Core (`Novel`, `Textbook`, `Schematic`, `Bookcase`, `Bookca
 - **`_Open_south`**: Seen from behind a south-facing reader—two broad outer covers sloping toward a central spine crease with curved open page-tops arching above the upper cover edge.
 - **`_Open_north`**: Seen from above/front—two open cream pages separated by a soft central gutter shadow inside a thin outer cover rim and curved bottom spine edge.
 - **`_Open_east` (critical partial-opening anatomy — west is auto-mirrored)**:
-  - **Do NOT** draw `_Open_east` as a flat closed book rectangle with a symmetric tab of paper sticking out of the top.
-  - Study `Novel_Open_east` and `Textbook_Open_east`:
-    1. **Perspective & cover-to-spine relationship**: The viewer-facing cover tilts diagonally down-left with the **spine running along the bottom-right edge** (joining the top-right and bottom-right corners), not along the upper-left.
-    2. **Asymmetric V-notch & diagonal gutter fold**: Two distinct page halves separate at an asymmetric V-notch near the upper-middle and converge along a soft diagonal **gutter fold shadow** running down-right directly into the top-right spine junction.
-    3. **Curvature of the page block**: The left/front page forms a low, gentle convex arch emerging behind the cover's top-right edge; the right/back page forms a taller, fuller curved wing sweeping up-right with soft cylindrical page shading.
-    4. **Back cover relationship**: A slim back-cover rim (`~2 px` at `64 × 64`) hugs the outer top-right and right curve of the taller right page wing and wraps continuously into the bottom-right spine—never bridging straight across the V-valley.
+  - **Do NOT** draw `_Open_east` as a closed rectangle with a large white wedge protruding above it (keep exposed pages compact — **`~14–15%` of total book area** vs. **`~85–86%` cover**, matching `Novel_Open_east` `14.0%` and `Textbook_Open_east` `14.1%`; `>25%` reads as paper protruding from a closed book).
+  - Study `Novel_Open_east` and `Textbook_Open_east` alongside your closed cover:
+    1. **Consistent spine & cover orientation**: Rotate the closed cover ~34–38° clockwise so the **spine stays on the upper-left edge** (matching the closed sprite's left spine, stitches, title slip, and cover emblem positions), while the fore-edge opens at the **upper-right**. Never relocate the spine/binding to the opposite bottom-right edge.
+    2. **Compact upper-right V-cleft & diagonal fold**: Only the upper-right corner opens into a tight V-cleft (`~14–15%` page area). A crisp V-notch separates a subtle left-page sliver (`~2–3 px` peek) from a compact right-page curl across a soft diagonal **gutter fold shadow** running down-right to the upper-right fore-edge corner.
+    3. **Curvature & slim back-cover rim**: The right page curves smoothly with soft cylindrical gutter-to-edge shading, backed by a slim `~1.5 px` (`64 × 64`) back-cover rim flush with the upper-right fore-edge corner—not protruding out past the cover width as a separate ear.
+    4. **Simple shading & outline**: Broad `top-left` directional cover lighting with subtle bottom-right fore-edge falloff, uniform `~1.6 px` outer charcoal contour, and zero internal dark wireframe lines.
 - **`_Vertical_*` (bookshelf sprites)**:
   - **Omit the dark outer outline** (`darkPx = 0` on all native `_Vertical_*` sprites) so up to 5 packed books (`0.155` N/S or `0.16` E/W cell spacing) read as separate volumes inside `Bookcase` / `BookcaseSmall` rather than fusing into black bars.
   - `_Vertical_north` (shown on south-facing bookcases): `~10 × 46 px` spine facing forward with curved cream page-top peeking at top.

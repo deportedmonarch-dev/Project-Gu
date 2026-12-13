@@ -7,7 +7,7 @@ Add-Type -AssemblyName System.Drawing
 $expDir = Join-Path $PSScriptRoot 'export'
 $libDir = "$env:USERPROFILE\.projectgu\art-library\moonlight-manual"
 $natDir = Join-Path $libDir 'native-extracted'
-$befPath = Join-Path $libDir 'before\MoonlightManual_Open_east_before.png'
+$befPath = Join-Path $libDir 'before\MoonlightManual_Open_east_1e11609_rejected.png'
 $afterPath = Join-Path $expDir 'MoonlightManual_Open_east.png'
 $novelPath = Join-Path $natDir 'Novel_Open_east.png'
 $textbookPath = Join-Path $natDir 'Textbook_Open_east.png'
@@ -100,10 +100,10 @@ TextAt $g 'SIMULATED PREVIEW (NO GAME RUN)  /  ONLY Open_east MODIFIED; OTHER 6 
 
 # Top row: 4 comparison cards (Before, After Corrected, Novel_Open_east, Textbook_Open_east)
 $cards = @(
-    @{ title = 'Before (Pass 2)'; sub = 'Closed-slab look, pages jutting from top'; path = $befPath; accent = '#9E5F55'; bg = '#322625' },
-    @{ title = 'After (Corrected)'; sub = 'Partially opened 3/4, V-fold & curved wing'; path = $afterPath; accent = '#729A63'; bg = '#283627' },
-    @{ title = 'Native: Novel_Open_east'; sub = 'Core primary reference (64x64, drawSize 0.7)'; path = $novelPath; accent = '#4B5449'; bg = '#272C27' },
-    @{ title = 'Native: Textbook_Open_east'; sub = 'Core secondary reference (64x64, drawSize 0.7)'; path = $textbookPath; accent = '#4B5449'; bg = '#272C27' }
+    @{ title = 'Before (Rejected 1e11609)'; sub = '28.6% protruding pages, spine on wrong side'; path = $befPath; accent = '#9E5F55'; bg = '#322625' },
+    @{ title = 'After (Corrected)'; sub = '15.0% V-cleft pages, left stitched spine (Novel model)'; path = $afterPath; accent = '#729A63'; bg = '#283627' },
+    @{ title = 'Native: Novel_Open_east'; sub = 'Primary model (14.0% pages, 64x64, drawSize 0.7)'; path = $novelPath; accent = '#4B5449'; bg = '#272C27' },
+    @{ title = 'Native: Textbook_Open_east'; sub = 'Secondary ref (14.1% pages, 64x64, drawSize 0.7)'; path = $textbookPath; accent = '#4B5449'; bg = '#272C27' }
 )
 
 $cw = 340; $gap = 18; $cy = 88
