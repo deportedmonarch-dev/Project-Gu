@@ -44,7 +44,7 @@
   </PawnKindDef>
   <ThingDef ParentName="ResourceBase">
     <defName>GU_DormantWhiteBoarGu</defName>
-    <label>dormant White Boar Gu</label>
+    <label>White Boar Gu</label>
     <description>A captured White Boar Gu. It remains unrefined until a Gu Master subdues its will.</description>
     <thingClass>ProjectGu.Thing_GuDormantProjection</thingClass>
     <notifyMapRemoved>true</notifyMapRemoved>

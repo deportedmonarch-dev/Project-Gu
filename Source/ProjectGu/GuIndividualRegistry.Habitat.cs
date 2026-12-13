@@ -32,7 +32,7 @@ namespace ProjectGu
             out GuHabitatTransferReceipt receipt, out string reason, bool development = true)
         {
             receipt = default;
-            reason = "Choose a live managed spring and an authorized dormant Gu on the same map.";
+            reason = "Choose a live managed spring and an authorized captured Gu on the same map.";
             if (!(development ? CanUseDevelopmentCustody : CanUseCustody) || spring is not { HasLiveHabitatClaim: true } || !IsMapOwned(thing)
                 || thing.Map != spring.parent.Map || Resolve(thing) is not { } record || record.RefinementProcess != null
                 || record.CustodyRevision != expectedRevision || expectedRevision == int.MaxValue) return false;
@@ -104,7 +104,7 @@ namespace ProjectGu
             CustodyTransitionInProgress = true;
             try
             {
-                reason = "Habitat withdrawal could not stage the dormant Gu.";
+                reason = "Habitat withdrawal could not place the captured Gu.";
                 try
                 {
                     staged = (Thing_GuDormantProjection)ThingMaker.MakeThing(record.Species.dormantProjectionDef);

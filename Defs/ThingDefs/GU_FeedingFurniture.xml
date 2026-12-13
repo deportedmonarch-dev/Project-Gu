@@ -2,6 +2,7 @@
 <Defs>
   <ThingDef Name="GU_StorageBowlBase" ParentName="BuildingBase" Abstract="True">
     <thingClass>ProjectGu.Sustenance.Building_GuStorageBowl</thingClass>
+    <drawGUIOverlay>true</drawGUIOverlay>
     <category>Building</category>
     <designationCategory>Furniture</designationCategory>
     <rotatable>false</rotatable>
@@ -29,24 +30,36 @@
   <ThingDef ParentName="GU_StorageBowlBase">
     <defName>GU_SmallStorageBowl</defName>
     <label>small Gu storage bowl</label>
-    <description>A stone bowl with room for one dormant Gu. A nearby feeding pillar can supply it with suitable feed.</description>
+    <description>A wooden dish with room for one captured Gu. A nearby feeding altar can supply it with suitable feed.</description>
     <size>(1,1)</size>
     <graphicData><texPath>ProjectGU/Buildings/GuFeeding/SmallStorageBowl</texPath><graphicClass>Graphic_Single</graphicClass><drawSize>(1.0,1.0)</drawSize></graphicData>
+    <modExtensions>
+      <li Class="ProjectGu.Sustenance.GuBowlBasin">
+        <centerOffset>(0,0.164)</centerOffset><radii>(0.219,0.141)</radii>
+        <itemScale>0.22</itemScale><maxDisplayedPerCell>1</maxDisplayedPerCell>
+      </li>
+    </modExtensions>
     <building><maxItemsInCell>1</maxItemsInCell></building>
     <costList><BlocksGranite>20</BlocksGranite></costList>
   </ThingDef>
   <ThingDef ParentName="GU_StorageBowlBase">
     <defName>GU_LargeStorageBowl</defName>
     <label>large Gu storage bowl</label>
-    <description>A broad stone bowl with forty individual dormant Gu slots. A nearby feeding pillar can supply it with suitable feed.</description>
+    <description>A broad wooden dish with forty individual slots for captured Gu. A nearby feeding altar can supply it with suitable feed.</description>
     <size>(2,2)</size>
     <graphicData><texPath>ProjectGU/Buildings/GuFeeding/LargeStorageBowl</texPath><graphicClass>Graphic_Single</graphicClass><drawSize>(1.9,1.9)</drawSize></graphicData>
+    <modExtensions>
+      <li Class="ProjectGu.Sustenance.GuBowlBasin">
+        <centerOffset>(0.007,0.200)</centerOffset><radii>(0.542,0.382)</radii>
+        <itemScale>0.14</itemScale><maxDisplayedPerCell>3</maxDisplayedPerCell>
+      </li>
+    </modExtensions>
     <building><maxItemsInCell>10</maxItemsInCell></building>
     <costList><BlocksGranite>55</BlocksGranite></costList>
   </ThingDef>
   <ThingDef ParentName="BuildingBase">
     <defName>GU_FeedingPillar</defName>
-    <label>Gu feeding pillar</label>
+    <label>Gu feeding altar</label>
     <description>Holds physical feed and rations it to linked Gu storage bowls. It halves feeding consumption and slows spoilage of contained feed.</description>
     <thingClass>ProjectGu.Sustenance.Building_GuFeedingPillar</thingClass>
     <designationCategory>Furniture</designationCategory>

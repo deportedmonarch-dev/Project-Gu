@@ -100,6 +100,8 @@ A meal is accepted while at least half of it fits in storage. A Gu that is almos
 
 ### Scheduling, save and load, and off-map policy
 
+`GuCondition.Dormant` currently means item manifestation, a captured Gu held as a physical Thing or retained in that form in custody. True biological dormancy and preservation will use a separate state. The table uses the original implementation name for the captured form.
+
 Hunger is stored as absolute game ticks and settled lazily.
 
 - **A visit:** projects `stored − (now − settled)`. Any overflow goes into starvation. The settled tick moves to now.
@@ -119,6 +121,8 @@ Hunger is stored as absolute game ticks and settled lazily.
 | Unresolved or quarantined | **Paused.** |
 
 An interval counts as hunger only when the record was observed advancing at both ends. A change of mode is therefore attributed at the next visit, within one in-game hour, and always in the player's favour. No food is ever created to feed a paused or off-map Gu.
+
+Future work must support caravan feeding and sustenance in unloaded environments. The hunger pause remains in effect for the current implementation.
 
 **Custody changes.** Storing, withdrawing, carrying, dropping, picking up, passing to another colonist or cultivator, travelling between the cavern and the surface, capture and release never touch nourishment or history. Only a meal adds nourishment and resets starvation. A Gu released to the wild keeps its numbers frozen, and resumes them if captured again.
 

@@ -145,7 +145,7 @@ namespace ProjectGu
                 || !IsMapOwned(recipient) || host.Corpse is not { Spawned: true } corpse || corpse.Map != recipient.Map
                 || !recipient.CanReachImmediate(corpse, Verse.AI.PathEndMode.Touch)) return false;
             var def = record.Species?.dormantProjectionDef;
-            reason = "This species has no dormant projection, or the Gu is not dormant.";
+            reason = "This Gu cannot be released in physical item form.";
             if (!Thing_GuDormantProjection.IsConfigured(def) || record.Condition != GuCondition.Dormant) return false;
 
             int tick = Find.TickManager.TicksGame;

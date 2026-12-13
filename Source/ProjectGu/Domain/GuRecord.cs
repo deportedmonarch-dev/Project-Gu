@@ -13,6 +13,8 @@ namespace ProjectGu.Domain
     /// <summary>Abandonment policy when a Gu loses its native representation without dying (owner decisions §4).</summary>
     public enum GuPreservationPolicy { Individual = 0, ReturnToPopulation = 1, RetireFromSimulation = 2 }
 
+    // Dormant identifies the captured Gu's item manifestation. Future biological dormancy or
+    // preservation needs a separate state with its own rules.
     public enum GuCondition { Active = 1, Dormant = 2 }
 
     public enum GuPlacementKind { Manifested = 1, Contained = 2 }

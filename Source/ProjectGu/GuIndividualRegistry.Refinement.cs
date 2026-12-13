@@ -114,7 +114,7 @@ namespace ProjectGu
 
         internal bool TryAbandonRefinement(Thing_GuDormantProjection thing, Pawn pawn, out string reason)
         {
-            reason = "Select an accessible dormant Gu with an active refinement attempt.";
+            reason = "Select an accessible captured Gu with an active refinement attempt.";
             if (!CanUseCustody || pawn?.IsColonistPlayerControlled != true || pawn.Downed || !IsMapOwned(pawn)
                 || Resolve(thing) is not { IsActionable: true, RefinementProcess: { IsValid: true } process } record
                 || !(IsInInventory(thing, InventoryOf(pawn))

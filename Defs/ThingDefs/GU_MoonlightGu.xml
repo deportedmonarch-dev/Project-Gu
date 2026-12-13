@@ -29,8 +29,8 @@
 
   <ThingDef ParentName="ResourceBase">
     <defName>GU_DormantMoonlightGu</defName>
-    <label>dormant Moonlight Gu</label>
-    <description>A Moonlight Gu curled into a dormant crescent. Carrying it does not make it recognize its holder as its cultivator.</description>
+    <label>Moonlight Gu</label>
+    <description>A Moonlight Gu curled into a crescent. Carrying it does not make it recognize its holder as its cultivator.</description>
     <thingClass>ProjectGu.Thing_GuDormantProjection</thingClass>
     <notifyMapRemoved>true</notifyMapRemoved>
     <comps>

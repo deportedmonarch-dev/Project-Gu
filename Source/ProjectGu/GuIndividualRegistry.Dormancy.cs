@@ -46,7 +46,7 @@ namespace ProjectGu
                 || development && record.Species?.capabilityTags?.Contains("development_test") != true
                 || !Thing_GuDormantProjection.IsConfigured(def) || !CanRetire(pawn))
             {
-                reason = "Only a living, unrefined Gu with a safe dormant projection can be captured.";
+                reason = "Only a living, unrefined Gu with a supported physical item form can be captured.";
                 return false;
             }
 
@@ -59,7 +59,7 @@ namespace ProjectGu
                 && captor.Position.DistanceToSquared(origin) <= 2;
             reason = "A player-controlled colonist must remain beside the wild Gu while capturing it.";
             if (!development && (!CanOrderWildCapture(pawn, captor) || !CaptorReady())) return false;
-            reason = "The dormant Gu needs an open cell.";
+            reason = "The captured Gu needs an open cell.";
             if (!CanPlaceDormant(map, destination, pawn)) return false;
 
             reason = "Dormancy staging could not establish a safe binding.";
@@ -193,7 +193,7 @@ namespace ProjectGu
             if (!CanUseCustody) return "Gu custody is busy right now";
             if (Resolve(wild) is not { } record) return "this Gu has no registered identity";
             if (record.Condition != GuCondition.Active || record.Refinement?.CultivatorId != null) return "it is not a wild, unrefined Gu";
-            if (!Thing_GuDormantProjection.IsConfigured(record.Species?.dormantProjectionDef)) return "this species has no dormant form";
+            if (!Thing_GuDormantProjection.IsConfigured(record.Species?.dormantProjectionDef)) return "this species has no physical item form";
             if (captor == null || !captor.IsColonistPlayerControlled || captor.Downed) return "requires a conscious colonist";
             if (!wild.Spawned || captor.Map != wild.Map || !IsMapOwned(captor)) return "not on the colonist's map";
             if (!captor.CanReach(wild, PathEndMode.Touch, captor.NormalMaxDanger())) return "no path";

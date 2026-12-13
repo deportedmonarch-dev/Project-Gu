@@ -29,7 +29,7 @@ namespace ProjectGu.Jobs
                 defaultCompleteMode = ToilCompleteMode.Instant,
                 initAction = () =>
                 {
-                    string reason = "The dormant Gu is unavailable.";
+                    string reason = "The captured Gu is unavailable.";
                     if (job.targetA.Thing is Thing_GuDormantProjection thing
                         && Current.Game?.GetComponent<GuIndividualRegistry>()?.TryPickUpDormant(thing, expectedRevision, pawn, out reason) == true)
                         return;

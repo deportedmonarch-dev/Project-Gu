@@ -24,7 +24,7 @@
   <ResearchProjectDef>
     <defName>GU_GuStorage</defName>
     <label>Gu storage bowls</label>
-    <description>Carve stone bowls to house dormant Gu in individual slots.</description>
+    <description>Build storage bowls to hold captured Gu in individual slots.</description>
     <tab>GU_Cultivation</tab>
     <baseCost>200</baseCost>
     <techLevel>Neolithic</techLevel>
@@ -33,8 +33,8 @@
   </ResearchProjectDef>
   <ResearchProjectDef>
     <defName>GU_GuFeeding</defName>
-    <label>Gu feeding pillars</label>
-    <description>Build feeding pillars that preserve physical feed and ration meals to linked storage bowls.</description>
+    <label>Gu feeding altars</label>
+    <description>Build feeding altars that preserve physical feed and ration meals to linked storage bowls.</description>
     <tab>GU_Cultivation</tab>
     <prerequisites><li>GU_GuStorage</li></prerequisites>
     <baseCost>350</baseCost>

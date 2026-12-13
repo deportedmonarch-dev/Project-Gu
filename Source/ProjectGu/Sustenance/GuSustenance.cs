@@ -134,7 +134,7 @@ namespace ProjectGu.Sustenance
             if (access == GuFeedAccess.None) return false;
             if (access == GuFeedAccess.Ground && (groundTarget != dormant || !feeder.CanReachImmediate(dormant, PathEndMode.Touch)))
             {
-                reason = "The dormant Gu is no longer within reach.";
+                reason = "The captured Gu is no longer within reach.";
                 return false;
             }
             var props = record.Species.SimulatedFeeding;

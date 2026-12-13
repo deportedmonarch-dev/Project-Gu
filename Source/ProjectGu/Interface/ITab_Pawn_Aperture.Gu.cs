@@ -113,7 +113,7 @@ namespace ProjectGu.Interface
             if (record.Species?.description is { Length: > 0 } description) ApertureTabStyle.Line(c, ref y, description, ApertureTabStyle.Body, GameFont.Small, 6f);
             Fact(c, ref y, "Recognition", RecognitionDetail(entry));
             Fact(c, ref y, "Custody", PlacementDetail(entry));
-            Fact(c, ref y, "Condition", record.Condition == GuCondition.Dormant ? "Dormant" : "Active");
+            Fact(c, ref y, "Condition", record.Condition == GuCondition.Dormant ? "Held" : "Active");
             if (record.RefinementProcess is { } process)
                 Fact(c, ref y, "Will-enforcement", $"{100f * process.CompletedWorkTicks / Mathf.Max(1, process.TotalWorkTicks):0}% complete, "
                     + $"{process.EssenceSpent:0.#} of {process.TotalEssenceCost:0.#} essence spent");
@@ -287,8 +287,8 @@ namespace ProjectGu.Interface
         private static string PlacementDetail(ApertureGuEntry entry) => entry.Placement switch
         {
             GuApertureGuPlacement.Aperture => "Stored in this aperture. A stored Gu has no physical body.",
-            GuApertureGuPlacement.Inventory => "Dormant, carried in this cultivator's inventory.",
-            _ => entry.Thing?.Spawned == true ? $"Dormant, on the ground nearby ({entry.Thing.Position})." : "Dormant, nearby."
+            GuApertureGuPlacement.Inventory => "Held carried in this cultivator's inventory.",
+            _ => entry.Thing?.Spawned == true ? $"Held on the ground nearby ({entry.Thing.Position})." : "Held nearby."
         };
 
         private static string RecognitionLabel(ApertureGuEntry entry)

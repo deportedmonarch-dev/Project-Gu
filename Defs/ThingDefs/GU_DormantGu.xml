@@ -2,8 +2,8 @@
 <Defs>
   <ThingDef ParentName="ResourceBase">
     <defName>GU_DormantGu</defName>
-    <label>dormant Gu</label>
-    <description>A living Gu in a dormant physical form. Carrying it does not make it recognize its holder as its cultivator.</description>
+    <label>Hope Gu</label>
+    <description>A captured Gu in physical item form. Carrying it does not make it recognize its holder as its cultivator.</description>
     <thingClass>ProjectGu.Thing_GuDormantProjection</thingClass>
     <notifyMapRemoved>true</notifyMapRemoved>
     <comps>

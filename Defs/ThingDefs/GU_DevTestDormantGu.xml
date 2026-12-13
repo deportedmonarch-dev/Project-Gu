@@ -2,8 +2,8 @@
 <Defs>
   <ThingDef ParentName="ResourceBase">
     <defName>GU_DevTestDormantGu</defName>
-    <label>dormant test Gu</label>
-    <description>The dormant form of the developer test Gu.</description>
+    <label>test Gu</label>
+    <description>The physical item form of the developer test Gu.</description>
     <thingClass>ProjectGu.Thing_GuDormantProjection</thingClass>
     <notifyMapRemoved>true</notifyMapRemoved>
     <comps>

@@ -71,13 +71,13 @@ namespace ProjectGu.Jobs
                     var destination = job.targetA.Thing is Pawn_GuWildProjection target && (!Autonomous || WorkGiver_GuHunter.IsSupportedTarget(target))
                         ? GuIndividualRegistry.CaptureDestination(target, pawn, respectAllowedArea: Autonomous) : IntVec3.Invalid;
                     if (!destination.IsValid && job.targetA.Thing is Pawn_GuWildProjection blocked)
-                        reason = $"There is no open ground beside the wild {blocked.LabelShort} to hold it in dormant form. Clear items or buildings around it, or wait for it to move.";
+                        reason = $"There is no open ground beside the wild {blocked.LabelShort} to place it after capture. Clear items or buildings around it, or wait for it to move.";
                     else if (job.targetA.Thing is Pawn_GuWildProjection wild
                         && Current.Game?.GetComponent<GuIndividualRegistry>()?.TryCaptureWild(wild, expectedRevision, pawn,
                             destination, out var dormant, out reason) == true)
                     {
                         if (Autonomous) pawn.Map.GetComponent<GuHuntingPlanner>().HunterCaptured();
-                        else Messages.Message("Captured Gu in dormant form. It remains unrefined on the ground; pick it up to carry it.",
+                        else Messages.Message("Captured Gu. It remains unrefined on the ground. Pick it up to carry it.",
                             new LookTargets(dormant), MessageTypeDefOf.NeutralEvent, false);
                         return;
                     }

@@ -3,7 +3,7 @@
   <!-- Dormant Gu are living individuals carried as goods. Storage never implies ownership or refinement. -->
   <ThingCategoryDef>
     <defName>GU_DormantGu</defName>
-    <label>dormant Gu</label>
+    <label>captured Gu</label>
     <parent>Items</parent>
   </ThingCategoryDef>
 </Defs>

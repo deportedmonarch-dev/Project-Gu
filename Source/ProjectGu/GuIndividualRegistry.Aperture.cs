@@ -31,7 +31,7 @@ namespace ProjectGu
         internal bool TryStoreDormant(Thing_GuDormantProjection thing, int expectedRevision, Pawn host, Hediff_Aperture aperture,
             out string reason)
         {
-            reason = "The Gu is not an authorized dormant manifestation, or the request is stale.";
+            reason = "The Gu is not an authorized captured Gu, or the request is stale.";
             if (!CanUseCustody || Resolve(thing) is not { } record || record.Condition != GuCondition.Dormant
                 || record.RefinementProcess != null || record.CustodyRevision != expectedRevision || expectedRevision == int.MaxValue)
                 return false;
@@ -107,7 +107,7 @@ namespace ProjectGu
             reason = "The aperture host must be a free colonist with a native inventory on a loaded map.";
             if (!host.IsColonistPlayerControlled || InventoryOf(host) is not { } inventory || !IsMapOwned(host)) return false;
             var def = record.Species?.dormantProjectionDef;
-            reason = "This species has no configured dormant inventory projection.";
+            reason = "This species has no physical item form for inventory.";
             if (!Thing_GuDormantProjection.IsConfigured(def) || record.Condition != GuCondition.Dormant) return false;
 
             Map map = host.Map;

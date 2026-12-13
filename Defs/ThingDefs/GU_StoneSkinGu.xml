@@ -45,7 +45,7 @@
   </PawnKindDef>
   <ThingDef ParentName="ResourceBase">
     <defName>GU_DormantStoneSkinGu</defName>
-    <label>dormant Stone Skin Gu</label>
+    <label>Stone Skin Gu</label>
     <description>A captured Stone Skin Gu. It remains unrefined until a Gu Master subdues its will.</description>
     <thingClass>ProjectGu.Thing_GuDormantProjection</thingClass>
     <notifyMapRemoved>true</notifyMapRemoved>

@@ -9,7 +9,7 @@ using Verse.AI;
 namespace ProjectGu
 {
     /// <summary>
-    /// Physical movement of an authorized dormant manifestation (RFC-0004 §5, §15.1). Moving the same Thing between the
+    /// Physical movement of an authorized captured Gu (RFC-0004 §5, §15.1). Moving the same Thing between the
     /// ground and a Pawn inventory is not a custody transition and does not change either revision. Each move still
     /// revalidates authorization, location, reach and capacity when it executes.
     /// </summary>
@@ -53,7 +53,7 @@ namespace ProjectGu
         private bool TryMoveDormant(Thing_GuDormantProjection thing, int expectedRevision, Pawn pawn, IntVec3 cell,
             bool taking, bool ordinary, out string reason, GuAccessOperation operation = GuAccessOperation.Pickup)
         {
-            reason = "The Gu is not an authorized dormant manifestation, or the request is stale.";
+            reason = "The Gu is not an authorized captured Gu, or the request is stale.";
             if (!(ordinary ? CanUseCustody : CanUseDevelopmentCustody) || Resolve(thing) is not { } record
                 || record.Condition != GuCondition.Dormant || record.CustodyRevision != expectedRevision || expectedRevision == int.MaxValue)
                 return false;
@@ -71,7 +71,7 @@ namespace ProjectGu
             if (!HolderReady() || (taking ? !IsOnCell(thing, map, cell) : !IsInInventory(thing, inventory))) return false;
 
             bool CanTake() => CanPack(pawn, inventory, thing);
-            reason = taking ? "The colonist's inventory has no room for the Gu." : "Choose an open cell for the dormant Gu.";
+            reason = taking ? "The colonist's inventory has no room for the Gu." : "Choose an open cell for the captured Gu.";
             if (taking ? !CanTake() : !nearDrop && !CanPlaceDormant(map, cell, null)) return false;
             if (ordinary && taking && !AllowsAccess(operation, pawn, record))
             {

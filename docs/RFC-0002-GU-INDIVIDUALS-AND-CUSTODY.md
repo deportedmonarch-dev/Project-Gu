@@ -6,7 +6,9 @@
 
 ## 1. Scope and existing code
 
-Gu are living creatures. An active wild Gu should be able to move, interact, and feed under its own behavior. The same Gu may become a selectable dormant object, be carried, or live inside an aperture. Contained individuals should incur no Pawn AI cost. Dormancy is a biological condition, while custody describes where the Gu is and who can access it. A captured Gu can remain awake while contained.
+Gu are living creatures. An active wild Gu should be able to move, interact, and feed under its own behavior. The same Gu may become a selectable captured item, be carried, or live inside an aperture. Contained individuals should incur no Pawn AI cost. Custody describes where the Gu is and who can access it. A captured Gu can remain awake while contained.
+
+**5B terminology.** The existing `GuCondition.Dormant` value means item manifestation, a captured Gu represented by a physical Thing or retained in that form in custody. True biological dormancy or preservation will use a separate state. Earlier references to dormant projections below use the original implementation terminology.
 
 Slice 3 would prove identity, active and dormant manifestations, and controlled custody transfers with development fixtures. Full ecology, cultivation UI, feeding systems, and combat abilities are later work. The above-ground spirit spring remains a validated development prototype.
 
@@ -101,7 +103,7 @@ An aperture endpoint is bound to a persistent host and an aperture identity. Ver
 
 ### Physical custody, refinement and aperture rules
 
-Dormancy describes biological condition. Refinement allegiance has its own state, independent of condition and custody. Physical possession grants physical control of a Gu. Unrefined dormant Gu can be picked up and dropped through native inventory while the same canonical record authorizes each committed transfer.
+Biological dormancy would describe a future condition of the living Gu. Refinement allegiance has its own state, independent of condition and custody. Physical possession grants physical control of a Gu. Unrefined captured Gu can be picked up and dropped through native inventory while the same canonical record authorizes each committed transfer.
 
 Ordinary mortal-aperture storage requires appropriately refined Gu. Entry of an unrefined Gu for refinement is a distinct action and process with its own rules and outcomes. The current Development Mode storage and withdrawal are infrastructure fixtures for exact holder binding, save/load and conservation.
 

@@ -44,7 +44,7 @@ namespace ProjectGu.Jobs
                 defaultCompleteMode = ToilCompleteMode.Instant,
                 initAction = () =>
                 {
-                    string reason = "The dormant Gu is no longer available.";
+                    string reason = "The captured Gu is no longer available.";
                     if (job.targetA.Thing is not Thing_GuDormantProjection thing
                         || Current.Game?.GetComponent<GuIndividualRegistry>() is not { } registry)
                     {

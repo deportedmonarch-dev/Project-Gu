@@ -114,7 +114,7 @@ namespace ProjectGu
                 return GuFeedAccess.None;
             dormant = thing;
             if (IsInInventory(thing, InventoryOf(feeder)) || feeder.carryTracker?.CarriedThing == thing) return GuFeedAccess.Inventory;
-            reason = $"the dormant Gu is not within {feeder.LabelShort}'s reach";
+            reason = $"the captured Gu is not within {feeder.LabelShort}'s reach";
             return thing.Spawned && thing.Map == feeder.Map && !thing.IsForbidden(feeder)
                 && feeder.CanReach(thing, PathEndMode.Touch, Danger.Some) ? GuFeedAccess.Ground : GuFeedAccess.None;
         }

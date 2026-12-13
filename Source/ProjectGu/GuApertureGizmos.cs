@@ -47,7 +47,7 @@ namespace ProjectGu
             {
                 defaultLabel = "Manage aperture Gu",
                 icon = ManageIcon,
-                defaultDesc = "Inspect and cultivate the aperture. Refine dormant Gu, or manage this cultivator's bonded Gu.\n\n"
+                defaultDesc = "Inspect and cultivate the aperture. Refine captured Gu, or manage this cultivator's bonded Gu.\n\n"
                     + "The Aperture tab in this pawn's inspection pane offers the same actions with a full view of the aperture.",
                 action = () => OpenManagementMenu(__instance, aperture, registry)
             };

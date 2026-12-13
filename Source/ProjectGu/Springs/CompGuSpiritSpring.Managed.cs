@@ -153,7 +153,7 @@ namespace ProjectGu.Springs
             yield return new Command_Action
             {
                 defaultLabel = "Retain Moonlight Gu",
-                defaultDesc = "Transfer a dormant Moonlight Gu into this spring as breeding stock.",
+                defaultDesc = "Transfer a captured Moonlight Gu into this spring as breeding stock.",
                 action = ChooseFounder
             };
             var brood = ManagedBroodFor(ManagedMoonlight);
@@ -193,7 +193,7 @@ namespace ProjectGu.Springs
                     }
                     else Messages.Message("No colonist can reach the Gu and the spring.", parent, MessageTypeDefOf.RejectInput, false);
                 })).ToList();
-            if (options.Count == 0) options.Add(new FloatMenuOption("No eligible dormant Moonlight Gu", null));
+            if (options.Count == 0) options.Add(new FloatMenuOption("No eligible captured Moonlight Gu", null));
             Find.WindowStack.Add(new FloatMenu(options));
         }
 
