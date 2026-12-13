@@ -1,0 +1,81 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Small Gu Storage Bowl â€” Alternative A (Segmented Block Pedestal &amp; Shallow Dish)</title>
+  <defs>
+    <linearGradient id="stoneTopA" x1="64" y1="26" x2="64" y2="66">
+      <stop offset="0" stop-color="#AEA4A5"/>
+      <stop offset="1" stop-color="#988F90"/>
+    </linearGradient>
+    <linearGradient id="stoneUpperA" x1="18" y1="64" x2="110" y2="88">
+      <stop offset="0" stop-color="#8A8081"/>
+      <stop offset="0.5" stop-color="#7E7475"/>
+      <stop offset="1" stop-color="#6F6667"/>
+    </linearGradient>
+    <linearGradient id="stoneLowerA" x1="18" y1="88" x2="110" y2="111">
+      <stop offset="0" stop-color="#736A6B"/>
+      <stop offset="0.5" stop-color="#685F60"/>
+      <stop offset="1" stop-color="#4A4445"/>
+    </linearGradient>
+    <linearGradient id="stonePlinthA" x1="64" y1="108" x2="64" y2="121">
+      <stop offset="0" stop-color="#4E4748"/>
+      <stop offset="1" stop-color="#3E3839"/>
+    </linearGradient>
+    <linearGradient id="woodWallA" x1="23" y1="34" x2="105" y2="57">
+      <stop offset="0" stop-color="#835E40"/>
+      <stop offset="0.5" stop-color="#6B4A30"/>
+      <stop offset="1" stop-color="#50341E"/>
+    </linearGradient>
+    <linearGradient id="woodRimA" x1="64" y1="18" x2="64" y2="52">
+      <stop offset="0" stop-color="#96704F"/>
+      <stop offset="1" stop-color="#785438"/>
+    </linearGradient>
+    <linearGradient id="woodBasinA" x1="64" y1="22" x2="64" y2="48">
+      <stop offset="0" stop-color="#382112"/>
+      <stop offset="0.45" stop-color="#4B2F1B"/>
+      <stop offset="1" stop-color="#5D3D25"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Exact-match outer silhouette contour pass (uniform 3.5px RimWorld outline) -->
+  <g id="outline-silhouette">
+    <rect x="13" y="109" width="102" height="12" rx="3.5" fill="#161412" stroke="#161412" stroke-width="7"/>
+    <rect x="18" y="64" width="92" height="47" rx="2" fill="#161412" stroke="#161412" stroke-width="7"/>
+    <path d="M 18 64 L 24 25 L 104 25 L 110 64 Z" fill="#161412" stroke="#161412" stroke-width="7"/>
+    <ellipse cx="64" cy="36" rx="39" ry="16" fill="#161412" stroke="#161412" stroke-width="7"/>
+  </g>
+
+  <!-- Base stepped plinth -->
+  <g id="stone-plinth">
+    <rect x="13" y="109" width="102" height="12" rx="3.5" fill="url(#stonePlinthA)"/>
+    <line x1="16" y1="110.5" x2="112" y2="110.5" stroke="#6E6667" stroke-width="1.2" opacity="0.6"/>
+  </g>
+
+  <!-- Segmented granite block shaft (two stacked courses) -->
+  <g id="stone-pedestal">
+    <rect x="18" y="64" width="92" height="47" rx="2" fill="url(#stoneLowerA)"/>
+    <rect x="18" y="64" width="92" height="24" rx="2" fill="url(#stoneUpperA)"/>
+    <line x1="19" y1="88" x2="109" y2="88" stroke="#363132" stroke-width="2.2"/>
+    <line x1="20" y1="89.8" x2="108" y2="89.8" stroke="#948B8C" stroke-width="1.1" opacity="0.65"/>
+    <rect x="21" y="65" width="7" height="44" fill="#8C8384" opacity="0.2"/>
+    <rect x="100" y="65" width="7" height="44" fill="#2B2627" opacity="0.22"/>
+  </g>
+
+  <!-- Stone top slab -->
+  <g id="stone-top">
+    <path d="M 18 64 L 24 25 L 104 25 L 110 64 Z" fill="url(#stoneTopA)"/>
+    <line x1="20" y1="62.8" x2="108" y2="62.8" stroke="#B0A6A7" stroke-width="1.4" opacity="0.75"/>
+    <line x1="19" y1="64.5" x2="109" y2="64.5" stroke="#393334" stroke-width="1.6"/>
+  </g>
+
+  <!-- Shallow wooden bowl resting flat on top of pedestal -->
+  <g id="wooden-bowl">
+    <ellipse cx="64" cy="49.5" rx="37" ry="11.5" fill="#2E292A" opacity="0.42"/>
+    <!-- Clean curved wooden dish body -->
+    <path d="M 25 36 C 25.5 50.5, 41 57.5, 64 57.5 C 87 57.5, 102.5 50.5, 103 36 Z" fill="url(#woodWallA)" stroke="#2A190D" stroke-width="1.5"/>
+    <!-- Flared wooden rim -->
+    <ellipse cx="64" cy="36" rx="39" ry="16" fill="url(#woodRimA)" stroke="#2E1C0F" stroke-width="1.5"/>
+    <!-- Recessed shallow dish interior -->
+    <ellipse cx="64" cy="35.8" rx="31.5" ry="11.8" fill="url(#woodBasinA)" stroke="#2B190D" stroke-width="1.3"/>
+    <ellipse cx="64" cy="37.2" rx="20.5" ry="7" fill="none" stroke="#6E4C31" stroke-width="1" opacity="0.5"/>
+    <path d="M 33 44.5 C 45 51, 83 51, 95 44.5" fill="none" stroke="#A67E5C" stroke-width="1.4" opacity="0.55"/>
+  </g>
+</svg>

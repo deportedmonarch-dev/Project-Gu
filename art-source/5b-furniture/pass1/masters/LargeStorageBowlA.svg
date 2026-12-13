@@ -1,0 +1,79 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Large Gu Storage Bowl â€” Alternative A (Broad Stepped Granite Dais &amp; Wide Shallow Wooden Dish)</title>
+  <defs>
+    <linearGradient id="lgStoneTopA" x1="128" y1="52" x2="128" y2="144">
+      <stop offset="0" stop-color="#AEA4A5"/>
+      <stop offset="1" stop-color="#968D8E"/>
+    </linearGradient>
+    <linearGradient id="lgStoneFrontA" x1="26" y1="144" x2="230" y2="212">
+      <stop offset="0" stop-color="#867C7D"/>
+      <stop offset="0.5" stop-color="#786E6F"/>
+      <stop offset="1" stop-color="#514A4B"/>
+    </linearGradient>
+    <linearGradient id="lgStonePlinthA" x1="128" y1="208" x2="128" y2="234">
+      <stop offset="0" stop-color="#534C4D"/>
+      <stop offset="1" stop-color="#3C3637"/>
+    </linearGradient>
+    <linearGradient id="lgWoodWallA" x1="33" y1="83" x2="223" y2="132">
+      <stop offset="0" stop-color="#835E40"/>
+      <stop offset="0.5" stop-color="#6D4B30"/>
+      <stop offset="1" stop-color="#50341E"/>
+    </linearGradient>
+    <linearGradient id="lgWoodRimA" x1="128" y1="42" x2="128" y2="124">
+      <stop offset="0" stop-color="#987150"/>
+      <stop offset="1" stop-color="#785438"/>
+    </linearGradient>
+    <linearGradient id="lgWoodBasinA" x1="128" y1="51" x2="128" y2="114">
+      <stop offset="0" stop-color="#372011"/>
+      <stop offset="0.4" stop-color="#4C301C"/>
+      <stop offset="1" stop-color="#5E3D25"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Exact-match outer silhouette contour pass -->
+  <g id="outline-silhouette">
+    <rect x="18" y="210" width="220" height="24" rx="6" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <rect x="26" y="144" width="204" height="68" rx="4" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <path d="M 24 144 L 35 52 L 221 52 L 232 144 Z" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <ellipse cx="128" cy="83" rx="95" ry="41" fill="#161412" stroke="#161412" stroke-width="13"/>
+  </g>
+
+  <!-- Broad stepped granite base plinth -->
+  <g id="stone-plinth">
+    <rect x="18" y="210" width="220" height="24" rx="6" fill="url(#lgStonePlinthA)"/>
+    <line x1="22" y1="212.5" x2="234" y2="212.5" stroke="#756C6D" stroke-width="2" opacity="0.6"/>
+  </g>
+
+  <!-- Broad low granite dais block with twin repository panel bays -->
+  <g id="stone-dais">
+    <rect x="26" y="144" width="204" height="68" rx="4" fill="url(#lgStoneFrontA)"/>
+    <line x1="27" y1="168" x2="229" y2="168" stroke="#3B3536" stroke-width="3"/>
+    <line x1="29" y1="170.5" x2="227" y2="170.5" stroke="#988F90" stroke-width="1.6" opacity="0.6"/>
+    <rect x="42" y="176" width="76" height="27" rx="3" fill="#544C4D" stroke="#393334" stroke-width="2"/>
+    <rect x="138" y="176" width="76" height="27" rx="3" fill="#544C4D" stroke="#393334" stroke-width="2"/>
+    <rect x="29" y="146" width="12" height="64" fill="#8D8485" opacity="0.18"/>
+    <rect x="215" y="146" width="12" height="64" fill="#2B2627" opacity="0.22"/>
+  </g>
+
+  <!-- Broad granite top deck -->
+  <g id="stone-deck">
+    <path d="M 24 144 L 35 52 L 221 52 L 232 144 Z" fill="url(#lgStoneTopA)"/>
+    <line x1="27" y1="142.5" x2="229" y2="142.5" stroke="#B0A6A7" stroke-width="2.4" opacity="0.75"/>
+    <line x1="26" y1="145" x2="230" y2="145" stroke="#363132" stroke-width="2.6"/>
+  </g>
+
+  <!-- Broad shallow oval wooden repository bowl -->
+  <g id="wooden-basin">
+    <ellipse cx="128" cy="112" rx="94" ry="27" fill="#2D2829" opacity="0.42"/>
+    <!-- Clean curved bowl body -->
+    <path d="M 33 83 C 33 116, 70 134, 128 134 C 186 134, 223 116, 223 83 Z" fill="url(#lgWoodWallA)" stroke="#2A190D" stroke-width="2.6"/>
+    <path d="M 39 97 C 66 122, 190 122, 217 97" fill="none" stroke="#452B18" stroke-width="2.6"/>
+    <!-- Wide turned wooden rim -->
+    <ellipse cx="128" cy="83" rx="95" ry="41" fill="url(#lgWoodRimA)" stroke="#2E1C0F" stroke-width="2.6"/>
+    <!-- Wide flat shallow basin interior -->
+    <ellipse cx="128" cy="82.5" rx="79" ry="32" fill="url(#lgWoodBasinA)" stroke="#28170B" stroke-width="2.2"/>
+    <ellipse cx="128" cy="85" rx="60" ry="22.5" fill="none" stroke="#6E4C31" stroke-width="1.6" opacity="0.5"/>
+    <ellipse cx="128" cy="86.5" rx="36" ry="12.5" fill="none" stroke="#6E4C31" stroke-width="1.3" opacity="0.4"/>
+    <path d="M 52 103 C 82 119, 174 119, 204 103" fill="none" stroke="#A8805D" stroke-width="2.2" opacity="0.55"/>
+  </g>
+</svg>
