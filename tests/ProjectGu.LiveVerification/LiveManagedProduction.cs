@@ -61,6 +61,7 @@ public sealed partial class LiveLifecycleChecks
                 if (worker.carryTracker.CarriedThing == founder)
                     Check(worker.carryTracker.TryDropCarriedThing(worker.Position, ThingPlaceMode.Near, out var dropped) && dropped == founder,
                         "The interrupted founder can be recovered intact");
+                Report("Interrupted a carried founder on the ritual approach. The original Gu and empty habitat were preserved.");
             }
             OrderFounder(worker, spring, founder, founderRecord);
             if (i == 0)
@@ -148,9 +149,22 @@ public sealed partial class LiveLifecycleChecks
         Check(registry.TryCaptureWild(worm, worm.GuRevision, worker, liquorCell, out var dormantWorm, out string wormFailure), wormFailure);
         var liquor = registry.Resolve(dormantWorm);
         pillar.GetStoreSettings().filter.SetAllow(ThingDefOf.Beer, true);
-        FixtureStack(ThingDefOf.Beer, 1, map, EmptyCargoCell(map, pillar.Position, null, 4));
-        TickUntil(() => large.GetSlotGroup().HeldThings.Contains(dormantWorm) && FeedCount(pillar, ThingDefOf.Beer) == 1,
-            14000, "Native hauling stored a second canonical individual and one odd-meal drink");
+        var beer = FixtureStack(ThingDefOf.Beer, 1, map, EmptyCargoCell(map, pillar.Position, null, 4));
+        bool SecondDeliveryComplete() => large.GetSlotGroup().HeldThings.Contains(dormantWorm) &&
+            FeedCount(pillar, ThingDefOf.Beer) == 1;
+        try
+        {
+            TickUntil(SecondDeliveryComplete, 14000,
+                "Native hauling stored a second canonical individual and one odd-meal drink");
+        }
+        finally
+        {
+            if (!SecondDeliveryComplete())
+                Report($"Second delivery: Gu stored={large.GetSlotGroup().HeldThings.Contains(dormantWorm)}, " +
+                    $"spawned={dormantWorm.Spawned}, forbidden={dormantWorm.IsForbidden(worker)}; " +
+                    $"beer stored={FeedCount(pillar, ThingDefOf.Beer)}, spawned={beer.Spawned}, destroyed={beer.Destroyed}; " +
+                    $"worker={worker.Position} job={worker.CurJob} carrying={worker.carryTracker.CarriedThing}.");
+        }
 
         var moonState = MakeHungry(harvested);
         var liquorState = MakeHungry(liquor);
@@ -240,11 +254,7 @@ public sealed partial class LiveLifecycleChecks
         Find.Selector.ClearSelection();
         Find.Selector.Select(bowl);
         spring.CompTickRare();
-        yield return Frames(30);
-        string file = Path.Combine(GenFilePaths.SaveDataFolderPath, "managed-production.png");
-        ScreenCapture.CaptureScreenshot(file);
-        yield return Frames(12);
-        Check(File.Exists(file) && new FileInfo(file).Length > 0, "Native managed habitat and storage visual captured");
+        foreach (var step in CaptureSpringScreen("managed-production", settleFrames: 30)) yield return step;
 
         var worker = spring.parent.Map.mapPawns.FreeColonistsSpawned.First(pawn => !pawn.Drafted);
         var founder = WithdrawFounder(spring, IndividualRegistry.Resolve(snapshot.Founders[0]));

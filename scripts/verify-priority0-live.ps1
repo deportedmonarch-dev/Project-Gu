@@ -1106,6 +1106,22 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
     if (!$Problem -and !((Test-Path -LiteralPath $result) -and (Select-String -LiteralPath $result -SimpleMatch "PASS $($Step.Stage)" -Quiet))) {
         $Problem = "Live stage $($Step.Stage) failed. See $($Unit.SaveData)"
     }
+    if (!$Problem -and $SpringCultivationVisual -and $Step.Stage -eq 'visual') {
+        $screenshots = switch ($Unit.Name) {
+            'SpringCultivation' {
+                '5b-globe-surface', '5b-globe-spring', '5b-jump-menu-surface', '5b-jump-menu-spring',
+                '5b-research-manual', '5b-awakening-walk', 'spring-cultivation-visual'
+            }
+            'ManagedProduction' { 'managed-production', '5b-founder-walk' }
+        }
+        foreach ($name in $screenshots) {
+            $image = Get-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -ErrorAction SilentlyContinue
+            if (!$image -or $image.Length -eq 0) {
+                $Problem = "Rendered evidence missing: $name.png. See $($Unit.SaveData)"
+                break
+            }
+        }
+    }
     if ($Problem) { Set-UnitFailed $Unit $Step $Problem; return }
     $Step.Status = 'PASS'
     $Unit.Index += 1

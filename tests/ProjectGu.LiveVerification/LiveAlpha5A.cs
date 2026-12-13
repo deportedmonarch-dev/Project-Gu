@@ -455,6 +455,7 @@ public sealed partial class LiveLifecycleChecks
         File.WriteAllText(Alpha5AStatePath, JsonSerializer.Serialize(state with
         {
             Tick = Now, Values = new[] { Values(liquor) }, Petals = TotalItems(cave, PetalDef), Starved = new[] { second.Id, moon.Id },
+            Records = registry.Records.Count,
             Letters = Find.LetterStack.LettersListForReading.Count
         }));
         GameDataSaveLoader.SaveGame(SaveName);
@@ -503,6 +504,8 @@ public sealed partial class LiveLifecycleChecks
         var c = SustenanceComponent;
         var liquor = registry.Resolve(state.LiquorId);
         Map cave = disciple.Map;
+        var loadedIds = registry.Records.Select(record => record.Id).ToHashSet();
+        Check(loadedIds.Count == state.Records, "Legacy activation preserves the saved registry count on load");
         Check(c.ActivatedOnLegacySave && c.ActivatedTick == Now && registry.Records.All(record => record.GetState<GuNourishment>() == null),
             "The older save has no feeding data; feeding activated on load");
         Check(TotalItems(cave, PetalDef) == state.Petals
@@ -518,8 +521,11 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => false, Day / 2);
         Check(Snap(liquor).NourishmentTicks == liquor.Species.feeding.MaxTicks && Snap(liquor).Level == GuNourishmentLevel.Sated,
             $"No hunger during the grace period ({Snap(liquor).NourishmentTicks}/{liquor.Species.feeding.MaxTicks}, {Snap(liquor).Level}, mode {Snap(liquor).Mode})");
-        Check(registry.Records.Count == state.Records && registry.ApertureOccupants(aperture).Single() == liquor,
-            $"Nothing was duplicated or lost (records {registry.Records.Count}/{state.Records})");
+        var newRecords = registry.Records.Where(record => !loadedIds.Contains(record.Id)).ToArray();
+        Check(loadedIds.All(id => registry.FindRecord(id) != null) && registry.ApertureOccupants(aperture).Single() == liquor &&
+            newRecords.All(record => record.CreatedTick >= state.Tick &&
+                record.CreationEvidence?.Trigger is GuSourceTriggers.SpringAmbient or GuSurfaceEcology.AmbientTrigger),
+            $"The original identities survived the grace-period simulation ({newRecords.Length} ambient additions)");
         Check(GuAbilityService.GrantsFor(disciple).Count() == 1 || disciple.Downed || !disciple.Spawned,
             $"The Liquor Worm still grants its technique (grants {GuAbilityService.GrantsFor(disciple).Count()}, downed {disciple.Downed}, spawned {disciple.Spawned}, map {disciple.Map})");
         GameDataSaveLoader.SaveGame(SaveName);

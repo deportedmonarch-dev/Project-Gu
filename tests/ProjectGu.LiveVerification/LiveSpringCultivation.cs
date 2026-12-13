@@ -67,12 +67,13 @@ public sealed partial class LiveLifecycleChecks
         var table = (Building_GuSpiritSpring)spring.parent;
         if (MeasureSpringBaseline)
         {
-            foreach (Map origin in new[] { home, map })
+            foreach (Map origin in new[] { map, home })
             {
                 Current.Game.CurrentMap = origin;
                 var globe = (MainButtonWorker_ToggleWorld)MainButtonDefOf.World.Worker;
+                globe.resetViewNextTime = true;
                 globe.Activate();
-                Log.Message($"[5B baseline] World from {origin.Tile}: selected={Find.WorldInterface.SelectedTile}, layer={PlanetLayer.Selected?.Def.defName}");
+                Log.Message($"[5B baseline] World from {origin.Tile}: expected={home.Tile}, selected={Find.WorldInterface.SelectedTile}, layer={PlanetLayer.Selected?.Def.defName}, zoom={Find.WorldCameraDriver.AltitudePercent:F3}");
                 try { ((Command_Action)WorldGizmoUtility.GetJumpToGizmo()).action(); }
                 catch (NullReferenceException error) { Log.Message($"[5B baseline] Jump menu: {error}"); }
                 if (Find.WindowStack.WindowOfType<FloatMenu>() is { } menu) menu.Close(false);
@@ -127,6 +128,8 @@ public sealed partial class LiveLifecycleChecks
         Check(spring.Resource.Nourishment.NextPulse > Now && spring.BasicNourishment == 10 &&
             grass.HitPoints > grass.MaxHitPoints - 12 && map.listerThings.ThingsOfDef(grassDef).Count > grassBefore,
             "The first bill paid from its reserve to heal grass and establish a new patch before the scheduled pulse");
+        Report($"Basic bill completion: reserve {spring.BasicNourishment}, grass {grassBefore} to " +
+            $"{map.listerThings.ThingsOfDef(grassDef).Count} patches, damaged grass {grass.MaxHitPoints - 12} to {grass.HitPoints} HP.");
         float payment = before - aperture.Essence;
         Check(payment <= 3.001f && payment >= 2.999f - aperture.RegenerationPerHour / 10f && basicBill.repeatCount == 0,
             $"A completed bill spent three personal primeval essence, net {payment:F2} after any recovery on the completion tick");
@@ -204,6 +207,8 @@ public sealed partial class LiveLifecycleChecks
         record.LatentAptitude = originalAptitude;
         Check(higher.DistanceSquared > lower.DistanceSquared && higher.Duration > lower.Duration,
             $"The A-grade route extends the D-grade walk ({lower.DistanceSquared} to {higher.DistanceSquared} cells squared) and duration ({lower.Duration} to {higher.Duration} ticks)");
+        Report($"Interrupted awakening kept aptitude and Hope Gu. D/A distance squared {lower.DistanceSquared}/{higher.DistanceSquared}, " +
+            $"ceremony {lower.Duration}/{higher.Duration} ticks.");
 
         (int DistanceSquared, int Duration) ObserveInterruptedWalk(int aptitude)
         {
@@ -242,6 +247,7 @@ public sealed partial class LiveLifecycleChecks
             springOption.action();
             Check(Find.WorldInterface.SelectedTile == surface.Tile && PlanetLayer.Selected == surface.Tile.Layer,
                 "The spring jump target resolves to the associated surface location");
+            Report($"Globe and spring jump from {origin.Tile}: surface {surface.Tile}, zoom {Find.WorldCameraDriver.AltitudePercent:F3}.");
             globe.Activate();
             Check(!WorldRendererUtility.WorldSelected && Find.CurrentMap == origin, "Closing the globe preserves the local map");
         }
@@ -254,13 +260,26 @@ public sealed partial class LiveLifecycleChecks
         var sample = CellRect.CenteredOn(table.Position, spring.AmbientHabitatRadius).ClipInsideMap(map);
         var footprint = table.OccupiedRect();
         var approach = GuSpringCavernLayout.MakeDryApproach(spring.Resource.Approach, footprint);
+        var ecology = map.GetComponent<GuEcologyMapComponent>();
+        var canPlant = HarmonyLib.AccessTools.Method(typeof(CompGuSpiritSpring), "CanPlant")
+            .CreateDelegate<Func<Map, IntVec3, ThingDef, CellRect, HashSet<IntVec3>, bool>>();
         int originalTick = Now;
         foreach (var def in new[] { grass, orchid })
         {
             var flora = def.GetCompProperties<CompProperties_GuSpiritFlora>();
+            int spacing = Math.Clamp(flora.minimumSpacing - 1, 0, 4);
+            float spreadRadius = Math.Max(3f, spacing + 2.5f);
             var cells = sample.Cells.Where(cell => !footprint.ExpandedBy(1).Contains(cell) && !approach.Contains(cell) &&
                 GuFloraGrowth.SuitableGround(flora, cell, c => c.InBounds(map) ? c.GetTerrain(map) : null)).ToArray();
-            Log.Message($"[5B baseline] {def.defName}: {cells.Length} suitable terrain cells, {cells.Count(cell => cell.Standable(map) && cell.GetThingList(map).Count == 0)} empty standable cells");
+            var sources = map.listerThings.ThingsOfDef(def).OfType<Plant>().Where(plant =>
+                plant.Growth >= 0.65f && !plant.Blighted && ecology.HabitatOwnerAt(plant.Position, def) == spring &&
+                GuFloraGrowth.SuitableGround(flora, plant.Position, c => c.InBounds(map) ? c.GetTerrain(map) : null)).ToArray();
+            var candidates = cells.Where(cell => !cell.Fogged(map) && ecology.HabitatOwnerAt(cell, def) == spring &&
+                canPlant(map, cell, def, footprint, approach) &&
+                !CellRect.CenteredOn(cell, spacing).ClipInsideMap(map).Cells.Any(neighbor => neighbor.GetPlant(map)?.def == def)).ToHashSet();
+            int eligible = sources.SelectMany(source => GenRadial.RadialCellsAround(source.Position, spreadRadius, false))
+                .Where(candidates.Contains).Distinct().Count();
+            Log.Message($"[5B baseline] {def.defName}: {cells.Length} suitable terrain cells, {sources.Length} mature sources, {candidates.Count} spaced unoccupied cells, {eligible} within spread range ({spreadRadius:F1}); one establishment per 5000-tick pulse");
         }
         LogState();
         TickUntil(() => spring.BasicNourishment > 0, 12000, "The baseline basic bill completed");
@@ -402,19 +421,27 @@ public sealed partial class LiveLifecycleChecks
             4000, "Rendering the spring during native nourishment work");
         TickUntil(() => spring.parent.IsHashIntervalTick(90), 90);
         ((Building_GuSpiritSpring)spring.parent).DrawNourishmentEffect(cultivator);
-        yield return Frames(3);
-        string file = Path.Combine(GenFilePaths.SaveDataFolderPath, "spring-cultivation-visual.png");
-        ScreenCapture.CaptureScreenshot(file);
-        yield return Frames(12);
-        Check(File.Exists(file) && new FileInfo(file).Length > 0, "Native spring and Bills tab screenshot captured");
+        foreach (var step in CaptureSpringScreen("spring-cultivation-visual", settleFrames: 3))
+            yield return step;
     }
 
-    private static IEnumerable<Func<bool>> CaptureSpringScreen(string name)
+    private static IEnumerable<Func<bool>> CaptureSpringScreen(string name, int settleFrames = 24)
     {
-        yield return Frames(24);
+        yield return Frames(settleFrames);
         var file = Path.Combine(GenFilePaths.SaveDataFolderPath, name + ".png");
         ScreenCapture.CaptureScreenshot(file);
+        if (Environment.GetEnvironmentVariable("PROJECTGU_WAIT_FOR_SCREENSHOTS") == "1")
+        {
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            yield return () =>
+            {
+                if (File.Exists(file) && new FileInfo(file).Length > 0) return true;
+                Check(timer.Elapsed < TimeSpan.FromSeconds(30), $"Windowed frame captured for {name}");
+                return false;
+            };
+            yield break;
+        }
+        // Waylith queues the screenshot. The runner checks the files after the process exits.
         yield return Frames(12);
-        Check(File.Exists(file) && new FileInfo(file).Length > 0, $"Rendered {name}");
     }
 }
