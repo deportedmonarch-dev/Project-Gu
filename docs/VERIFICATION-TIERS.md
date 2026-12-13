@@ -26,3 +26,15 @@ The `scripts/verify-install.ps1 -PreparedPayload … -NativeStagingPath …` rec
 - Prefer a seeded, regenerable **mid-game fixture save** (clan, spring level, a few refined and dormant Gu, a hunting zone) over replaying setup in every profile. Regenerate it whenever the save shape changes, and keep it outside Git with its SHA-256 recorded.
 - Short bounded fixtures with time advancement cover most behaviour. Reserve long native runs for T4.
 - The TPS measurement harness on `feature/m0-tps-harness` (not merged) is the candidate tool for T4 tick budgets. See the [consolidation audit](agent/CONSOLIDATION-AND-TRACKS.md).
+
+## Work type changes and existing saves
+
+RimWorld stores each pawn's work priorities by position in `WorkTypeDef` index order. Loading only pads or trims the end of that list. Adding, removing or reordering a `WorkTypeDef` therefore shifts the saved priorities of every later work type, including those from mods loaded after Project GU. The 5B `GU_Cultivation` upgrade found this: Cultivate inherited Underground Hauling's old value.
+
+Treat any such change as T3. Verify existing-save priority preservation with:
+
+- a generated upgrade fixture that gives later work types distinctive priorities, including a later-mod stand-in such as the test mod's `GU_FixtureLaterModWork`;
+- a genuine save written by the previous build under the canonical mod list;
+- a fresh-process reload of the migrated save to show nothing shifts twice.
+
+Correct a known insertion inside the one-time migration only. Do not attempt a general priority serialization layer. Simultaneous mod-list changes in the same upgrade, such as enabling or removing DLCs or other work-type mods, cannot be distinguished from the insertion and are unsupported.
