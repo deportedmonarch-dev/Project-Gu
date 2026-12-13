@@ -1,18 +1,25 @@
 ---
 name: vanilla-art
-description: Prepare or review RimWorld-adjacent Project GU sprites and assets without overwriting owner artwork.
+description: Produce or review RimWorld-adjacent Project GU sprites and assets without overwriting owner artwork.
 ---
-# Vanilla art — pilot
+# Vanilla Art V2
 
-Use relevant owner-approved sources and actual native sprites. Choose one primary native reference for overall form and secondary references for materials, components, outlines and shading. AI-generated concepts can inform composition. Establish the visual style from native assets. Keep creature silhouettes simple, with restrained proportions and detail.
+Establish visual style from **actual local RimWorld sprites and Defs**, never from generic AI descriptions or literal copies of third-party art. Fidelity to RimWorld is the goal; any drawing method that achieves it is permitted.
 
-- Confirm the asset role, actual native texture dimensions and transparency, and draw size, facings and filenames from the relevant Defs. Use those proportions and facings when planning the export, including mirrored or reused views where appropriate.
-- Use a clear silhouette and keep details that explain form and function. For an opening, separate the ground surface, exposed interior faces and deepest shadow into readable value groups. Keep the broad wall faces and a few directional fractures as you remove small chips and texture marks.
-- Vary an environmental border by material and exposure. Pit Gate combines short, hard cut edges with soft soil shoulders. Pit Burrow localizes lip highlights to breaks in the earth. Use these transitions where the ground actually crumbles or catches light. Check how feathered alpha and exposed edges meet both soil and stone.
-- Judge neutral color against the actual terrain. If an edge reads cool or pale, inspect straight RGBA in the source PNG and compare the source over representative terrain with the game render. A brown edge can still read gray against warmer ground. Broad semitransparent coverage can form a halo even when individual pixels are low contrast. Place feathering in short, uneven patches and check the in-game glower and shader before retuning the palette.
-- Use the local Pit Gate and Pit Burrow textures to study geology. Pit Gate has long, uneven fracture faces that taper and lose contrast into shadow. The smaller Pit Burrow reads from a few broad broken faces and an uneven lip. Give rock faces different widths and lengths and let some disappear into the dark. Repeated inset contours, equally bright bevels and regularly spaced facets can read as vector shapes or steps.
-- Sample the actual native component texture before choosing a matching palette. Use opaque body and edge pixels for base colors and inspect translucent regions separately. Anomaly's Cave Exit draws a separate rope component with a dedicated shader and an offset. Check palette comparisons in the same game scene or equivalent lighting and document differences in shader, draw scale and light sources.
-- Follow native visual conventions for ordinary fixtures. When a native component fits the role, verify its resource path, content pack, shader, draw size, offset and tint in the engine. Test with the relevant DLC disabled when relying on Core access. Keep native rendering on the existing gameplay object when the gameplay differs from the native fixture.
-- Review a sheet at equal canvas size for shape, then at actual Def draw size on light and dark terrain. In the game, inspect ordinary zoom first for silhouette, value separation, relative scale and facing. Use close zoom to diagnose edge transitions, distracting geometry and shader behavior.
-- Produce alternatives when requested or valuable. Keep source and export distinct. Record provenance, licensing and owner feedback. Keep proprietary native references local and preserve original owner artwork unless the owner explicitly authorizes changes.
-- Verify dimensions, alpha, naming, Def references and in-game rendered appearance when applicable. Report unverified visual claims. See docs/OWNER-GU-ARTWORK.md for existing protected production and archived assets.
+## Workflow
+
+1. **Inspect Defs & references first.** Read the target `ThingDef` (`size`, `drawSize`, `graphicClass`, `rotatable`, `shaderType`, `stuffCategories`, `color`, `costList`) before drawing. Extract and open local RimWorld sprites via [Extract-NativeSprites.ps1](tools/Extract-NativeSprites.ps1); supplement low-res Wiki thumbnails with full-res local textures. Check [OWNER-GU-ARTWORK.md](../../../docs/OWNER-GU-ARTWORK.md) so protected owner art is never overwritten.
+2. **Determine projection & material path.** Match the most comparable native asset category using [furniture-and-fixtures.md](guides/furniture-and-fixtures.md), [environmental-openings.md](guides/environmental-openings.md), and [materials.md](guides/materials.md). Decide upfront whether the Def uses stuff-tinted neutral grayscale or a baked palette (fixed `costList` with no `stuffCategories`).
+3. **Prepare reference sheets (Stage 1).** Pair one primary native form reference with secondary material/outline references, plus a separate owner-concept sheet separating adapted form from excluded rendering traits. Keep proprietary RimWorld and third-party images **out of Git** (store locally under `%USERPROFILE%\.projectgu\art-library\`).
+4. **Author & export cleanly (Stage 2).** Choose the best-fit method ([raster-painter.md](methods/raster-painter.md) for organic/carved furniture and stone; [svg-and-other.md](methods/svg-and-other.md) for sharp fractures, UI icons, or optional harness-permitted drafts). Keep editable sources separate from exports and validate every PNG with [Test-ExportPng.ps1](tools/Test-ExportPng.ps1).
+5. **Run the pre-delivery Quality Gate (Stage 3).** Build equal-canvas and `28 px/cell` light/dark terrain sheets via [New-ComparisonSheet.ps1](tools/New-ComparisonSheet.ps1) (plus multi-tile context when applicable). Open and inspect every export and sheet visually against [QUALITY-GATE.md](QUALITY-GATE.md) before owner review.
+6. **Preserve & integrate (Stages 4–5).** Stop for owner review with clear paths and recommendations. Only after acceptance, integrate exact SHA-256-verified bytes and run native verification (ordinary + close zoom, lighting, stored-item overlays) through the established game-run lock.
+
+## Skill index
+
+- Assignment prompt: [ASSIGNMENT-TEMPLATE.md](ASSIGNMENT-TEMPLATE.md)
+- Pre-delivery check: [QUALITY-GATE.md](QUALITY-GATE.md)
+- Guides: [furniture-and-fixtures.md](guides/furniture-and-fixtures.md) · [environmental-openings.md](guides/environmental-openings.md) · [materials.md](guides/materials.md)
+- Methods: [raster-painter.md](methods/raster-painter.md) · [svg-and-other.md](methods/svg-and-other.md)
+- Visual examples (Project GU-only): [examples/README.md](examples/README.md)
+- Tools: [RimWorldRaster.psm1](tools/RimWorldRaster.psm1) · [Extract-NativeSprites.ps1](tools/Extract-NativeSprites.ps1) · [Test-ExportPng.ps1](tools/Test-ExportPng.ps1) · [New-ComparisonSheet.ps1](tools/New-ComparisonSheet.ps1)

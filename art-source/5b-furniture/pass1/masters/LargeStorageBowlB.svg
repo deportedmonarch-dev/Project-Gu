@@ -1,0 +1,64 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Large Gu Storage Bowl â€” Alternative B (Four-Pier Granite Cradle &amp; Chamfered Octagonal Wooden Vessel)</title>
+  <defs>
+    <linearGradient id="lgFrameTopB" x1="128" y1="46" x2="128" y2="146">
+      <stop offset="0" stop-color="#AEA4A5"/>
+      <stop offset="1" stop-color="#948B8C"/>
+    </linearGradient>
+    <linearGradient id="lgApronB" x1="52" y1="146" x2="204" y2="194">
+      <stop offset="0" stop-color="#847A7B"/>
+      <stop offset="0.5" stop-color="#736A6B"/>
+      <stop offset="1" stop-color="#4C4546"/>
+    </linearGradient>
+    <linearGradient id="lgWoodWallB" x1="30" y1="74" x2="226" y2="132">
+      <stop offset="0" stop-color="#876143"/>
+      <stop offset="0.5" stop-color="#6E4B30"/>
+      <stop offset="1" stop-color="#523620"/>
+    </linearGradient>
+    <linearGradient id="lgWoodRimB" x1="128" y1="36" x2="128" y2="120">
+      <stop offset="0" stop-color="#9C7553"/>
+      <stop offset="1" stop-color="#795538"/>
+    </linearGradient>
+    <linearGradient id="lgWoodFloorB" x1="128" y1="47" x2="128" y2="111">
+      <stop offset="0" stop-color="#361F10"/>
+      <stop offset="0.45" stop-color="#4B2F1B"/>
+      <stop offset="1" stop-color="#5D3D24"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Exact-match outer silhouette contour pass -->
+  <g id="outline-silhouette">
+    <rect x="22" y="146" width="38" height="84" rx="4" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <rect x="196" y="146" width="38" height="84" rx="4" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <rect x="52" y="146" width="152" height="64" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <path d="M 24 146 L 44 46 L 212 46 L 232 146 Z" fill="#161412" stroke="#161412" stroke-width="13"/>
+    <polygon points="74,36 182,36 226,64 226,104 182,132 74,132 30,104 30,64" fill="#161412" stroke="#161412" stroke-width="13"/>
+  </g>
+
+  <!-- Stone corner piers & front cradle frame -->
+  <g id="stone-cradle">
+    <rect x="60" y="192" width="136" height="22" fill="#2A2627"/>
+    <rect x="52" y="194" width="152" height="16" rx="2" fill="#524B4C" stroke="#363132" stroke-width="2"/>
+    <rect x="22" y="146" width="38" height="84" rx="4" fill="#7C7273" stroke="#393334" stroke-width="2"/>
+    <rect x="196" y="146" width="38" height="84" rx="4" fill="#665D5E" stroke="#393334" stroke-width="2"/>
+    <rect x="52" y="146" width="152" height="48" fill="url(#lgApronB)" stroke="#383233" stroke-width="2"/>
+    <rect x="74" y="156" width="108" height="26" rx="3" fill="#50494A" stroke="#383233" stroke-width="1.8"/>
+    <path d="M 24 146 L 44 46 L 212 46 L 232 146 Z" fill="url(#lgFrameTopB)"/>
+    <line x1="26" y1="144.5" x2="230" y2="144.5" stroke="#AFA5A6" stroke-width="2.4" opacity="0.75"/>
+    <line x1="25" y1="147" x2="231" y2="147" stroke="#363132" stroke-width="2.4"/>
+  </g>
+
+  <!-- Chamfered octagonal joined wooden repository vessel -->
+  <g id="octagonal-wood-bowl">
+    <polygon points="74,136 182,136 220,112 220,90 36,90 36,112" fill="#2D2728" opacity="0.4"/>
+    <polygon points="30,74 30,104 74,132 182,132 226,104 226,74" fill="url(#lgWoodWallB)" stroke="#2A190D" stroke-width="2.6"/>
+    <line x1="74" y1="118" x2="74" y2="131" stroke="#3D2615" stroke-width="2.2"/>
+    <line x1="182" y1="118" x2="182" y2="131" stroke="#3D2615" stroke-width="2.2"/>
+    <polygon points="74,36 182,36 226,64 226,94 182,120 74,120 30,94 30,64" fill="url(#lgWoodRimB)" stroke="#2E1C0F" stroke-width="2.6"/>
+    <polygon points="82,47 174,47 210,70 210,91 174,111 82,111 46,91 46,70" fill="url(#lgWoodFloorB)" stroke="#28170B" stroke-width="2.2"/>
+    <line x1="96" y1="48" x2="96" y2="110" stroke="#341E0F" stroke-width="1.6" opacity="0.6"/>
+    <line x1="128" y1="48" x2="128" y2="110" stroke="#341E0F" stroke-width="1.6" opacity="0.6"/>
+    <line x1="160" y1="48" x2="160" y2="110" stroke="#341E0F" stroke-width="1.6" opacity="0.6"/>
+    <polyline points="48,93 80,113 176,113 208,93" fill="none" stroke="#AD8562" stroke-width="2" opacity="0.55"/>
+  </g>
+</svg>
