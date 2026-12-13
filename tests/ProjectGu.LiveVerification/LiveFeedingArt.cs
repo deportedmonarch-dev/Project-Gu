@@ -88,11 +88,13 @@ public sealed partial class LiveLifecycleChecks
         FillBowl(four, 1, 1, 1, 1);
         FillBowl(ten, 10);
         FillBowl(full, 10, 10, 10, 10);
-        FillBowl(mixed, 8);
-        var mixedCell = mixed.AllSlotCells().First();
-        // A late-arriving species makes diversity win over older IDs.
-        for (int i = 0; i < 2; i++)
-            PlaceGu(mixedCell, "GU_LiquorWorm");
+        FillBowl(mixed, 4);
+        var mixedCells = mixed.AllSlotCells().ToArray();
+        // Late-arriving species make diversity win over older IDs, including from another cell of the bowl.
+        for (int i = 0; i < 3; i++)
+            PlaceGu(mixedCells[0], "GU_LiquorWorm");
+        for (int i = 0; i < 3; i++)
+            PlaceGu(mixedCells[2], "GU_WhiteBoarGu");
         foreach (var pawn in map.mapPawns.AllPawnsSpawned.Where(pawn => display.Contains(pawn.Position)).ToArray())
         {
             pawn.Position = GenRadial.RadialCellsAround(center, 17f, false).First(cell =>
@@ -102,9 +104,10 @@ public sealed partial class LiveLifecycleChecks
         var bowls = new[] { (empty, 0), (small, 1), (single, 1), (four, 4), (ten, 10), (full, 40), (mixed, 10) };
         foreach (var (bowl, expected) in bowls)
             Check(bowl.GetSlotGroup().HeldThingsCount == expected, $"{bowl.LabelCap} holds {expected} captured Gu");
-        var visibleMixed = mixedCell.GetThingList(map).OfType<Thing_GuDormantProjection>()
+        var visibleMixed = mixed.GetSlotGroup().HeldThings.OfType<Thing_GuDormantProjection>()
             .Where(gu => Building_GuStorageBowl.TryGetSprite(gu, out var sprite) && sprite.Visible).ToArray();
-        Check(visibleMixed.Select(gu => gu.def).Distinct().Count() == 2, "The mixed bowl shows both captured species");
+        Check(visibleMixed.Select(gu => gu.def).Distinct().Count() == 3, "The mixed bowl shows all three captured species");
+        VerifyLegibleFigures(bowls.Select(entry => entry.Item1));
         VerifyBowlSelection(bowls.Select(entry => entry.Item1));
         Check(altar.DisplayFill == GuAltarFill.Empty, "An empty altar draws no feed");
         CheckNoNewErrors(priorErrors, "furniture fixture setup");
@@ -150,8 +153,14 @@ public sealed partial class LiveLifecycleChecks
             }
         }
         SetLight(0.52f);
+        // Each occupancy class at close zoom, and the bowl row at ordinary gameplay zoom.
+        foreach (var step in CloseUpAt((empty.DrawPos + small.DrawPos) / 2, "bowl-small-empty-and-occupied")) yield return step;
+        foreach (var step in CloseUpAt((single.DrawPos + four.DrawPos) / 2, "bowl-light-1-and-4")) yield return step;
+        foreach (var step in CloseUp(ten, "bowl-10")) yield return step;
         foreach (var step in CloseUp(full, "bowl-40")) yield return step;
         foreach (var step in CloseUp(mixed, "bowl-mixed")) yield return step;
+        Find.CameraDriver.SetRootPosAndSize((empty.DrawPos + full.DrawPos) / 2, 12f);
+        foreach (var step in CaptureFurnitureScreen("5b-art-bowl-row-ordinary")) yield return step;
 
         Check(full.TryGetComp<CompAffectedByFacilities>().LinkedFacilitiesListForReading.Contains(altar),
             "The full bowl is linked to the test altar through native facilities");
@@ -242,9 +251,11 @@ public sealed partial class LiveLifecycleChecks
             map.skyManager.SkyManagerUpdate();
         }
 
-        IEnumerable<Func<bool>> CloseUp(Thing thing, string name)
+        IEnumerable<Func<bool>> CloseUp(Thing thing, string name) => CloseUpAt(thing.DrawPos, name);
+
+        IEnumerable<Func<bool>> CloseUpAt(Vector3 focus, string name)
         {
-            Find.CameraDriver.SetRootPosAndSize(thing.DrawPos, 5f);
+            Find.CameraDriver.SetRootPosAndSize(focus, 5f);
             foreach (var step in CaptureFurnitureScreen($"5b-art-{name}")) yield return step;
         }
 
@@ -318,27 +329,44 @@ public sealed partial class LiveLifecycleChecks
         try
         {
             foreach (var bowl in bowls)
-            foreach (var cell in bowl.AllSlotCells())
             {
-                var contents = cell.GetThingList(bowl.Map).OfType<Thing_GuDormantProjection>().ToArray();
+                var contents = bowl.GetSlotGroup().HeldThings.OfType<Thing_GuDormantProjection>().ToArray();
+                var reachable = new HashSet<Thing_GuDormantProjection>();
                 foreach (var gu in contents)
                 {
                     Check(Building_GuStorageBowl.TryGetSprite(gu, out var sprite)
-                        && IntVec3.FromVector3(sprite.Center) == gu.Position && gu.DrawPos == sprite.Center
-                        && gu.DrawPosHeld == sprite.Center && gu.TrueCenter() == sprite.Center,
-                        $"Projection {gu.GuId} uses one presentation centre inside {gu.Position}");
+                        && bowl.OccupiedRect().Contains(IntVec3.FromVector3(sprite.Center)) && gu.DrawPos == sprite.Center
+                        && gu.DrawPosHeld == sprite.Center && gu.TrueCenter() == sprite.Center && gu.Position.GetSlotGroup(bowl.Map)?.parent == bowl,
+                        $"Projection {gu.GuId} keeps its storage cell {gu.Position} and uses one presentation centre on its bowl");
                     if (!sprite.Visible) continue;
                     furnitureMousePosition = sprite.Center;
                     var candidates = GenUI.ThingsUnderMouse(sprite.Center, 1f, targeting);
-                    Check(candidates.FirstOrDefault() == gu && contents.All(candidates.Contains)
+                    var represented = contents.Where(other => Building_GuStorageBowl.TryGetSprite(other, out var shared)
+                        && !shared.Visible && shared.Representative == gu).ToArray();
+                    Check(candidates.FirstOrDefault() == gu && candidates.Skip(1).Take(represented.Length).ToHashSet().SetEquals(represented)
                         && gu.GetInspectString().Contains($"Individual identity: {gu.GuId}\n"),
-                        $"Native selection puts visible {gu.GuId} first, keeps its cell mates and inspects its own identity");
+                        $"Clicking the figure of {gu.GuId} selects it first, then the Gu it represents, and inspects its own identity");
+                    reachable.Add(gu);
+                    reachable.UnionWith(represented);
                 }
+                Check(reachable.SetEquals(contents), $"{bowl.LabelCap}: every stored Gu is reachable by clicking a drawn figure");
             }
         }
         finally
         {
             harmony.Unpatch(mouse, HarmonyPatchType.Prefix, harmony.Id);
+        }
+    }
+
+    // Regression floor for legible figures; human review of the native frames remains the acceptance criterion.
+    private static void VerifyLegibleFigures(IEnumerable<Building_GuStorageBowl> bowls)
+    {
+        foreach (var bowl in bowls)
+        foreach (var gu in bowl.GetSlotGroup().HeldThings.OfType<Thing_GuDormantProjection>())
+        {
+            Check(Building_GuStorageBowl.TryGetSprite(gu, out var sprite), $"{gu.GuId} has a bowl presentation");
+            float visible = 2 * Mathf.Max(sprite.Half.x, sprite.Half.y);
+            Check(visible >= 0.24f, $"{gu.LabelCap} in {bowl.LabelCap} draws a legible {visible:F2}-cell figure");
         }
     }
 

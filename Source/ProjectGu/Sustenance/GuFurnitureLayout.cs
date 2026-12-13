@@ -5,29 +5,73 @@ using Verse;
 
 namespace ProjectGu.Sustenance
 {
+    /// <summary>The measured basin of a storage bowl texture, in map cells relative to the bowl's graphic centre.</summary>
     public sealed class GuBowlBasin : DefModExtension
     {
         public Vector2 centerOffset;
         public Vector2 radii;
-        public float itemScale;
-        public int maxDisplayedPerCell;
+        /// <summary>Target size of a stored Gu's visible figure (its larger dimension), in cells.</summary>
+        public float visibleSize;
+        /// <summary>Smallest visible figure the layout may shrink to while fitting the basin.</summary>
+        public float minVisibleSize;
+        /// <summary>Most individual figures drawn for the whole bowl. Further Gu share a drawn figure.</summary>
+        public int maxDisplayed;
+    }
+
+    /// <summary>
+    /// The visible (non-transparent) part of a captured Gu texture as UV bounds, with v pointing north.
+    /// Measured from the accepted art. Without it the whole canvas counts as visible.
+    /// </summary>
+    public sealed class GuItemVisibleBounds : DefModExtension
+    {
+        public Vector2 min = Vector2.zero;
+        public Vector2 max = Vector2.one;
     }
 
     internal static class GuFurnitureLayout
     {
-        // Positions are relative to the bowl's graphic centre. The entire square sprite fits
-        // in the ellipse and the native cell, even for a non-square source graphic.
-        internal static (Vector2 Center, float Size) BowlSlot(GuBowlBasin basin, Vector2 cellMin, int count, int index)
+        // Normalised positions in a unit disc. The disc is scaled to the basin less half a figure, so the
+        // figures spread over the whole basin. Slight overlap between neighbours reads as a natural pile.
+        private static readonly Vector2[][] Patterns =
         {
-            const float margin = 0.012f;
-            float half = basin.itemScale / 2;
-            float z = Math.Clamp(basin.centerOffset.y, cellMin.y + half + margin, cellMin.y + 1 - half - margin);
-            float zExtent = (Math.Abs(z - basin.centerOffset.y) + half) / basin.radii.y;
-            float reach = basin.radii.x * MathF.Sqrt(Math.Max(0, 1 - zExtent * zExtent));
-            float left = Math.Max(cellMin.x + margin, basin.centerOffset.x - reach);
-            float right = Math.Min(cellMin.x + 1 - margin, basin.centerOffset.x + reach);
-            float pitch = (right - left) / count;
-            return (new Vector2(left + (index + 0.5f) * pitch, z), Math.Min(basin.itemScale, pitch * 0.86f));
+            new Vector2[0],
+            new[] { new Vector2(0, 0) },
+            new[] { new Vector2(-0.6f, 0.1f), new Vector2(0.6f, -0.1f) },
+            new[] { new Vector2(-0.62f, 0.35f), new Vector2(0.62f, 0.35f), new Vector2(0, -0.6f) },
+            new[] { new Vector2(-0.6f, 0.5f), new Vector2(0.6f, 0.5f), new Vector2(-0.6f, -0.5f), new Vector2(0.6f, -0.5f) },
+            new[] { new Vector2(-0.72f, 0.45f), new Vector2(0.72f, 0.45f), new Vector2(0, 0.05f), new Vector2(-0.62f, -0.55f), new Vector2(0.62f, -0.55f) },
+            new[] { new Vector2(-0.78f, 0.3f), new Vector2(0, 0.72f), new Vector2(0.78f, 0.3f), new Vector2(-0.5f, -0.62f), new Vector2(0.5f, -0.62f), new Vector2(0, -0.05f) },
+        };
+
+        internal static int MaxPattern => Patterns.Length - 1;
+
+        /// <summary>
+        /// Centre and half extents of one visible figure, relative to the bowl's graphic centre. The figure keeps
+        /// its species' proportions and shrinks only as far as needed to keep its outline inside the basin.
+        /// </summary>
+        internal static (Vector2 Center, Vector2 Half) BowlFigure(GuBowlBasin basin, int count, int index, Vector2 visibleAspect)
+        {
+            count = Math.Clamp(count, 1, MaxPattern);
+            var point = Patterns[count][index];
+            float nominal = basin.visibleSize;
+            var center = basin.centerOffset + new Vector2(point.x * Math.Max(0, basin.radii.x - nominal / 2),
+                point.y * Math.Max(0, basin.radii.y - nominal / 2));
+            var unit = visibleAspect / Math.Max(visibleAspect.x, visibleAspect.y);
+            float size = nominal;
+            while (size > basin.minVisibleSize && !OutlineInside(basin, center, unit * (size / 2))) size -= 0.005f;
+            return (center, unit * (Math.Max(size, basin.minVisibleSize) / 2));
+        }
+
+        /// <summary>The four outline extremes of a figure (left, right, top and bottom) lie inside the basin ellipse.</summary>
+        internal static bool OutlineInside(GuBowlBasin basin, Vector2 center, Vector2 half) =>
+            InEllipse(basin, center + new Vector2(half.x, 0)) && InEllipse(basin, center - new Vector2(half.x, 0))
+            && InEllipse(basin, center + new Vector2(0, half.y)) && InEllipse(basin, center - new Vector2(0, half.y));
+
+        private static bool InEllipse(GuBowlBasin basin, Vector2 point)
+        {
+            float u = (point.x - basin.centerOffset.x) / basin.radii.x;
+            float v = (point.y - basin.centerOffset.y) / basin.radii.y;
+            return u * u + v * v <= 1.0001f;
         }
 
         // Input is in ascending Thing ID order. Keep one per species before filling spare slots.

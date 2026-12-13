@@ -1161,7 +1161,8 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
                         foreach ($zoom in 'ordinary', 'close') { "5b-art-$ground-$light-$zoom" }
                     }
                 }
-                '5b-art-bowl-40', '5b-art-bowl-mixed', '5b-art-altar-empty', '5b-art-altar-partial',
+                '5b-art-bowl-small-empty-and-occupied', '5b-art-bowl-light-1-and-4', '5b-art-bowl-10', '5b-art-bowl-40',
+                '5b-art-bowl-mixed', '5b-art-bowl-row-ordinary', '5b-art-altar-empty', '5b-art-altar-partial',
                 '5b-art-altar-heavy', '5b-art-altar-unloaded'
             }
         }

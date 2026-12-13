@@ -36,7 +36,7 @@
     <modExtensions>
       <li Class="ProjectGu.Sustenance.GuBowlBasin">
         <centerOffset>(0,0.164)</centerOffset><radii>(0.219,0.141)</radii>
-        <itemScale>0.22</itemScale><maxDisplayedPerCell>1</maxDisplayedPerCell>
+        <visibleSize>0.38</visibleSize><minVisibleSize>0.28</minVisibleSize><maxDisplayed>1</maxDisplayed>
       </li>
     </modExtensions>
     <building><maxItemsInCell>1</maxItemsInCell></building>
@@ -51,7 +51,7 @@
     <modExtensions>
       <li Class="ProjectGu.Sustenance.GuBowlBasin">
         <centerOffset>(0.007,0.200)</centerOffset><radii>(0.542,0.382)</radii>
-        <itemScale>0.14</itemScale><maxDisplayedPerCell>3</maxDisplayedPerCell>
+        <visibleSize>0.30</visibleSize><minVisibleSize>0.24</minVisibleSize><maxDisplayed>6</maxDisplayed>
       </li>
     </modExtensions>
     <building><maxItemsInCell>10</maxItemsInCell></building>

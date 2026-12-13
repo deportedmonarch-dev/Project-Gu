@@ -31,7 +31,7 @@ namespace ProjectGu
                 base.Print(layer);
                 return;
             }
-            if (sprite.Visible) GuFurnitureSpritePrinter.Print(layer, this, sprite.Center, sprite.Size);
+            if (sprite.Visible) GuFurnitureSpritePrinter.PrintFigure(layer, this, sprite.Center, sprite.Half);
         }
 
         public override void Destroy(DestroyMode mode = DestroyMode.Vanish)

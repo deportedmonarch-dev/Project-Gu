@@ -46,6 +46,9 @@
       <graphicClass>Graphic_Single</graphicClass>
     </graphicData>
     <statBases><Mass>0.1</Mass></statBases>
+    <modExtensions>
+      <li Class="ProjectGu.Sustenance.GuItemVisibleBounds"><min>(0.156,0.234)</min><max>(0.859,0.812)</max></li>
+    </modExtensions>
   </ThingDef>
 
   <!-- The single authoritative projectile of one Moonblade cast. Native Bullet code moves it and applies damage. -->

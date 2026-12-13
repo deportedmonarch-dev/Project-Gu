@@ -63,5 +63,8 @@
     <statBases>
       <Mass>0.15</Mass>
     </statBases>
+    <modExtensions>
+      <li Class="ProjectGu.Sustenance.GuItemVisibleBounds"><min>(0.094,0.086)</min><max>(0.898,0.914)</max></li>
+    </modExtensions>
   </ThingDef>
 </Defs>
