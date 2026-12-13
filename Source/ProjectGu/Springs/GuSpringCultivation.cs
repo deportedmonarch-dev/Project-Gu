@@ -123,12 +123,47 @@ namespace ProjectGu.Springs
                 billStack = new BillStack(this);
         }
 
-        public override void UsedThisTick()
+        internal void DrawNourishmentEffect(Pawn worker)
         {
-            base.UsedThisTick();
             if (ProjectGuMod.Settings?.cosmeticEffects == false || !this.IsHashIntervalTick(90) ||
-                !Spawned || Map != Find.CurrentMap || Position.Fogged(Map)) return;
-            FleckMaker.ThrowDustPuffThick(DrawPos, Map, 0.55f, new Color(0.59f, 0.82f, 0.86f, 0.65f));
+                !Spawned || Map != worker.Map || Map != Find.CurrentMap || worker.Position.Fogged(Map)) return;
+            FleckMaker.ThrowDustPuffThick(worker.DrawPos, Map, 0.55f, new Color(0.59f, 0.82f, 0.86f, 0.65f));
+        }
+    }
+
+    public sealed class WorkGiver_GuNourishSpring : WorkGiver_DoBill
+    {
+        public override Job JobOnThing(Pawn pawn, Thing thing, bool forced = false)
+        {
+            var job = base.JobOnThing(pawn, thing, forced);
+            if (job?.bill is Bill_GuSpringNourishment)
+                job.def = DefDatabase<JobDef>.GetNamed("GU_NourishAtSpring");
+            return job;
+        }
+    }
+
+    public sealed class JobDriver_GuNourishSpring : JobDriver_DoBill
+    {
+        protected override IEnumerable<Toil> MakeNewToils()
+        {
+            this.FailOnDespawnedNullOrForbidden(TargetIndex.A);
+            this.FailOnBurningImmobile(TargetIndex.A);
+            this.FailOn(() => job.bill.DeletedOrDereferenced || !BillGiver.CurrentlyUsableForBills());
+            yield return Toils_General.Do(() => job.bill.Notify_DoBillStarted(pawn));
+            yield return Toils_Goto.GotoThing(TargetIndex.A, PathEndMode.Touch);
+            yield return Toils_General.Do(() =>
+            {
+                var spring = job.targetA.Thing.TryGetComp<CompGuSpiritSpring>();
+                var cell = spring?.RitualCell(pawn) ?? IntVec3.Invalid;
+                if (!cell.IsValid || !pawn.Reserve(cell, job)) EndJobWith(JobCondition.Incompletable);
+                else job.SetTarget(TargetIndex.C, cell);
+            });
+            yield return Toils_Goto.GotoCell(TargetIndex.C, PathEndMode.OnCell);
+            var work = Toils_Recipe.DoRecipeWork().FailOn(() => pawn.Position != job.targetC.Cell);
+            work.AddPreTickAction(() => ((Building_GuSpiritSpring)job.targetA.Thing).DrawNourishmentEffect(pawn));
+            yield return work;
+            yield return Toils_Recipe.CheckIfRecipeCanFinishNow();
+            yield return Toils_Recipe.FinishRecipeAndStartStoringProduct(TargetIndex.None);
         }
     }
 
@@ -146,6 +181,8 @@ namespace ProjectGu.Springs
                 postfix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(RequireManualStudy)));
             harmony.Patch(AccessTools.Method(typeof(ResearchManager), nameof(ResearchManager.ResearchPerformed)),
                 prefix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(AllowResearchWork)));
+            harmony.Patch(AccessTools.Method(typeof(MainTabWindow_Research), "DrawResearchPrerequisites"),
+                postfix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(DrawManualRequirement)));
         }
 
         private static void UpgradeSpringBuilding(XmlNode node, ref Type __result)
@@ -169,5 +206,15 @@ namespace ProjectGu.Springs
 
         private static bool AllowResearchWork(ResearchManager __instance) =>
             !__instance.IsCurrentProject(GuMoonlightStudy.Research) || !GuMoonlightStudy.RequiredFor(GuMoonlightStudy.Research);
+
+        private static void DrawManualRequirement(Rect rect, ref float y, ResearchProjectDef project)
+        {
+            if (project != GuMoonlightStudy.Research) return;
+            bool studied = !GuMoonlightStudy.RequiredFor(project);
+            rect.xMin += 6f;
+            Widgets.Label(rect, ref y, studied
+                ? "- Ancestral Moonlight manual (studied)"
+                : "- Ancestral Moonlight manual (study required)");
+        }
     }
 }

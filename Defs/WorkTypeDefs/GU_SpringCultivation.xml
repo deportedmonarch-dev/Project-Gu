@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <WorkTypeDef>
+    <defName>GU_Cultivation</defName>
+    <label>cultivation</label>
+    <labelShort>Cultivate</labelShort>
+    <pawnLabel>Cultivator</pawnLabel>
+    <gerundLabel>cultivating</gerundLabel>
+    <description>Spend primeval essence to nourish spirit springs.</description>
+    <verb>Cultivate</verb>
+    <naturalPriority>305</naturalPriority>
+    <alwaysStartActive>true</alwaysStartActive>
+  </WorkTypeDef>
+</Defs>

@@ -247,6 +247,21 @@ namespace ProjectGu.Underground
             return false;
         }
 
+        internal PlanetTile SurfaceNavigationTile(PlanetTile tile)
+        {
+            if (!tile.Valid) return PlanetTile.Invalid;
+            if (tile.Layer is GuUndergroundAddressLayer)
+            {
+                var parent = Find.WorldObjects.MapParentAt(tile) as GuUndergroundLevelParent;
+                if (parent != null)
+                    foreach (var site in independentSites)
+                        if (site?.Level(parent.LevelId)?.Parent == parent && site.Geography.Valid)
+                            return site.Geography;
+                return PlanetTile.Invalid;
+            }
+            return independentSites.Any(site => site != null && site.Geography == tile) ? tile : PlanetTile.Invalid;
+        }
+
         private void NotifyIndependentMapRemoved(Map removed)
         {
             haulingSitesBySurface = null;

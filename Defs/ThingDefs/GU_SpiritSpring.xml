@@ -32,7 +32,7 @@
   </ThingDef>
   <ThingDef ParentName="BuildingBase">
     <defName>GU_SpiritSpring</defName>
-    <label>spirit spring (prototype)</label>
+    <label>spirit spring</label>
     <description>A concentration of primeval energy found in spirit spring caverns. An active spring spends its reserve to produce physical primeval stones. Its local Hope Gu can support natural awakening ceremonies.</description>
     <thingClass>ProjectGu.Springs.Building_GuSpiritSpring</thingClass>
     <inspectorTabs><li>ITab_Bills</li></inspectorTabs>

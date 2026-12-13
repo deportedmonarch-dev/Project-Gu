@@ -4,7 +4,7 @@ The Southern Border Clan begins with the Ancestral Moonlight Manual and six Moon
 
 The manual uses the native book outcome verified in FR-01b. RimWorld removes the Biotech-only `requiredAnalyzed` research list on a Core-only install. The book outcome provides the study gate in both environments, and the native research bench and research manager handle research progress and completion. The colony retains its research when the original manual leaves play.
 
-Add the desired operation on the spring's **Bills** tab and enable **Grow** work for an awakened cultivator. Each iteration takes 600 base work and spends three personal primeval essence on completion. Repeat bills pause when their reserve holds more than 12 of its 24 points. A successful iteration adds 12 points.
+Add the desired operation on the spring's **Bills** tab and enable **Cultivate** work for an awakened cultivator. Each iteration takes 600 base work and spends three personal primeval essence on completion. Repeat bills pause when their reserve holds more than 12 of its 24 points. A successful iteration adds 12 points and can spend some of them immediately tending a plant and establishing one new patch on suitable ground.
 
 The separate basic and Gu Yue reserves each lose a point every 5,000 ticks, with additional expenditure for successful tending and spread. Basic nourishment maintains suitable spiritual flora and replenishes grass from living patches. Gu Yue nourishment prioritizes Moon Orchids and allows them to spread from a living plant. Manual planting still uses the existing seed workflow. Spread requires suitable terrain and unused space inside the owning spring's habitat. Nourishment leaves the spring's finite stone reserve and exhaustion rules intact.
 

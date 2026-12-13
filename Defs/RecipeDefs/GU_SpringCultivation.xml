@@ -7,8 +7,7 @@
     <jobString>Nourishing the spirit spring.</jobString>
     <essenceCost>3</essenceCost>
     <workAmount>600</workAmount>
-    <requiredGiverWorkType>Growing</requiredGiverWorkType>
-    <workSkill>Plants</workSkill>
+    <requiredGiverWorkType>GU_Cultivation</requiredGiverWorkType>
     <researchPrerequisite>GU_SpringCultivation</researchPrerequisite>
   </ProjectGu.Springs.GuSpringNourishmentRecipe>
   <ProjectGu.Springs.GuSpringNourishmentRecipe>
@@ -19,8 +18,7 @@
     <specialized>true</specialized>
     <essenceCost>3</essenceCost>
     <workAmount>600</workAmount>
-    <requiredGiverWorkType>Growing</requiredGiverWorkType>
-    <workSkill>Plants</workSkill>
+    <requiredGiverWorkType>GU_Cultivation</requiredGiverWorkType>
     <researchPrerequisite>GU_GuYueCultivation</researchPrerequisite>
   </ProjectGu.Springs.GuSpringNourishmentRecipe>
 </Defs>

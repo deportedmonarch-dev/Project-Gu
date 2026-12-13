@@ -3,6 +3,7 @@ using ProjectGu.Underground;
 using RimWorld;
 using UnityEngine;
 using Verse;
+using Verse.AI;
 
 namespace ProjectGu.Springs
 {
@@ -20,6 +21,25 @@ namespace ProjectGu.Springs
                 ? CellRect.CenteredOn(poolCell, 0) : null;
 
         private bool IsWaterAt(IntVec3 cell) => cell.InBounds(parent.Map) && cell.GetTerrain(parent.Map).IsWater;
+
+        internal IntVec3 RitualCell(Pawn pawn, int? aptitude = null)
+        {
+            RefreshPoolLight();
+            var center = PoolFocalCell;
+            var desired = center;
+            if (aptitude is int grade && center != pawn.Position)
+            {
+                var direction = (center - pawn.Position).ToVector3().normalized;
+                var offset = direction * Mathf.Lerp(-2f, 3f, grade / 100f);
+                desired += new IntVec3(Mathf.RoundToInt(offset.x), 0, Mathf.RoundToInt(offset.z));
+            }
+
+            foreach (var cell in GenRadial.RadialCellsAround(desired, 4f, true))
+                if (cell.InBounds(parent.Map) && cell.Standable(parent.Map) && !cell.Fogged(parent.Map)
+                    && cell.DistanceToSquared(center) <= 25 && pawn.CanReserveAndReach(cell, PathEndMode.OnCell, Danger.Some))
+                    return cell;
+            return IntVec3.Invalid;
+        }
 
         private IntVec3 NearbyPoolSeed()
         {

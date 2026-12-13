@@ -4,6 +4,8 @@
     <defName>GU_UndergroundLevel</defName>
     <label>underground level</label>
     <worldObjectClass>ProjectGu.Underground.GuUndergroundLevelParent</worldObjectClass>
+    <expandingIconTexture>World/WorldObjects/TribalSettlement</expandingIconTexture>
+    <expandingIconColor>(255,255,255)</expandingIconColor>
     <saved>true</saved>
     <selectable>false</selectable>
     <canBePlayerHome>false</canBePlayerHome>

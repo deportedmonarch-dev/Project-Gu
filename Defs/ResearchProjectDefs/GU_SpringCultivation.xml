@@ -13,7 +13,7 @@
   <ResearchProjectDef>
     <defName>GU_GuYueCultivation</defName>
     <label>Gu Yue cultivation</label>
-    <description>Adapt the Gu Yue clan's method of nourishing Moon Orchids and their habitat. A colonist must first study the ancestral Moonlight manual by reading it.</description>
+    <description>Adapt the Gu Yue clan's method of nourishing Moon Orchids and their habitat.</description>
     <tab>GU_Cultivation</tab>
     <prerequisites><li>GU_SpringCultivation</li></prerequisites>
     <baseCost>450</baseCost>
@@ -26,10 +26,9 @@
     <label>Gu storage bowls</label>
     <description>Carve stone bowls to house dormant Gu in individual slots.</description>
     <tab>GU_Cultivation</tab>
-    <prerequisites><li>GU_SpringCultivation</li></prerequisites>
     <baseCost>200</baseCost>
     <techLevel>Neolithic</techLevel>
-    <researchViewX>1</researchViewX>
+    <researchViewX>0</researchViewX>
     <researchViewY>2</researchViewY>
   </ResearchProjectDef>
   <ResearchProjectDef>
@@ -37,10 +36,10 @@
     <label>Gu feeding pillars</label>
     <description>Build feeding pillars that preserve physical feed and ration meals to linked storage bowls.</description>
     <tab>GU_Cultivation</tab>
-    <prerequisites><li>GU_GuStorage</li><li>GU_GuYueCultivation</li></prerequisites>
+    <prerequisites><li>GU_GuStorage</li></prerequisites>
     <baseCost>350</baseCost>
     <techLevel>Neolithic</techLevel>
-    <researchViewX>2</researchViewX>
+    <researchViewX>1</researchViewX>
     <researchViewY>2</researchViewY>
   </ResearchProjectDef>
 </Defs>

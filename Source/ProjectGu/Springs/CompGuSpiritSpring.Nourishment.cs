@@ -26,6 +26,8 @@ namespace ProjectGu.Springs
         private const int NourishmentPerBill = 12;
         private const int NourishmentCapacity = 24;
         private GuSpringNourishment legacyNourishment;
+        private bool basicSpreadBlocked;
+        private bool guYueSpreadBlocked;
         private ref GuSpringNourishment Nourishment => ref (resource == null ? ref legacyNourishment : ref resource.Nourishment);
         internal int BasicNourishment => Nourishment?.Basic ?? 0;
         internal int GuYueNourishment => Nourishment?.GuYue ?? 0;
@@ -41,6 +43,8 @@ namespace ProjectGu.Springs
             ref int reserve = ref (specialized ? ref Nourishment.GuYue : ref Nourishment.Basic);
             reserve = Math.Min(NourishmentCapacity, reserve + NourishmentPerBill);
             if (Nourishment.NextPulse < 0) Nourishment.NextPulse = Find.TickManager.TicksGame + NourishmentPulse;
+            // Show the work at completion. This pass draws from the same reserve as maintenance.
+            NourishVegetation(Nourishment, basic: !specialized, guYue: specialized);
         }
 
         private void TickNourishment(int now)
@@ -52,18 +56,18 @@ namespace ProjectGu.Springs
             state.Basic = Math.Max(0, state.Basic - elapsed);
             state.GuYue = Math.Max(0, state.GuYue - elapsed);
             if (ActiveReserve > 0 && (state.Basic > 0 || state.GuYue > 0))
-                NourishVegetation(state);
+                NourishVegetation(state, basic: state.Basic > 0, guYue: state.GuYue > 0);
             state.NextPulse = state.Basic > 0 || state.GuYue > 0 ? now + NourishmentPulse : -1;
         }
 
-        private void NourishVegetation(GuSpringNourishment state)
+        private void NourishVegetation(GuSpringNourishment state, bool basic, bool guYue)
         {
             Map map = parent.Map;
             var ecology = map.GetComponent<GuEcologyMapComponent>();
             ThingDef grass = DefDatabase<ThingDef>.GetNamedSilentFail("GU_SpiritGrass");
             ThingDef orchid = DefDatabase<ThingDef>.GetNamedSilentFail("GU_MoonOrchid");
             var sources = new List<Plant>();
-            Plant basic = null, moon = null;
+            Plant general = null, moon = null;
             TerrainDef TerrainAt(IntVec3 cell) => cell.InBounds(map) ? cell.GetTerrain(map) : null;
             var footprint = parent.OccupiedRect();
             var approach = UsesCavernComposition ? GuSpringCavernLayout.MakeDryApproach(ActiveApproach, footprint) : null;
@@ -73,22 +77,23 @@ namespace ProjectGu.Springs
                     plant.def.GetCompProperties<CompProperties_GuSpiritFlora>() is not { } flora ||
                     ecology.HabitatOwnerAt(cell, plant.def) != this || !GuFloraGrowth.SuitableGround(flora, cell, TerrainAt))
                     continue;
-                if ((plant.def == grass || plant.def == orchid && state.GuYue > 0) && plant.Growth >= 0.65f)
+                if ((plant.def == grass && basic || plant.def == orchid && guYue) && plant.Growth >= 0.65f)
                     sources.Add(plant);
                 if (plant.Growth >= 1f && plant.HitPoints >= plant.MaxHitPoints) continue;
-                if (plant.def == orchid && state.GuYue > 0)
+                if (plant.def == orchid && guYue)
                     moon = PreferTending(moon, plant);
-                else
-                    basic = PreferTending(basic, plant);
+                else if (basic)
+                    general = PreferTending(general, plant);
             }
 
-            if (state.Basic > 0 && Tend(basic)) state.Basic--;
-            if (state.GuYue > 0 && Tend(moon)) state.GuYue--;
-            if (state.GuYue > 0 && Spread(orchid)) state.GuYue--;
-            if (state.Basic > 0 && Spread(grass)) state.Basic--;
+            if (basic && state.Basic > 0 && Tend(general)) state.Basic--;
+            if (guYue && state.GuYue > 0 && Tend(moon)) state.GuYue--;
+            if (guYue && state.GuYue > 0 && Spread(orchid, out guYueSpreadBlocked)) state.GuYue--;
+            if (basic && state.Basic > 0 && Spread(grass, out basicSpreadBlocked)) state.Basic--;
 
-            bool Spread(ThingDef species)
+            bool Spread(ThingDef species, out bool blocked)
             {
+                blocked = false;
                 if (species == null) return false;
                 var flora = species.GetCompProperties<CompProperties_GuSpiritFlora>();
                 int spacing = Math.Clamp(flora.minimumSpacing - 1, 0, 4);
@@ -96,6 +101,7 @@ namespace ProjectGu.Springs
                 foreach (var source in sources)
                 {
                     if (source.def != species) continue;
+                    blocked = true;
                     foreach (var cell in GenRadial.RadialCellsAround(source.Position, spreadRadius, false))
                     {
                         if (!cell.InBounds(map) || !HabitatContains(cell) || cell.Fogged(map) ||
@@ -104,6 +110,8 @@ namespace ProjectGu.Springs
                             HasPlantWithin(cell, species, spacing))
                             continue;
                         GenSpawn.Spawn(species, cell, map);
+                        habitatDirty = true;
+                        blocked = false;
                         return true;
                     }
                 }

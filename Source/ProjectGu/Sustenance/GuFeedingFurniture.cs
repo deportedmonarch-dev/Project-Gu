@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection.Emit;
+using System.Text;
 using HarmonyLib;
 using ProjectGu.Contracts;
 using ProjectGu.Domain;
@@ -12,8 +13,8 @@ namespace ProjectGu.Sustenance
 {
     public sealed class Building_GuStorageBowl : Building_Storage
     {
-        public override string GetInspectString() => base.GetInspectString() +
-            $"\nGu slots: {GetSlotGroup().HeldThingsCount}/{def.building.maxItemsInCell * def.Size.Area}";
+        public override string GetInspectString() => new StringBuilder(base.GetInspectString().Trim())
+            .AppendLineIfNotEmpty().Append($"Gu slots: {GetSlotGroup().HeldThingsCount}/{def.building.maxItemsInCell * def.Size.Area}").ToString();
     }
 
     public sealed class CompGuBowlSustenance : ThingComp, IGuSustenanceRate
@@ -102,9 +103,9 @@ namespace ProjectGu.Sustenance
                 };
         }
 
-        public override string GetInspectString() => base.GetInspectString() +
-            $"\nFeed stores: {feed.Count}/8 stacks" +
-            (feed.Count > 0 ? "\n" + string.Join(", ", feed.Select(thing => thing.Label)) : "");
+        public override string GetInspectString() => new StringBuilder(base.GetInspectString().Trim())
+            .AppendLineIfNotEmpty().Append($"Feed stores: {feed.Count}/8 stacks")
+            .Append(feed.Count > 0 ? "\n" + string.Join(", ", feed.Select(thing => thing.Label)) : "").ToString();
 
         internal bool TryFeed(GuRecord record, GuNourishment state, int now)
         {

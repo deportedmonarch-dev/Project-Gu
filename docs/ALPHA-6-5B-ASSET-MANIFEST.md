@@ -27,3 +27,4 @@ Dimensions are in pixels. Pending artwork dimensions are proposed source sizes. 
 | `ProjectGU/SpiritSpringSeep` | 256 × 256 | One orientation | Existing spring surface. The spring also emits a native ambient glow. |
 | Nourishment effect | Native dust-puff fleck | Native particle rotation | Cool, translucent pulse while a cultivator performs a spring bill. |
 | Developing Gu | Existing 64 × 64 dormant sprite | One orientation | Checkpoint 2 growth-stage rendering on the host Orchid. |
+| `World/WorldObjects/TribalSettlement` | Native Core texture | Native orientation | Temporary icon for the hidden underground level's entry in the native jump menu. |

@@ -8,7 +8,9 @@ param(
     [string]$Alpha5BStartSave = '',
     [string]$SpringDiversityLegacySave = '',
     [string]$SpringCultivationUpgradeSave = '',
+    [string]$SpringCultivationExistingSave = '',
     [switch]$SpringCultivationVisual,
+    [switch]$SpringCultivationSocietyCore,
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
     # Saves written by the v0.2.5 Schema V1 build. Each is copied, never modified, and checked by SHA-256.
@@ -79,6 +81,13 @@ if ($profiles -contains 'SpringCultivationUpgrade' -and !$SpringCultivationUpgra
 if ($SpringCultivationUpgradeSave) {
     if ($profiles -notcontains 'SpringCultivationUpgrade') { throw 'SpringCultivationUpgradeSave requires the SpringCultivationUpgrade profile.' }
     $SpringCultivationUpgradeSave = (Resolve-Path -LiteralPath $SpringCultivationUpgradeSave).Path
+}
+if ($SpringCultivationExistingSave) {
+    if ($profiles -notcontains 'SpringCultivation') { throw 'SpringCultivationExistingSave requires -Profile SpringCultivation.' }
+    $SpringCultivationExistingSave = (Resolve-Path -LiteralPath $SpringCultivationExistingSave).Path
+}
+if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
+    throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
 }
 if ($SpringDiversityLegacySave) {
     if ($profiles -notcontains 'SpringDiversity') { throw 'SpringDiversityLegacySave requires the SpringDiversity profile.' }
@@ -325,7 +334,7 @@ Measure-Phase 'sourcePreflight' {
         }
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
-        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -392,6 +401,12 @@ try {
             foreach ($entry in @('About','Defs','Languages','Patches','Textures','1.7')) { Copy-Item -LiteralPath (Join-Path $root $entry) -Destination $project -Recurse }
         }
         foreach ($entry in @('About','1.7','LoadFolders.xml')) { Copy-Item -LiteralPath (Join-Path $harmonyMod $entry) -Destination $harmony -Recurse }
+        if ($SpringCultivationSocietyCore) {
+            $society = Join-Path $RimWorldPath 'Mods/SocietyCore'
+            $societyAbout = [xml](Get-Content -LiteralPath (Join-Path $society 'About/About.xml') -Raw)
+            if ($societyAbout.ModMetaData.packageId -ne 'Society.Core') { throw 'Expected the Society Core mod.' }
+            Copy-Item -LiteralPath $society -Destination $mods -Recurse
+        }
         Copy-Item -LiteralPath (Join-Path $source 'About.xml') -Destination (Join-Path $test 'About')
         $testDefs = Join-Path $test 'Defs'
         New-Item -ItemType Directory -Path $testDefs -Force | Out-Null
@@ -416,6 +431,7 @@ if ($GameCopyMode -eq 'PerWorker' -and $games.Count -gt 1) {
 # Units are independent: each has its own save data folder (config, saves, caches, logs, results and timing) and a
 # sequence of dependent steps. A failed step skips only the rest of its own unit.
 function New-ProfileConfig([string]$SaveData, [string]$Name) {
+    $societyMod = if ($SpringCultivationSocietyCore) { '<li>society.core</li>' } else { '' }
     $config = Join-Path $SaveData 'Config'
     New-Item -ItemType Directory -Path $config -Force | Out-Null
     $dlc = ''
@@ -425,7 +441,7 @@ function New-ProfileConfig([string]$SaveData, [string]$Name) {
     @"
 <ModsConfigData>
   <version>1.7.5014 rev1195</version>
-  <activeMods><li>brrainz.harmony</li><li>ludeon.rimworld</li>$dlc<li>projectgu.livingcultivation</li><li>projectgu.priority0test</li></activeMods>
+  <activeMods><li>brrainz.harmony</li><li>ludeon.rimworld</li>$dlc<li>projectgu.livingcultivation</li>$societyMod<li>projectgu.priority0test</li></activeMods>
   <knownExpansions><li>ludeon.rimworld.royalty</li><li>ludeon.rimworld.ideology</li><li>ludeon.rimworld.biotech</li><li>ludeon.rimworld.anomaly</li><li>ludeon.rimworld.odyssey</li></knownExpansions>
 </ModsConfigData>
 "@ | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'ModsConfig.xml')
@@ -599,6 +615,14 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'reload' $false $false '-guclanstart -guspringcultivation'
             if ($SpringCultivationVisual) {
                 Add-Launch $unit 'visual' $false $true '-guclanstart -guspringcultivationvisual'
+            }
+            if ($SpringCultivationExistingSave) {
+                $legacyData = Join-Path $testRoot 'SpringCultivationExistingSave'
+                New-ProfileConfig $legacyData $name
+                New-Item -ItemType Directory -Path (Join-Path $legacyData 'Saves') -Force | Out-Null
+                Copy-CheckedSave $SpringCultivationExistingSave (Join-Path $legacyData 'Saves/autostart.rws')
+                $legacyUnit = New-Unit 'SpringCultivationExistingSave' $legacyData "PASS completed research survived the 5B tree change. Evidence in $legacyData"
+                Add-Launch $legacyUnit 'reload' $false $false '-guspringresearchexistingsave'
             }
             continue
         }

@@ -1,9 +1,11 @@
 using System.Text.Json;
 using ProjectGu;
 using ProjectGu.Clan;
+using ProjectGu.Domain;
 using ProjectGu.Springs;
 using ProjectGu.Underground;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Verse.AI;
@@ -11,6 +13,7 @@ using Verse.AI;
 public sealed partial class LiveLifecycleChecks
 {
     private static bool SpringCultivationFixture => GenCommandLine.CommandLineArgPassed("guspringcultivation");
+    private static bool MeasureSpringBaseline => Environment.GetEnvironmentVariable("PROJECTGU_5B_BASELINE") == "1";
     private static string SpringCultivationState => Path.Combine(GenFilePaths.SaveDataFolderPath, "spring-cultivation.json");
     private static ThingDef MoonlightManual => DefDatabase<ThingDef>.GetNamed("GU_AncestralMoonlightManual");
     private static RecipeDef NourishBasic => DefDatabase<RecipeDef>.GetNamed("GU_NourishSpring");
@@ -24,7 +27,7 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.Scenario == ClanQuickStart.Def.scenario, "Gu Yue started from the actual clan scenario");
         var home = Home;
         var elder = Clan(GuClanRole.Elder).Single();
-        var cultivator = new[] { elder }.Concat(Clan(GuClanRole.Disciple))
+        var cultivator = (MeasureSpringBaseline ? new[] { elder }.Concat(Clan(GuClanRole.Disciple)) : Clan(GuClanRole.Disciple))
             .First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing));
         var reader = home.mapPawns.FreeColonistsSpawned.First(p => !StatDefOf.ResearchSpeed.Worker.IsDisabledFor(p));
         var manual = (Book)home.listerThings.ThingsOfDef(MoonlightManual).Single();
@@ -62,17 +65,35 @@ public sealed partial class LiveLifecycleChecks
         Current.Game.CurrentMap = map;
         var spring = SpringOn(map);
         var table = (Building_GuSpiritSpring)spring.parent;
+        if (MeasureSpringBaseline)
+        {
+            foreach (Map origin in new[] { home, map })
+            {
+                Current.Game.CurrentMap = origin;
+                var globe = (MainButtonWorker_ToggleWorld)MainButtonDefOf.World.Worker;
+                globe.Activate();
+                Log.Message($"[5B baseline] World from {origin.Tile}: selected={Find.WorldInterface.SelectedTile}, layer={PlanetLayer.Selected?.Def.defName}");
+                try { ((Command_Action)WorldGizmoUtility.GetJumpToGizmo()).action(); }
+                catch (NullReferenceException error) { Log.Message($"[5B baseline] Jump menu: {error}"); }
+                if (Find.WindowStack.WindowOfType<FloatMenu>() is { } menu) menu.Close(false);
+                globe.Activate();
+            }
+            Current.Game.CurrentMap = map;
+        }
+        else VerifySpringNavigation(home, map);
         if (cultivator != elder)
         {
+            if (!MeasureSpringBaseline) InterruptAwakening(cultivator, spring);
             Order(cultivator, table, "Attempt awakening at spirit spring");
-            TickUntil(() => Apertures(cultivator).Count > 0, 3500, "A Grow-capable disciple awakened naturally");
+            TickUntil(() => Apertures(cultivator).Count > 0, 3500, "The disciple awakened naturally");
         }
         var aperture = Apertures(cultivator).Single();
         var basicBill = (Bill_GuSpringNourishment)NourishBasic.MakeNewBill();
         var guYueBill = (Bill_GuSpringNourishment)NourishGuYue.MakeNewBill();
         table.BillStack.AddBill(basicBill);
         table.BillStack.AddBill(guYueBill);
-        SetOnlyHaulingWork(cultivator, WorkTypeDefOf.Growing);
+        if (MeasureSpringBaseline) SetOnlyHaulingWork(cultivator, WorkTypeDefOf.Growing);
+        else AssignCultivationWithoutGrowing(cultivator);
         cultivator.needs.food.CurLevelPercentage = 1f;
         cultivator.needs.rest.CurLevelPercentage = 1f;
         int stones = spring.Reserve;
@@ -81,6 +102,14 @@ public sealed partial class LiveLifecycleChecks
         var orchidDef = DefDatabase<ThingDef>.GetNamed("GU_MoonOrchid");
         var grassDef = DefDatabase<ThingDef>.GetNamed("GU_SpiritGrass");
         Check(orchidDef.plant.neverBlightable && grassDef.plant.neverBlightable, "Both native plant Defs prevent ordinary blight");
+        if (MeasureSpringBaseline)
+        {
+            SetEssence(aperture, aperture.MaxEssence);
+            MeasureUnmodifiedHabitat(spring, table, grassDef, orchidDef);
+            Find.ResearchManager.FinishProject(DefDatabase<ResearchProjectDef>.GetNamed("GU_GuFeeding"), doCompletionLetter: false);
+            GameDataSaveLoader.SaveGame(SaveName);
+            return;
+        }
         var orchids = map.listerThings.ThingsOfDef(orchidDef).OfType<Plant>().ToArray();
         var orchidCells = orchids.Select(orchid => orchid.Position).ToArray();
         foreach (var orchid in orchids) orchid.Destroy();
@@ -93,8 +122,11 @@ public sealed partial class LiveLifecycleChecks
         SetEssence(aperture, aperture.MaxEssence);
         float before = aperture.Essence;
         TickUntil(() => cultivator.CurJob?.bill == basicBill, 5000,
-            $"The Grow-capable cultivator {cultivator.LabelShort} autonomously selected a native basic bill");
+            $"Cultivator {cultivator.LabelShort} autonomously selected a native basic bill");
         TickUntil(() => spring.BasicNourishment > 0, 3500, "The basic bill filled the persistent reserve");
+        Check(spring.Resource.Nourishment.NextPulse > Now && spring.BasicNourishment == 10 &&
+            grass.HitPoints > grass.MaxHitPoints - 12 && map.listerThings.ThingsOfDef(grassDef).Count > grassBefore,
+            "The first bill paid from its reserve to heal grass and establish a new patch before the scheduled pulse");
         float payment = before - aperture.Essence;
         Check(payment <= 3.001f && payment >= 2.999f - aperture.RegenerationPerHour / 10f && basicBill.repeatCount == 0,
             $"A completed bill spent three personal primeval essence, net {payment:F2} after any recovery on the completion tick");
@@ -133,6 +165,126 @@ public sealed partial class LiveLifecycleChecks
         GameDataSaveLoader.SaveGame(SaveName);
     }
 
+    private static void VerifySpringResearchExistingSave()
+    {
+        DisableFixtureAutosave();
+        var storage = DefDatabase<ResearchProjectDef>.GetNamed("GU_GuStorage");
+        var feeding = DefDatabase<ResearchProjectDef>.GetNamed("GU_GuFeeding");
+        Check(storage.prerequisites.NullOrEmpty() && feeding.prerequisites.SequenceEqual(new[] { storage }),
+            "Storage is independent and the feeding pillar depends on storage alone");
+        Check(storage.IsFinished && feeding.IsFinished && GuMoonlightStudy.Research.IsFinished &&
+            DefDatabase<ResearchProjectDef>.GetNamed("GU_SpringCultivation").IsFinished,
+            "The fresh process kept all four research completions from the baseline save");
+    }
+
+    private static void AssignCultivationWithoutGrowing(Pawn pawn)
+    {
+        var previous = pawn.story.Adulthood;
+        pawn.story.Adulthood = DefDatabase<BackstoryDef>.AllDefsListForReading.First(story =>
+            story.slot == BackstorySlot.Adulthood && (story.workDisables & WorkTypeDefOf.Growing.workTags) != 0);
+        pawn.Notify_DisabledWorkTypesChanged();
+        var cultivation = DefDatabase<WorkTypeDef>.GetNamed("GU_Cultivation");
+        Check(pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing) && !pawn.WorkTypeIsDisabled(cultivation),
+            $"{pawn.LabelShort} can cultivate despite a native Growing work restriction");
+        SetOnlyHaulingWork(pawn, cultivation);
+        if (!ManagedProductionFixture) return;
+        // The managed production fixture also exercises ordinary crop harvesting later.
+        pawn.story.Adulthood = previous;
+        pawn.Notify_DisabledWorkTypesChanged();
+    }
+
+    private static void InterruptAwakening(Pawn cultivator, CompGuSpiritSpring spring)
+    {
+        int hope = spring.HopeGuAvailable;
+        var record = Cultivators.GetOrCreate(cultivator);
+        int originalAptitude = record.LatentAptitude;
+        var origin = cultivator.Position;
+        var lower = ObserveInterruptedWalk(25);
+        var higher = ObserveInterruptedWalk(90);
+        record.LatentAptitude = originalAptitude;
+        Check(higher.DistanceSquared > lower.DistanceSquared && higher.Duration > lower.Duration,
+            $"The A-grade route extends the D-grade walk ({lower.DistanceSquared} to {higher.DistanceSquared} cells squared) and duration ({lower.Duration} to {higher.Duration} ticks)");
+
+        (int DistanceSquared, int Duration) ObserveInterruptedWalk(int aptitude)
+        {
+            cultivator.Position = origin;
+            record.LatentAptitude = aptitude;
+            Order(cultivator, spring.parent, "Attempt awakening at spirit spring");
+            TickUntil(() => cultivator.jobs.curDriver?.CurToilString == "WalkIntoSpiritSpring", 2500,
+                "Awakening began its timed walk at the spring");
+            var start = cultivator.Position;
+            int distance = start.DistanceToSquared(cultivator.CurJob.targetB.Cell);
+            int duration = HarmonyLib.Traverse.Create(cultivator.jobs.curDriver).Field("ceremonyDuration").GetValue<int>();
+            TickUntil(() => cultivator.Position != start, 250, "The pawn moved while the awakening was in progress");
+            cultivator.jobs.EndCurrentJob(JobCondition.InterruptForced, false);
+            Check(record.State == AwakeningState.Unattempted && record.LatentAptitude == aptitude &&
+                spring.HopeGuAvailable == hope && Apertures(cultivator).Count == 0,
+                "Interrupting an awakening walk retains its aptitude and consumes neither Hope Gu nor the attempt");
+            return (distance, duration);
+        }
+    }
+
+    private static void VerifySpringNavigation(Map surface, Map spring)
+    {
+        var globe = (MainButtonWorker_ToggleWorld)MainButtonDefOf.World.Worker;
+        foreach (Map origin in new[] { surface, spring })
+        {
+            Current.Game.CurrentMap = origin;
+            globe.Activate();
+            Check(Find.WorldInterface.SelectedTile == surface.Tile && PlanetLayer.Selected == surface.Tile.Layer &&
+                Find.WorldCameraDriver.AltitudePercent < 0.1f, $"The globe from {origin.Tile} centers at native zoom on {surface.Tile}");
+            ((Command_Action)WorldGizmoUtility.GetJumpToGizmo()).action();
+            var menu = Find.WindowStack.WindowOfType<FloatMenu>();
+            Check(menu != null, "The native Jump to locations menu opened");
+            var options = (List<FloatMenuOption>)HarmonyLib.AccessTools.Field(typeof(FloatMenu), "options").GetValue(menu);
+            var springOption = options.Single(option => option.Label == spring.Parent.LabelCap.ToString());
+            menu.Close(false);
+            springOption.action();
+            Check(Find.WorldInterface.SelectedTile == surface.Tile && PlanetLayer.Selected == surface.Tile.Layer,
+                "The spring jump target resolves to the associated surface location");
+            globe.Activate();
+            Check(!WorldRendererUtility.WorldSelected && Find.CurrentMap == origin, "Closing the globe preserves the local map");
+        }
+        Current.Game.CurrentMap = spring;
+    }
+
+    private static void MeasureUnmodifiedHabitat(CompGuSpiritSpring spring, Thing table, ThingDef grass, ThingDef orchid)
+    {
+        var map = table.Map;
+        var sample = CellRect.CenteredOn(table.Position, spring.AmbientHabitatRadius).ClipInsideMap(map);
+        var footprint = table.OccupiedRect();
+        var approach = GuSpringCavernLayout.MakeDryApproach(spring.Resource.Approach, footprint);
+        int originalTick = Now;
+        foreach (var def in new[] { grass, orchid })
+        {
+            var flora = def.GetCompProperties<CompProperties_GuSpiritFlora>();
+            var cells = sample.Cells.Where(cell => !footprint.ExpandedBy(1).Contains(cell) && !approach.Contains(cell) &&
+                GuFloraGrowth.SuitableGround(flora, cell, c => c.InBounds(map) ? c.GetTerrain(map) : null)).ToArray();
+            Log.Message($"[5B baseline] {def.defName}: {cells.Length} suitable terrain cells, {cells.Count(cell => cell.Standable(map) && cell.GetThingList(map).Count == 0)} empty standable cells");
+        }
+        LogState();
+        TickUntil(() => spring.BasicNourishment > 0, 12000, "The baseline basic bill completed");
+        LogState();
+        TickUntil(() => spring.GuYueNourishment > 0, 12000, "The baseline specialized bill completed");
+        LogState();
+        for (int pulse = 0; pulse < 4; pulse++)
+        {
+            int deadline = spring.Resource.Nourishment.NextPulse;
+            if (deadline < 0) break;
+            TickUntil(() => spring.Resource.Nourishment.NextPulse != deadline, 5100);
+            LogState();
+        }
+        void LogState()
+        {
+            string Plants(ThingDef def)
+            {
+                var population = map.listerThings.ThingsOfDef(def).OfType<Plant>().ToArray();
+                return $"{def.defName} patches={population.Length} growth={population.Sum(plant => plant.Growth):F2} hp={population.Sum(plant => plant.HitPoints)}";
+            }
+            Log.Message($"[5B baseline] +{Now - originalTick} ticks reserve={spring.BasicNourishment}/{spring.GuYueNourishment}, {Plants(grass)}, {Plants(orchid)}");
+        }
+    }
+
     private static SpringCultivationSnapshot Snapshot(CompGuSpiritSpring spring, Pawn cultivator) =>
         new(cultivator.ThingID, spring.BasicNourishment, spring.GuYueNourishment, spring.Reserve, spring.Resource.Nourishment.NextPulse);
 
@@ -143,9 +295,16 @@ public sealed partial class LiveLifecycleChecks
     {
         DisableFixtureAutosave();
         DebugSettings.enableStoryteller = false;
+        if (MeasureSpringBaseline)
+        {
+            Check(GuMoonlightStudy.Research.IsFinished && DefDatabase<ResearchProjectDef>.GetNamed("GU_GuFeeding").IsFinished,
+                "The baseline research fixture loaded in a fresh process");
+            return;
+        }
         var saved = JsonSerializer.Deserialize<SpringCultivationSnapshot>(File.ReadAllText(SpringCultivationState));
         var cultivator = SpringWorker(saved);
         var spring = SpringOn(cultivator.Map);
+        VerifySpringNavigation(Home, cultivator.Map);
         var table = (Building_GuSpiritSpring)spring.parent;
         Check(Snapshot(spring, cultivator) == saved && GuMoonlightStudy.Research.IsFinished &&
             Current.Game.GetComponent<GuMoonlightStudy>().Learned &&
@@ -200,7 +359,37 @@ public sealed partial class LiveLifecycleChecks
         var cultivator = SpringWorker(saved);
         var spring = SpringOn(cultivator.Map);
         var map = cultivator.Map;
+        var globe = (MainButtonWorker_ToggleWorld)MainButtonDefOf.World.Worker;
+        foreach (var origin in new[] { Home, map })
+        {
+            Current.Game.CurrentMap = origin;
+            globe.Activate();
+            foreach (var step in CaptureSpringScreen(origin == map ? "5b-globe-spring" : "5b-globe-surface"))
+                yield return step;
+            ((Command_Action)WorldGizmoUtility.GetJumpToGizmo()).action();
+            foreach (var step in CaptureSpringScreen(origin == map ? "5b-jump-menu-spring" : "5b-jump-menu-surface"))
+                yield return step;
+            Find.WindowStack.WindowOfType<FloatMenu>().Close(false);
+            globe.Activate();
+        }
+
         Current.Game.CurrentMap = map;
+        Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Research);
+        ((MainTabWindow_Research)MainButtonDefOf.Research.TabWindow).Select(GuMoonlightStudy.Research);
+        foreach (var step in CaptureSpringScreen("5b-research-manual")) yield return step;
+        Find.MainTabsRoot.EscapeCurrentTab(playSound: false);
+
+        var disciple = Clan(GuClanRole.Disciple).First(pawn => Cultivators.GetOrCreate(pawn).State == AwakeningState.Unattempted);
+        TransferToFixture(disciple, map, EmptyCargoCell(map, spring.parent.Position, null, 4));
+        Order(disciple, spring.parent, "Attempt awakening at spirit spring");
+        TickUntil(() => disciple.jobs.curDriver?.CurToilString == "WalkIntoSpiritSpring", 2800,
+            "Rendered awakening reached the spring approach");
+        var initialCell = disciple.Position;
+        TickUntil(() => disciple.Position != initialCell, 250, "The disciple walked during the ceremony");
+        Find.CameraDriver.SetRootPosAndSize(spring.PoolFocalCell.ToVector3Shifted(), 13f);
+        foreach (var step in CaptureSpringScreen("5b-awakening-walk")) yield return step;
+        disciple.jobs.EndCurrentJob(JobCondition.InterruptForced, false);
+
         Find.CameraDriver.SetRootPosAndSize(spring.parent.DrawPos, 13f);
         Find.Selector.ClearSelection();
         Find.Selector.Select(spring.parent);
@@ -212,11 +401,20 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => cultivator.CurJob?.bill == bill && cultivator.jobs.curDriver.CurToilString == "DoRecipeWork",
             4000, "Rendering the spring during native nourishment work");
         TickUntil(() => spring.parent.IsHashIntervalTick(90), 90);
-        ((Building_GuSpiritSpring)spring.parent).UsedThisTick();
+        ((Building_GuSpiritSpring)spring.parent).DrawNourishmentEffect(cultivator);
         yield return Frames(3);
         string file = Path.Combine(GenFilePaths.SaveDataFolderPath, "spring-cultivation-visual.png");
         ScreenCapture.CaptureScreenshot(file);
         yield return Frames(12);
         Check(File.Exists(file) && new FileInfo(file).Length > 0, "Native spring and Bills tab screenshot captured");
+    }
+
+    private static IEnumerable<Func<bool>> CaptureSpringScreen(string name)
+    {
+        yield return Frames(24);
+        var file = Path.Combine(GenFilePaths.SaveDataFolderPath, name + ".png");
+        ScreenCapture.CaptureScreenshot(file);
+        yield return Frames(12);
+        Check(File.Exists(file) && new FileInfo(file).Length > 0, $"Rendered {name}");
     }
 }

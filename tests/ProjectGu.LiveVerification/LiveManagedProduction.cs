@@ -50,6 +50,18 @@ public sealed partial class LiveLifecycleChecks
             Check(registry.TryCaptureWild(wild, wild.GuRevision, worker, wild.Position, out var founder, out string captureFailure),
                 $"A mortal captured an existing Moonlight Gu. {captureFailure}");
             moths.Add(founderRecord);
+            if (i == 0)
+            {
+                StartFounderJob(worker, spring, founder);
+                TickUntil(() => worker.carryTracker.CarriedThing == founder && worker.CurJob?.targetC.IsValid == true,
+                    4500, "The founder transfer reached the ritual approach with the singleton still carried");
+                worker.jobs.EndCurrentJob(JobCondition.InterruptForced, false);
+                Check(registry.Resolve(founder) == founderRecord && spring.ManagedSpeciesCount == 0 && !founder.Destroyed,
+                    "Interrupting the ritual approach kept the same founder and left the habitat empty");
+                if (worker.carryTracker.CarriedThing == founder)
+                    Check(worker.carryTracker.TryDropCarriedThing(worker.Position, ThingPlaceMode.Near, out var dropped) && dropped == founder,
+                        "The interrupted founder can be recovered intact");
+            }
             OrderFounder(worker, spring, founder, founderRecord);
             if (i == 0)
             {
@@ -104,6 +116,9 @@ public sealed partial class LiveLifecycleChecks
         var overlap = SpawnManagedFurniture<Building_GuFeedingPillar>("GU_FeedingPillar", map, large.Position, pillar);
         overlap.GetStoreSettings().filter.SetDisallowAll();
         var small = SpawnManagedFurniture<Building_GuStorageBowl>("GU_SmallStorageBowl", map, pillar.Position);
+        foreach (var furniture in new Building[] { small, large, pillar })
+            Check(furniture.GetInspectString().Split('\n').All(line => !string.IsNullOrWhiteSpace(line)),
+                $"{furniture.LabelCap} displays no empty inspection lines");
         Check(large.AllSlotCells().Sum(c => c.GetMaxItemsAllowedInCell(map)) == 40
             && small.Position.GetMaxItemsAllowedInCell(map) == 1
             && small.TryGetComp<CompAffectedByFacilities>().LinkedFacilitiesListForReading.Contains(pillar),
@@ -230,13 +245,29 @@ public sealed partial class LiveLifecycleChecks
         ScreenCapture.CaptureScreenshot(file);
         yield return Frames(12);
         Check(File.Exists(file) && new FileInfo(file).Length > 0, "Native managed habitat and storage visual captured");
+
+        var worker = spring.parent.Map.mapPawns.FreeColonistsSpawned.First(pawn => !pawn.Drafted);
+        var founder = WithdrawFounder(spring, IndividualRegistry.Resolve(snapshot.Founders[0]));
+        StartFounderJob(worker, spring, founder);
+        TickUntil(() => worker.carryTracker.CarriedThing == founder && worker.CurJob?.targetC.IsValid == true,
+            4500, "The founder reached the spring approach for the rendered check");
+        Find.Selector.ClearSelection();
+        Find.Selector.Select(worker);
+        Find.CameraDriver.SetRootPosAndSize(spring.PoolFocalCell.ToVector3Shifted(), 13f);
+        foreach (var step in CaptureSpringScreen("5b-founder-walk")) yield return step;
+        worker.jobs.EndCurrentJob(JobCondition.InterruptForced, false);
     }
 
-    private static void OrderFounder(Pawn worker, CompGuSpiritSpring spring, Thing_GuDormantProjection thing, GuRecord record)
+    private static void StartFounderJob(Pawn worker, CompGuSpiritSpring spring, Thing_GuDormantProjection thing)
     {
         var job = JobMaker.MakeJob(GuManagedSpringDefOf.GU_RetainMoonlight, thing, spring.parent);
         job.count = 1;
         Check(worker.jobs.TryTakeOrderedJob(job), "A colonist accepted the founder transfer order");
+    }
+
+    private static void OrderFounder(Pawn worker, CompGuSpiritSpring spring, Thing_GuDormantProjection thing, GuRecord record)
+    {
+        StartFounderJob(worker, spring, thing);
         TickUntil(() => record.Placement == GuPlacementKind.Contained && record.ContainerKind == GuContainerKind.Habitat
             && record.ContainerId == spring.HabitatId, 4500, "Native work transferred the founder into FR-01b custody");
         Check(IndividualRegistry.Resolve(record.Id) == record,

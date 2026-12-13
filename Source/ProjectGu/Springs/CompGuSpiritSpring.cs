@@ -374,6 +374,8 @@ namespace ProjectGu.Springs
         {
             foreach (Gizmo g in base.CompGetGizmosExtra()) yield return g;
             foreach (Gizmo g in ManagedGizmos()) yield return g;
+            if (parent.Spawned && Find.Selector.NumSelected == 1)
+                yield return reserveGizmo ??= new SpringReserveGizmo(this);
             if (Prefs.DevMode && parent.Spawned)
             {
                 foreach (Gizmo gizmo in ProductionGizmos())
@@ -457,18 +459,15 @@ namespace ProjectGu.Springs
         public override string CompInspectStringExtra()
         {
             EnsureHabitatFresh();
-            string profile = ManagedSpring ? Profile?.label ?? "no supported ecosystem" : Props.regionProfile + " (prototype preset)";
-            return "Spring profile: " + profile +
-                "\nPrimeval reserve: " + Math.Max(0, Reserve) + " / " + (ManagedSpring ? Profile?.initialReserve ?? 0 : Props.initialReserve) +
-                "\nPurity: " + (ManagedSpring ? Profile?.purityPercent ?? 0 : Props.purityPercent) + "%" +
-                "\nPrimeval stones produced: " + ProductionLifetime + "; next: " + (Reserve > 0 ? ProductionDue : "reserve exhausted") +
-                "\nSpirit flora: " + currentHabitatPatches + " patches (support " + floraSupport + ")" +
-                $"\nNourishment: {BasicNourishment} basic, {GuYueNourishment} Gu Yue" +
-                (ManagedInspect() is { } managed ? "\n" + managed : "") +
-                InspectPopulation() +
-                (Reserve <= 0 ? "\nReserve exhausted: Hope Gu reproduction suspended"
-                    : floraSupport > 0 ? "\nHabitat supports Hope Gu reproduction" : "\nNo habitat: reproduction suspended") +
-                InspectEncounters();
+            string profile = ManagedSpring ? Profile?.label ?? "No supported ecosystem" : Props.regionProfile;
+            string summary = $"{profile} · {(ManagedSpring ? Profile?.purityPercent ?? 0 : Props.purityPercent)}% purity" +
+                $"\nSpirit flora: {currentHabitatPatches} patches\nMature Hope Gu: {HopeGuAvailable} (habitat capacity {carryingCapacity})";
+            if (Reserve <= 0) summary += "\nPrimeval reserve exhausted";
+            else if (floraSupport == 0) summary += "\nHope Gu need more spirit flora to reproduce";
+            if (ManagedInspect() is { } managed) summary += "\n" + managed;
+            return Prefs.DevMode ? summary +
+                $"\nSupport: {floraSupport}. Stones produced: {ProductionLifetime}. Next production: {ProductionDue}." +
+                InspectPopulation() + InspectEncounters() : summary;
         }
 
         private string InspectPopulation()

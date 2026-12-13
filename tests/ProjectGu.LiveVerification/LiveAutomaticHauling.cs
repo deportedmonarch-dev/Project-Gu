@@ -148,7 +148,7 @@ public sealed partial class LiveLifecycleChecks
 
         ToggleHauling(surface, false);
         Prefs.DevMode = true;
-        surface.GetFloatMenuOptions(pawn).Single(option => option.Label == "Enter underground level").action();
+        surface.GetFloatMenuOptions(pawn).Single(option => option.Label == "Enter spirit spring").action();
         TickUntil(() => pawn.Map == cave, 1000, "Existing ordered Pawn travel still enters the cavern");
         exit.GetFloatMenuOptions(pawn).Single(option => option.Label == "Use underground passage").action();
         TickUntil(() => pawn.Map == home, 1000, "Existing ordered Pawn travel still returns to the surface");

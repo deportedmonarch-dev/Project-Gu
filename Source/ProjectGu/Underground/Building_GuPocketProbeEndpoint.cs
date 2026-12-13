@@ -58,9 +58,9 @@ namespace ProjectGu.Underground
             if (JobDriver_GuPocketProbeTravel.CanTravel(selPawn, this, out string reason))
             {
                 JobDef travel = DefDatabase<JobDef>.GetNamed("GU_PocketProbeTravel");
-                string label = independent ? endpoint.IsSurface ? "Enter underground level" : "Use underground passage"
+                string label = independent ? IndependentTravelLabel(haulSite, endpoint)
                     : site.Entrance == this ? site.Kind == GuPocketSiteDef.SpiritSpring
-                        ? "Enter spirit spring cavern" : "Enter probe cavern" : "Return to surface";
+                        ? "Enter spirit spring" : "Enter probe cavern" : "Return to surface";
                 yield return new FloatMenuOption(label,
                     () => selPawn.jobs.TryTakeOrderedJob(JobMaker.MakeJob(travel, this), JobTag.Misc));
             }
@@ -68,6 +68,13 @@ namespace ProjectGu.Underground
             {
                 yield return new FloatMenuOption(reason, null);
             }
+        }
+
+        private static string IndependentTravelLabel(GuIndependentSite site, GuIndependentEndpoint endpoint)
+        {
+            if (!endpoint.IsSurface) return "Use underground passage";
+            return site.Kind == GuPocketSiteDef.SpiritSpring && site.DestinationFor(endpoint.EndpointId) is { IsSurface: false }
+                ? "Enter spirit spring" : "Enter underground level";
         }
 
         public override IEnumerable<Gizmo> GetGizmos()

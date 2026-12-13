@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using RimWorld;
 using RimWorld.Planet;
+using UnityEngine;
 using Verse;
 
 namespace ProjectGu.Underground
@@ -12,6 +13,15 @@ namespace ProjectGu.Underground
         internal MapGeneratorDef Generator;
 
         public override MapGeneratorDef MapGeneratorDef => Generator ?? base.MapGeneratorDef;
+
+        public override Vector3 WorldCameraPosition
+        {
+            get
+            {
+                var surface = Current.Game?.GetComponent<GuPocketProbeComponent>()?.SurfaceNavigationTile(Tile) ?? PlanetTile.Invalid;
+                return surface.Valid ? surface.Layer.GetTileCenter(surface) : base.WorldCameraPosition;
+            }
+        }
 
         public override IEnumerable<FloatMenuOption> GetFloatMenuOptions(Caravan caravan) => System.Array.Empty<FloatMenuOption>();
 

@@ -3,8 +3,8 @@
   <WorkGiverDef>
     <defName>GU_DoSpringBills</defName>
     <label>nourish spirit springs</label>
-    <giverClass>WorkGiver_DoBill</giverClass>
-    <workType>Growing</workType>
+    <giverClass>ProjectGu.Springs.WorkGiver_GuNourishSpring</giverClass>
+    <workType>GU_Cultivation</workType>
     <priorityInType>110</priorityInType>
     <verb>nourish</verb>
     <gerund>nourishing</gerund>

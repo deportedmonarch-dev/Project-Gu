@@ -17,6 +17,14 @@ namespace ProjectGu.Springs
 
     public sealed class JobDriver_RetainMoonlight : JobDriver
     {
+        private int carriedRevision = -1;
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Values.Look(ref carriedRevision, "guCarriedRevision", -1);
+        }
+
         public override bool TryMakePreToilReservations(bool errorOnFailed) =>
             pawn.Reserve(job.targetA, job, errorOnFailed: errorOnFailed)
             && pawn.Reserve(job.targetB, job, errorOnFailed: errorOnFailed);
@@ -30,13 +38,24 @@ namespace ProjectGu.Springs
             yield return Toils_Goto.GotoThing(TargetIndex.B, PathEndMode.Touch);
             yield return Toils_General.Do(() =>
             {
+                var carried = pawn.carryTracker.CarriedThing as Thing_GuDormantProjection;
+                carriedRevision = Current.Game.GetComponent<GuIndividualRegistry>().Resolve(carried)?.CustodyRevision ?? -1;
+                var spring = job.targetB.Thing.TryGetComp<CompGuSpiritSpring>();
+                var cell = spring?.RitualCell(pawn) ?? IntVec3.Invalid;
+                if (!cell.IsValid || !pawn.Reserve(cell, job)) EndJobWith(JobCondition.Incompletable);
+                else job.SetTarget(TargetIndex.C, cell);
+            });
+            yield return Toils_Goto.GotoCell(TargetIndex.C, PathEndMode.OnCell);
+            yield return Toils_General.Do(() =>
+            {
                 var registry = Current.Game.GetComponent<GuIndividualRegistry>();
                 var spring = job.targetB.Thing.TryGetComp<CompGuSpiritSpring>();
                 var thing = pawn.carryTracker.CarriedThing as Thing_GuDormantProjection;
                 var record = registry.Resolve(thing);
-                if (spring?.CanRetainManaged(record) == true && registry.AllowsAccess(GuAccessOperation.Collect, pawn, record)
+                if (record?.CustodyRevision == carriedRevision && spring?.CanRetainManaged(record) == true &&
+                    registry.AllowsAccess(GuAccessOperation.Collect, pawn, record)
                     && pawn.carryTracker.TryDropCarriedThing(pawn.Position, ThingPlaceMode.Near, out var dropped)
-                    && dropped == thing && registry.TryDepositHabitat(spring, thing, record.CustodyRevision,
+                    && dropped == thing && registry.TryDepositHabitat(spring, thing, carriedRevision,
                         out _, out _, development: false)) return;
                 EndJobWith(JobCondition.Incompletable);
             });

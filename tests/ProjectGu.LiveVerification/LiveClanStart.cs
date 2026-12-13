@@ -169,7 +169,7 @@ public sealed partial class LiveLifecycleChecks
         var discipleRecord = Cultivators.GetOrCreate(disciple);
         Check(discipleRecord.State == AwakeningState.Unattempted, "The disciple has not attempted awakening");
         int ordered = Find.TickManager.TicksGame;
-        Order(disciple, pit, "Enter underground level");
+        Order(disciple, pit, "Enter spirit spring");
         TickUntil(() => disciple.Map != home, 6000, "The disciple walked to the pit and descended without Development Mode");
         int ticks = Find.TickManager.TicksGame - ordered;
         Map cave = disciple.Map;
