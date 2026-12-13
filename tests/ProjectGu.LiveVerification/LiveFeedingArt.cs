@@ -1,3 +1,4 @@
+using LudeonTK;
 using ProjectGu.Sustenance;
 using RimWorld;
 using Verse;
@@ -13,13 +14,26 @@ public sealed partial class LiveLifecycleChecks
         Current.Game.CurrentMap = map;
         map.fogGrid.ClearAllFog();
         Find.Selector.ClearSelection();
-        IntVec3 center = map.Center;
-        CellRect display = CellRect.CenteredOn(center, 10);
+        // Frames are evidence only if nothing covers the scene. Close a log window left over from
+        // loading, then fail on any error the fixture itself logs (the log auto-opens on errors and
+        // draws even in screenshot mode).
+        Find.WindowStack.TryRemove(typeof(EditWindow_Log), doCloseSound: false);
+        EditWindow_Log.wantsToOpen = false;
+        var priorErrors = ErrorTally();
+
+        // The display area must not contain things the map cannot destroy (geysers, the spring pit
+        // entrance): destroying them logs an error, and leaving them would put them under furniture.
+        IntVec3 center = GenRadial.RadialCellsAround(map.Center, 40f, useCenter: true)
+            .FirstOrDefault(candidate => FixtureArea(candidate).ExpandedBy(1).FullyContainedWithin(CellRect.WholeMap(map).ContractedBy(2))
+                && !FixtureArea(candidate).Cells.Any(cell => cell.GetThingList(map).Any(thing => !thing.def.destroyable)));
+        Check(center.IsValid && center != IntVec3.Zero, "Found a furniture display area free of non-destroyable things");
+        Report($"Furniture display centre {center} (map centre {map.Center}).");
+        CellRect display = FixtureArea(center);
         var soil = DefDatabase<TerrainDef>.GetNamed("Soil");
         foreach (IntVec3 cell in display.Cells)
         {
             foreach (Thing thing in cell.GetThingList(map).ToArray())
-                if (thing.Spawned && thing is not Pawn) thing.Destroy();
+                if (thing.Spawned && thing is not Pawn && thing.def.destroyable) thing.Destroy();
             map.roofGrid.SetRoof(cell, null);
             map.terrainGrid.SetTerrain(cell, soil);
         }
@@ -61,6 +75,7 @@ public sealed partial class LiveLifecycleChecks
         feed.stackCount = 12;
         Check(altar.Accepts(feed) && altar.GetDirectlyHeldThings().TryAdd(feed) && feed.ParentHolder == altar,
             "The altar holds twelve actual Moon Orchid petals in its native ThingOwner");
+        CheckNoNewErrors(priorErrors, "furniture fixture setup");
 
         var slate = DefDatabase<TerrainDef>.GetNamed("FlagstoneSlate");
         foreach (var (terrain, ground) in new[] { (soil, "soil"), (slate, "slate") })
@@ -75,12 +90,22 @@ public sealed partial class LiveLifecycleChecks
                 foreach (var (size, zoom) in new[] { (23f, "ordinary"), (9.5f, "close") })
                 {
                     Find.CameraDriver.SetRootPosAndSize(center.ToVector3Shifted(), size);
-                    foreach (var step in CaptureSpringScreen($"5b-art-{ground}-{light}-{zoom}")) yield return step;
+                    foreach (var step in CaptureFurnitureScreen($"5b-art-{ground}-{light}-{zoom}")) yield return step;
                 }
             }
         }
         Find.Selector.Select(altar);
-        foreach (var step in CaptureSpringScreen("5b-art-altar-contents")) yield return step;
+        foreach (var step in CaptureFurnitureScreen("5b-art-altar-contents")) yield return step;
+
+        IEnumerable<Func<bool>> CaptureFurnitureScreen(string name)
+        {
+            // Settle first so that a queued log window would have opened, then require a clear scene.
+            yield return Frames(24);
+            CheckNoNewErrors(priorErrors, $"frame {name}");
+            Check(!EditWindow_Log.wantsToOpen && !Find.WindowStack.IsOpen(typeof(EditWindow_Log)),
+                $"No log window covers frame {name}");
+            foreach (var step in CaptureSpringScreen(name, settleFrames: 1)) yield return step;
+        }
 
         Building Furniture(string name, int x, int z, ThingDef material = null)
         {
@@ -88,5 +113,20 @@ public sealed partial class LiveLifecycleChecks
             building.SetFaction(Faction.OfPlayer);
             return (Building)GenSpawn.Spawn(building, center + new IntVec3(x, 0, z), map);
         }
+    }
+
+    private static CellRect FixtureArea(IntVec3 center) => CellRect.CenteredOn(center, 10);
+
+    // Error messages and their repeat counts, so a repeated error also counts as new.
+    private static Dictionary<LogMessage, int> ErrorTally() => Log.Messages
+        .Where(message => message.type == LogMessageType.Error)
+        .ToDictionary(message => message, message => message.repeats);
+
+    private static void CheckNoNewErrors(Dictionary<LogMessage, int> prior, string stage)
+    {
+        var fresh = Log.Messages.Where(message => message.type == LogMessageType.Error
+            && (!prior.TryGetValue(message, out int repeats) || message.repeats > repeats)).ToList();
+        Check(fresh.Count == 0, $"No errors were logged during {stage}"
+            + (fresh.Count == 0 ? "" : ": " + string.Join(" | ", fresh.Take(3).Select(message => message.text.Split('\n')[0]))));
     }
 }
