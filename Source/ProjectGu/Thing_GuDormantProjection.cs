@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using ProjectGu.Domain;
+using ProjectGu.Sustenance;
 using RimWorld;
 using Verse;
 
@@ -22,6 +23,16 @@ namespace ProjectGu
         internal void InitializeBinding(GuRecord record) => this.GuTag()?.Bind(record);
 
         public override bool CanStackWith(Thing other) => false;
+
+        public override void Print(SectionLayer layer)
+        {
+            if (!Building_GuStorageBowl.TryGetSprite(this, out var sprite))
+            {
+                base.Print(layer);
+                return;
+            }
+            if (sprite.Visible) GuFurnitureSpritePrinter.Print(layer, this, sprite.Center, sprite.Size);
+        }
 
         public override void Destroy(DestroyMode mode = DestroyMode.Vanish)
         {

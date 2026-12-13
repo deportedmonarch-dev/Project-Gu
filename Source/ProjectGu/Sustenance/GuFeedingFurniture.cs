@@ -11,7 +11,7 @@ using Verse;
 
 namespace ProjectGu.Sustenance
 {
-    public sealed class Building_GuStorageBowl : Building_Storage
+    public sealed partial class Building_GuStorageBowl : Building_Storage
     {
         public override string GetInspectString() => new StringBuilder(base.GetInspectString().Trim())
             .AppendLineIfNotEmpty().Append($"Gu slots: {GetSlotGroup().HeldThingsCount}/{def.building.maxItemsInCell * def.Size.Area}").ToString();
@@ -35,12 +35,38 @@ namespace ProjectGu.Sustenance
         }
     }
 
-    public sealed class Building_GuFeedingPillar : Building, IHaulDestination, IThingHolder, ISearchableContents
+    public sealed partial class Building_GuFeedingPillar : Building, IHaulDestination, IThingHolder, ISearchableContents
     {
         public sealed class FeedContainer : ThingOwner<Thing>
         {
+            internal const int StackCapacity = 8;
+
             public FeedContainer() { }
-            public FeedContainer(IThingHolder owner) : base(owner) { maxStacks = 8; }
+            public FeedContainer(IThingHolder owner) : base(owner) { maxStacks = StackCapacity; }
+
+            public override bool TryAdd(Thing item, bool canMergeWithExistingStacks = true)
+            {
+                // The owner fires NotifyAdded for new stacks. A merge can change quantity
+                // without adding a new entry, including when it accepts only part of a stack.
+                int before = item?.stackCount ?? 0;
+                bool added = base.TryAdd(item, canMergeWithExistingStacks);
+                if (item != null && (item.Destroyed || item.stackCount != before)) NotifyQuantityChanged();
+                return added;
+            }
+
+            protected override void NotifyAdded(Thing item)
+            {
+                base.NotifyAdded(item);
+                NotifyQuantityChanged();
+            }
+
+            protected override void NotifyRemoved(Thing item)
+            {
+                base.NotifyRemoved(item);
+                NotifyQuantityChanged();
+            }
+
+            internal void NotifyQuantityChanged() => (Owner as Building_GuFeedingPillar)?.InvalidateFeedDisplay();
         }
 
         private FeedContainer feed;
@@ -98,13 +124,13 @@ namespace ProjectGu.Sustenance
                 yield return new Command_Action
                 {
                     defaultLabel = "Unload feed",
-                    defaultDesc = "Drop the physical feed beside the pillar.",
+                    defaultDesc = "Drop the physical feed beside the altar.",
                     action = () => feed.TryDropAll(Position, Map, ThingPlaceMode.Near)
                 };
         }
 
         public override string GetInspectString() => new StringBuilder(base.GetInspectString().Trim())
-            .AppendLineIfNotEmpty().Append($"Feed stores: {feed.Count}/8 stacks")
+            .AppendLineIfNotEmpty().Append($"Feed stores: {feed.Count}/{FeedContainer.StackCapacity} stacks")
             .Append(feed.Count > 0 ? "\n" + string.Join(", ", feed.Select(thing => thing.Label)) : "").ToString();
 
         internal bool TryFeed(GuRecord record, GuNourishment state, int now)
@@ -135,7 +161,7 @@ namespace ProjectGu.Sustenance
                     else halfUnits.Add(material);
                 }
                 GuNourishmentRules.Feed(state, props, option, 1, now);
-                state.lastFeedSource = "feeding pillar";
+                state.lastFeedSource = "feeding altar";
                 return true;
             }
             return false;
