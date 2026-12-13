@@ -33,5 +33,11 @@ Heaven's Will should actively affect the experience, potentially as a storytelle
 ## Engineering implications
 Deep native local gameplay; sparse consequential regional state; selective global events. No requirement to continuously simulate distant societies, households or immortals. Important known individuals should retain continuity; anonymous populations may be abstract or generated on demand when appropriate. Persistence does not require continuously ticking maps. Materialize detail only when required by gameplay and preserve meaningful modifications and identity. Performance must be considered in every architectural discussion. Reuse native systems; research external dependencies selectively. Avoid replacing existing accepted systems without evidence and owner approval.
 
+## Observable gameplay
+
+Mechanically functioning systems must produce understandable, observable gameplay when the player is present. Favor native pawn movement, visible work, meaningful environmental changes, physical resource handling and appropriate interface feedback.
+
+Background computation may be abstracted for efficiency, especially for distant or unloaded environments. Preserve visible gameplay where the player is present. A numerical change alone may be insufficient. Apply this principle to cultivation, ecology, hunting, refinement, resource production, tribulations and future blessed lands. [Owner assignment §9](../ALPHA-6-5B-CORRECTIONS-ASSIGNMENT.md#9-standing-visual-and-gameplay-principle)
+
 ## Visual direction
 Owner prefers vanilla or vanilla-adjacent RimWorld UI and creature sprites. Current aperture interface feels excessively generic/AI-styled. Owner intends to revisit Gu sprite silhouettes/proportions; AI may handle selected crafting ingredient assets and other suitable work. Do not modify owner artwork without approval. Detailed UI/art skills are initial proposed standards pending real screenshots and owner feedback.
