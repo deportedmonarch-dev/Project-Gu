@@ -84,6 +84,11 @@ public sealed partial class LiveLifecycleChecks
         Check(later.index > GuCultivationWork.Type.index && !grown.WorkTypeIsDisabled(later),
             "Underground hauling follows Cultivate in work type order and the first disciple can do it");
         grown.workSettings.SetPriority(later, 4);
+        // The fixture work type stands in for a third-party mod loaded after Project GU.
+        var laterMod = DefDatabase<WorkTypeDef>.GetNamed("GU_FixtureLaterModWork");
+        Check(DefDatabase<WorkTypeDef>.AllDefsListForReading.All(def => def == laterMod || def.index < laterMod.index) &&
+            !grown.WorkTypeIsDisabled(laterMod), "The later-mod fixture work type is last in work type order and the first disciple can do it");
+        grown.workSettings.SetPriority(laterMod, 1);
         File.WriteAllLines(CultivationWorkOtherPriorities, DefDatabase<WorkTypeDef>.AllDefsListForReading
             .Where(def => def != GuCultivationWork.Type)
             .Select(def => $"{def.defName}={grown.workSettings.GetPriority(def)}"));
@@ -107,6 +112,11 @@ public sealed partial class LiveLifecycleChecks
         Report($"Pre-work-type fixture SHA-256 {Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(oldSave)))}.");
     }
 
+    private static List<string> ShiftedOtherPriorities(Pawn pawn) => File.ReadAllLines(CultivationWorkOtherPriorities)
+        .Select(line => line.Split('='))
+        .Where(pair => pawn.workSettings.GetPriority(DefDatabase<WorkTypeDef>.GetNamed(pair[0])) != int.Parse(pair[1]))
+        .Select(pair => $"{pair[0]} {pawn.workSettings.GetPriority(DefDatabase<WorkTypeDef>.GetNamed(pair[0]))} expected {pair[1]}").ToList();
+
     private static Pawn[] WorkMigrationPawns()
     {
         var pawns = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive;
@@ -121,11 +131,8 @@ public sealed partial class LiveLifecycleChecks
         var actual = pawns.Select(pawn => pawn.workSettings.GetPriority(GuCultivationWork.Type)).ToArray();
         Check(actual.SequenceEqual(new[] { 2, 3, 0, 3, 3 }),
             $"Upgrade gave Cultivate priorities 2, 3, 0, 3, 3. Actual {string.Join(", ", actual)}");
-        var shifted = File.ReadAllLines(CultivationWorkOtherPriorities)
-            .Select(line => line.Split('='))
-            .Where(pair => pawns[0].workSettings.GetPriority(DefDatabase<WorkTypeDef>.GetNamed(pair[0])) != int.Parse(pair[1]))
-            .Select(pair => $"{pair[0]} expected {pair[1]}").ToList();
-        Check(shifted.Count == 0, $"Upgrade kept every other work priority in place: {string.Join("; ", shifted)}");
+        var shifted = ShiftedOtherPriorities(pawns[0]);
+        Check(shifted.Count == 0, $"Upgrade kept every other work priority in place, including the later-mod work type: {string.Join("; ", shifted)}");
         Check(pawns[0].workSettings.GetPriority(WorkTypeDefOf.Growing) == 2 &&
             pawns[1].WorkTypeIsDisabled(WorkTypeDefOf.Growing) && pawns[1].Map != Home &&
             pawns[3].GetCaravan() != null && PawnUtility.IsTravelingInTransportPodWorldObject(pawns[4]),
@@ -148,6 +155,8 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => Now % 600 == 0, 600);
         var actual = pawns.Select(pawn => pawn.workSettings.GetPriority(GuCultivationWork.Type)).ToArray();
         Check(actual.SequenceEqual(new[] { 0, 1, 0, 3, 3 }), $"Fresh process retained manual priorities. Actual {string.Join(", ", actual)}");
+        var reshifted = ShiftedOtherPriorities(pawns[0]);
+        Check(reshifted.Count == 0, $"Reloading the migrated save did not shift any other work priority again: {string.Join("; ", reshifted)}");
         var saved = XDocument.Load(Path.Combine(GenFilePaths.SaveDataFolderPath, "Saves", SaveName + ".rws"));
         Check((bool?)saved.Descendants("guCultivationWorkMigrated").Single() == true,
             "The saved migration-complete flag is present");
@@ -197,6 +206,9 @@ public sealed partial class LiveLifecycleChecks
         }
         Check(compared == colonists.Length && mismatches.Count == 0,
             $"Historical upgrade kept every other saved work priority for {compared}/{colonists.Length} colonists: {string.Join("; ", mismatches)}");
-        Report($"Historical save: all non-Cultivate priorities match the old save for {compared} colonists.");
+        var laterMod = DefDatabase<WorkTypeDef>.GetNamed("GU_FixtureLaterModWork");
+        Report($"Historical save: all non-Cultivate priorities match the old save for {compared} colonists, " +
+            $"including later-mod work ({string.Join(", ", colonists.Select(pawn => pawn.workSettings.GetPriority(laterMod)))}) " +
+            $"and underground hauling ({string.Join(", ", colonists.Select(pawn => pawn.workSettings.GetPriority(DefDatabase<WorkTypeDef>.GetNamed("GU_UndergroundHauling"))))}).");
     }
 }

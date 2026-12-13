@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+  <!-- Stands in for a third-party work type loaded after Project GU (Society Core defines none), so
+       existing-save checks prove later modded priorities survive the Cultivate upgrade. -->
+  <WorkTypeDef>
+    <defName>GU_FixtureLaterModWork</defName>
+    <label>later mod fixture work</label>
+    <labelShort>Later mod</labelShort>
+    <pawnLabel>Fixture worker</pawnLabel>
+    <gerundLabel>doing fixture work</gerundLabel>
+    <description>Disposable verification work type loaded after Project GU.</description>
+    <verb>Do fixture work</verb>
+    <naturalPriority>1</naturalPriority>
+    <visible>false</visible>
+  </WorkTypeDef>
+</Defs>
