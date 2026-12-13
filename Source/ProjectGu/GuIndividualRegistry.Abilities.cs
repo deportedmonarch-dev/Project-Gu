@@ -18,10 +18,18 @@ namespace ProjectGu
         /// <summary>The caster's single live aperture when the pawn may act as an awakened Gu Master.</summary>
         internal bool TryGetAbilityCaster(Pawn pawn, out GuCultivatorRecord cultivator, out Hediff_Aperture aperture)
         {
+            if (pawn is { Spawned: true, Downed: false } && pawn.Map?.Disposed == false)
+                return TryGetRegisteredAperture(pawn, out cultivator, out aperture);
             cultivator = null;
             aperture = null;
-            if (!ready || CustodyTransitionInProgress || pawn == null || !pawn.Spawned || pawn.Dead || pawn.Downed
-                || pawn.Map?.Disposed != false) return false;
+            return false;
+        }
+
+        internal bool TryGetRegisteredAperture(Pawn pawn, out GuCultivatorRecord cultivator, out Hediff_Aperture aperture)
+        {
+            cultivator = null;
+            aperture = null;
+            if (!ready || CustodyTransitionInProgress || pawn == null || pawn.Dead) return false;
             var world = Current.Game?.GetComponent<GuWorldComponent>();
             if (world?.FindCultivator(pawn) is not { State: AwakeningState.Awakened } found) return false;
             var matches = pawn.health?.hediffSet?.hediffs

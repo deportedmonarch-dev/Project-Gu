@@ -38,6 +38,7 @@ namespace ProjectGu
         private bool componentLoaded;
         private bool loadFailed;
         private bool awakeningInProgress;
+        private bool cultivationWorkMigrated;
         private GuIndividualRegistry readyRegistry;
 
         internal bool CanSaveCultivators => store != null && !loadFailed && !awakeningInProgress && nativeScopes.Count == 0;
@@ -74,6 +75,7 @@ namespace ProjectGu
         public override void ExposeData()
         {
             base.ExposeData();
+            Scribe_Values.Look(ref cultivationWorkMigrated, "guCultivationWorkMigrated");
             if (Scribe.mode == LoadSaveMode.Saving)
             {
                 if (!CanSaveCultivators)
@@ -224,6 +226,12 @@ namespace ProjectGu
             readRecords = null;
             readEvidence = null;
             readDrafts = null;
+            if (!cultivationWorkMigrated)
+            {
+                foreach (var pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive)
+                    Springs.GuCultivationWork.Migrate(pawn);
+                cultivationWorkMigrated = true;
+            }
             // Exact ability authorization needs both the registry and the published cultivator store.
             game.GetComponent<Combat.GuCombatLedger>()?.ValidateLoadedEffects();
             if (store.Evidence.Count > 0)

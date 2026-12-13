@@ -28,6 +28,13 @@ namespace ProjectGu
 
         private static bool TryAwaken(GuWorldComponent world, Pawn pawn, CompGuSpiritSpring spring, out string result)
         {
+            if (!CommitAwakening(world, pawn, spring, out result)) return false;
+            GuCultivationWork.Initialize(pawn);
+            return true;
+        }
+
+        private static bool CommitAwakening(GuWorldComponent world, Pawn pawn, CompGuSpiritSpring spring, out string result)
+        {
             result = "Invalid humanlike pawn or missing cultivation registry.";
             if (world == null || pawn == null || pawn.Dead) return false;
             if (!world.TryBeginAwakening())

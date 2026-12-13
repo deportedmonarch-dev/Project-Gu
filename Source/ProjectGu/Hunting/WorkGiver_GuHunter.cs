@@ -37,7 +37,7 @@ namespace ProjectGu.Hunting
 
         private static IEnumerable<CodeInstruction> ExcludeFromInitialWork(IEnumerable<CodeInstruction> instructions)
         {
-            // Keep hunting out of default assignment at colony creation and when an individual joins.
+            // These work types have Project GU assignment rules at colony creation and when a pawn joins.
             var allDefs = AccessTools.PropertyGetter(typeof(DefDatabase<WorkTypeDef>), nameof(DefDatabase<WorkTypeDef>.AllDefs));
             var filter = AccessTools.DeclaredMethod(typeof(GuHunterWorkDefaults), nameof(InitialWorkTypes));
             foreach (var instruction in instructions)
@@ -48,7 +48,7 @@ namespace ProjectGu.Hunting
         }
 
         private static IEnumerable<WorkTypeDef> InitialWorkTypes(IEnumerable<WorkTypeDef> types) =>
-            types.Where(type => type != GuHunterDefOf.GU_GuHunting);
+            types.Where(type => type != GuHunterDefOf.GU_GuHunting && type != GuCultivationWork.Type);
     }
 
     public sealed class WorkGiver_GuHunter : WorkGiver

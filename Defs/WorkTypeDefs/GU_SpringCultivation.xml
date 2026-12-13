@@ -9,6 +9,5 @@
     <description>Spend primeval essence to nourish spirit springs.</description>
     <verb>Cultivate</verb>
     <naturalPriority>305</naturalPriority>
-    <alwaysStartActive>true</alwaysStartActive>
   </WorkTypeDef>
 </Defs>

@@ -91,7 +91,10 @@ namespace ProjectGu
                         if (!pawn.IsColonist && !store.ByPawn.ContainsKey(pawn)
                             && pawn.health?.hediffSet?.GetFirstHediffOfDef(ApertureDef) is not Hediff_Aperture) continue;
                         GuCultivatorRecord record = GetOrCreate(pawn);
-                        if (record != null) SyncMortalStatus(pawn, record);
+                        if (record == null) continue;
+                        SyncMortalStatus(pawn, record);
+                        if (record.State == AwakeningState.Awakened && !record.CultivationWorkInitialized)
+                            Springs.GuCultivationWork.Initialize(pawn);
                     }
         }
 

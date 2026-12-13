@@ -89,9 +89,12 @@ namespace ProjectGu.Springs
         }
 
         private static Hediff_Aperture Aperture(Pawn pawn) =>
-            pawn is { IsColonistPlayerControlled: true } &&
+            IsCultivatorColonist(pawn) && pawn.IsColonistPlayerControlled &&
             Current.Game?.GetComponent<GuIndividualRegistry>() is { } registry &&
             registry.TryGetAbilityCaster(pawn, out _, out var aperture) ? aperture : null;
+
+        internal static bool IsCultivatorColonist(Pawn pawn) =>
+            pawn is { IsColonist: true } && (pawn.HostFaction == null || pawn.IsSlave);
 
         public override bool CanFinishNow => Spring?.NeedsNourishment(Nourishment.specialized) == true;
 

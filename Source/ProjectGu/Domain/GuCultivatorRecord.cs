@@ -62,6 +62,7 @@ namespace ProjectGu.Domain
         public string ExtremePhysiqueId = "";
         public AwakeningState State;
         public bool LegacyMigrated;
+        internal bool CultivationWorkInitialized;
 
         internal static bool ValidAptitude(int value) => value == 0 || value is >= 20 and <= 100;
         internal static bool IsId(string value) => Guid.TryParseExact(value, "N", out _);
@@ -124,6 +125,7 @@ namespace ProjectGu.Domain
             Scribe_Values.Look(ref ExtremePhysiqueId, "extremePhysiqueId", "");
             Scribe_Values.Look(ref State, "awakeningState");
             Scribe_Values.Look(ref LegacyMigrated, "legacyMigrated", false);
+            Scribe_Values.Look(ref CultivationWorkInitialized, "cultivationWorkInitialized");
             // Omit empty links on save without skipping the Scribe phases for a present list.
             if (Scribe.mode != LoadSaveMode.Saving || ApertureIds.Count > 0)
                 Scribe_Collections.Look(ref ApertureIds, "apertures", LookMode.Value);
@@ -146,7 +148,7 @@ namespace ProjectGu.Domain
             if (node.ChildNodes.OfType<XmlElement>().Any(child => child.Name is not
                 ("id" or "creationKey" or "pawnLoadId" or "pawn" or "association" or "associationRevision"
                 or "lastObservedLife" or "observationTick" or "stateRevision" or "cachedName" or "significant"
-                or "latentAptitude" or "extremePhysiqueId" or "awakeningState" or "legacyMigrated" or "apertures"
+                or "latentAptitude" or "extremePhysiqueId" or "awakeningState" or "legacyMigrated" or "cultivationWorkInitialized" or "apertures"
                 or "lastCorpseDestruction" or "lastProvenCorpselessDeath" or "confirmedDiscard")))
                 return false;
             bool Valid(string key, Func<string, bool> check) => node[key] is not { } child || check(child.InnerText);
@@ -157,6 +159,7 @@ namespace ProjectGu.Domain
                 && Valid("latentAptitude", IsInt) && Valid("observationTick", IsInt)
                 && Valid("associationRevision", IsInt) && Valid("stateRevision", IsInt)
                 && Valid("legacyMigrated", value => bool.TryParse(value, out _))
+                && Valid("cultivationWorkInitialized", value => bool.TryParse(value, out _))
                 && Valid("significant", value => bool.TryParse(value, out _));
         }
     }
