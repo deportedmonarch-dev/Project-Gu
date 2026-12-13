@@ -33,15 +33,22 @@ public sealed partial class LiveLifecycleChecks
         Furniture("PlantPot", 3, -3, ThingDefOf.WoodLog);
         Furniture("TorchLamp", 0, 4);
 
+        // Moonlight Gu is not a development species, so dormant forms come from native capture by an
+        // adjacent colonist, as in the FR-01b and managed production fixtures.
+        Pawn captor = map.mapPawns.FreeColonistsSpawned.First(pawn => !pawn.Downed);
         foreach (var bowl in new[] { left, right, large })
         {
             foreach (IntVec3 slot in bowl.AllSlotCells())
             {
                 var source = EmptyCargoCell(map, center, null, 8);
+                captor.Position = GenAdjFast.AdjacentCellsCardinal(source)
+                    .First(cell => cell.InBounds(map) && cell.Standable(map) && cell.GetFirstPawn(map) == null);
+                captor.Notify_Teleported();
                 Check(IndividualRegistry.TrySpawnDevelopmentGu(Species("GU_MoonlightGu"), map, source,
                     configuredSpecies: true, out var wild), "Created a registered Moonlight Gu for the render fixture");
                 foreach (Hediff condition in wild.health.hediffSet.hediffs.ToArray()) wild.health.RemoveHediff(condition);
-                Check(IndividualRegistry.TryMakeDormant(wild, wild.GuRevision, source, out var gu, out string reason), reason);
+                Check(IndividualRegistry.TryCaptureWild(wild, wild.GuRevision, captor, source, out var gu, out string reason),
+                    $"A colonist captured the render fixture Moonlight Gu. {reason}");
                 gu.DeSpawn();
                 GenSpawn.Spawn(gu, slot, map);
             }

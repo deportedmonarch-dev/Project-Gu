@@ -10,6 +10,7 @@ using Verse;
 public sealed partial class LiveLifecycleChecks
 {
     private static string CultivationWorkPawns => Path.Combine(GenFilePaths.SaveDataFolderPath, "cultivation-work-pawns.txt");
+    private static string CultivationWorkOtherPriorities => Path.Combine(GenFilePaths.SaveDataFolderPath, "cultivation-work-other-priorities.txt");
 
     private static void PrepareCultivationWorkMigration()
     {
@@ -78,6 +79,14 @@ public sealed partial class LiveLifecycleChecks
         flight.AddTransporter(pod, justLeftTheMap: true);
         File.WriteAllLines(CultivationWorkPawns, new[] { grown, restricted, mortal, caravaner, passenger }
             .Select(pawn => pawn.GetUniqueLoadID()));
+        // A later work type with a distinctive value exposes positional priority shifts on upgrade.
+        var later = DefDatabase<WorkTypeDef>.GetNamed("GU_UndergroundHauling");
+        Check(later.index > GuCultivationWork.Type.index && !grown.WorkTypeIsDisabled(later),
+            "Underground hauling follows Cultivate in work type order and the first disciple can do it");
+        grown.workSettings.SetPriority(later, 4);
+        File.WriteAllLines(CultivationWorkOtherPriorities, DefDatabase<WorkTypeDef>.AllDefsListForReading
+            .Where(def => def != GuCultivationWork.Type)
+            .Select(def => $"{def.defName}={grown.workSettings.GetPriority(def)}"));
         GameDataSaveLoader.SaveGame("cultivation-work-before-migration");
         var source = Path.Combine(GenFilePaths.SaveDataFolderPath, "Saves", "cultivation-work-before-migration.rws");
         var save = XDocument.Load(source);
@@ -112,6 +121,11 @@ public sealed partial class LiveLifecycleChecks
         var actual = pawns.Select(pawn => pawn.workSettings.GetPriority(GuCultivationWork.Type)).ToArray();
         Check(actual.SequenceEqual(new[] { 2, 3, 0, 3, 3 }),
             $"Upgrade gave Cultivate priorities 2, 3, 0, 3, 3. Actual {string.Join(", ", actual)}");
+        var shifted = File.ReadAllLines(CultivationWorkOtherPriorities)
+            .Select(line => line.Split('='))
+            .Where(pair => pawns[0].workSettings.GetPriority(DefDatabase<WorkTypeDef>.GetNamed(pair[0])) != int.Parse(pair[1]))
+            .Select(pair => $"{pair[0]} expected {pair[1]}").ToList();
+        Check(shifted.Count == 0, $"Upgrade kept every other work priority in place: {string.Join("; ", shifted)}");
         Check(pawns[0].workSettings.GetPriority(WorkTypeDefOf.Growing) == 2 &&
             pawns[1].WorkTypeIsDisabled(WorkTypeDefOf.Growing) && pawns[1].Map != Home &&
             pawns[3].GetCaravan() != null && PawnUtility.IsTravelingInTransportPodWorldObject(pawns[4]),
@@ -157,5 +171,32 @@ public sealed partial class LiveLifecycleChecks
         Check(mortals.Length > 0 && mortals.All(pawn => !pawn.workSettings.WorkIsActive(GuCultivationWork.Type)),
             "Historical save kept mortals off");
         Report($"Historical save: {eligible.Length} eligible active cultivators, {mortals.Length} mortals off.");
+
+        // The historical save predates GU_Cultivation, so its positional priority lists are one entry
+        // short. Every other work type must load with the value the old build saved for it.
+        var raw = XDocument.Load(Path.Combine(GenFilePaths.SaveDataFolderPath, "Saves", "autostart.rws"))
+            .Descendants("workSettings")
+            .Where(node => node.Parent?.Element("id") != null && node.Element("priorities")?.Element("vals") != null)
+            .ToDictionary(node => node.Parent.Element("id").Value,
+                node => node.Element("priorities").Element("vals").Elements("li").Select(li => int.Parse(li.Value)).ToArray());
+        int cultivation = GuCultivationWork.Type.index;
+        var mismatches = new List<string>();
+        int compared = 0;
+        foreach (var pawn in colonists)
+        {
+            if (!raw.TryGetValue(pawn.ThingID, out var saved)) continue;
+            Check(saved.Length == DefDatabase<WorkTypeDef>.DefCount - 1,
+                $"{pawn.LabelShort}'s historical priority list lacks exactly the Cultivate slot ({saved.Length} entries)");
+            compared++;
+            foreach (var def in DefDatabase<WorkTypeDef>.AllDefsListForReading.Where(def => def != GuCultivationWork.Type))
+            {
+                int expected = pawn.WorkTypeIsDisabled(def) ? 0 : saved[def.index > cultivation ? def.index - 1 : def.index];
+                if (pawn.workSettings.GetPriority(def) != expected)
+                    mismatches.Add($"{pawn.LabelShort} {def.defName} {pawn.workSettings.GetPriority(def)} expected {expected}");
+            }
+        }
+        Check(compared == colonists.Length && mismatches.Count == 0,
+            $"Historical upgrade kept every other saved work priority for {compared}/{colonists.Length} colonists: {string.Join("; ", mismatches)}");
+        Report($"Historical save: all non-Cultivate priorities match the old save for {compared} colonists.");
     }
 }
