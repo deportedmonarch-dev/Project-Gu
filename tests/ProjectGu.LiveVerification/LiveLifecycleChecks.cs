@@ -56,7 +56,8 @@ public sealed partial class LiveLifecycleChecks : GameComponent
 
     private void StartedNewGameCheck()
     {
-        if (SpringCultivationFixture) Run(ExerciseSpringCultivation, "new");
+        if (GenCommandLine.CommandLineArgPassed("gucultivationwork")) Run(PrepareCultivationWorkMigration, "new");
+        else if (SpringCultivationFixture) Run(ExerciseSpringCultivation, "new");
         else if (Fr01bFixture) Run(ExerciseFr01b, "new");
         else if (Fr01bCoreProbe) Run(ExerciseFr01bCore, "new");
         else if (ClanSession) StartClanSessionGame();
@@ -77,7 +78,10 @@ public sealed partial class LiveLifecycleChecks : GameComponent
 
     private void LoadedGameCheck()
     {
-        if (GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")) springCultivationVisual = SpringCultivationVisual().GetEnumerator();
+        if (GenCommandLine.CommandLineArgPassed("gucultivationworkupgrade")) Run(VerifyCultivationWorkUpgrade, "upgrade");
+        else if (GenCommandLine.CommandLineArgPassed("gucultivationworkpersist")) Run(VerifyCultivationWorkPersistence, "persist");
+        else if (GenCommandLine.CommandLineArgPassed("gucultivationworkhistorical")) Run(VerifyHistoricalCultivationWork, "historical");
+        else if (GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")) springCultivationVisual = SpringCultivationVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("gumanagedproductionvisual")) springCultivationVisual = ManagedProductionVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("guspringcultivationupgrade")) Run(VerifySpringCultivationUpgrade, "upgrade");
         else if (GenCommandLine.CommandLineArgPassed("guspringresearchexistingsave")) Run(VerifySpringResearchExistingSave, "reload");

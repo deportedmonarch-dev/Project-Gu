@@ -2,7 +2,7 @@ param(
     [string]$RimWorldPath = 'C:\Program Files (x86)\Steam\steamapps\common\RimWorld',
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'ManagedProduction', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -11,6 +11,8 @@ param(
     [string]$SpringCultivationExistingSave = '',
     [switch]$SpringCultivationVisual,
     [switch]$SpringCultivationSocietyCore,
+    [switch]$SocietyCore,
+    [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
     # Saves written by the v0.2.5 Schema V1 build. Each is copied, never modified, and checked by SHA-256.
@@ -86,6 +88,11 @@ if ($SpringCultivationExistingSave) {
     if ($profiles -notcontains 'SpringCultivation') { throw 'SpringCultivationExistingSave requires -Profile SpringCultivation.' }
     $SpringCultivationExistingSave = (Resolve-Path -LiteralPath $SpringCultivationExistingSave).Path
 }
+if ($CultivationWorkHistoricalSave) {
+    if ($profiles -notcontains 'CultivationWorkMigration') { throw 'CultivationWorkHistoricalSave requires -Profile CultivationWorkMigration.' }
+    $CultivationWorkHistoricalSave = (Resolve-Path -LiteralPath $CultivationWorkHistoricalSave).Path
+}
+if ($SocietyCore -and $Parallel -ne 1) { throw 'SocietyCore verification requires -Parallel 1.' }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
 }
@@ -334,7 +341,7 @@ Measure-Phase 'sourcePreflight' {
         }
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
-        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave, $CultivationWorkHistoricalSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -401,7 +408,7 @@ try {
             foreach ($entry in @('About','Defs','Languages','Patches','Textures','1.7')) { Copy-Item -LiteralPath (Join-Path $root $entry) -Destination $project -Recurse }
         }
         foreach ($entry in @('About','1.7','LoadFolders.xml')) { Copy-Item -LiteralPath (Join-Path $harmonyMod $entry) -Destination $harmony -Recurse }
-        if ($SpringCultivationSocietyCore) {
+        if ($SpringCultivationSocietyCore -or $SocietyCore) {
             $society = Join-Path $RimWorldPath 'Mods/SocietyCore'
             $societyAbout = [xml](Get-Content -LiteralPath (Join-Path $society 'About/About.xml') -Raw)
             if ($societyAbout.ModMetaData.packageId -ne 'Society.Core') { throw 'Expected the Society Core mod.' }
@@ -431,7 +438,7 @@ if ($GameCopyMode -eq 'PerWorker' -and $games.Count -gt 1) {
 # Units are independent: each has its own save data folder (config, saves, caches, logs, results and timing) and a
 # sequence of dependent steps. A failed step skips only the rest of its own unit.
 function New-ProfileConfig([string]$SaveData, [string]$Name) {
-    $societyMod = if ($SpringCultivationSocietyCore) { '<li>society.core</li>' } else { '' }
+    $societyMod = if ($SpringCultivationSocietyCore -or $SocietyCore) { '<li>society.core</li>' } else { '' }
     $config = Join-Path $SaveData 'Config'
     New-Item -ItemType Directory -Path $config -Force | Out-Null
     $dlc = ''
@@ -623,6 +630,21 @@ Measure-Phase 'planning' {
                 Copy-CheckedSave $SpringCultivationExistingSave (Join-Path $legacyData 'Saves/autostart.rws')
                 $legacyUnit = New-Unit 'SpringCultivationExistingSave' $legacyData "PASS completed research survived the 5B tree change. Evidence in $legacyData"
                 Add-Launch $legacyUnit 'reload' $false $false '-guspringresearchexistingsave'
+            }
+            continue
+        }
+        if ($name -eq 'CultivationWorkMigration') {
+            $unit = New-Unit $name $saveData "PASS $name fresh defaults, legacy assignment and manual priorities across two fresh-process reloads. Evidence in $saveData"
+            Add-Launch $unit 'new' $true $false '-guclanstart -gucultivationwork'
+            Add-Launch $unit 'upgrade' $false $false '-guclanstart -gucultivationworkupgrade'
+            Add-Launch $unit 'persist' $false $false '-guclanstart -gucultivationworkpersist'
+            if ($CultivationWorkHistoricalSave) {
+                $historicalData = Join-Path $testRoot 'CultivationWorkHistorical'
+                New-ProfileConfig $historicalData $name
+                New-Item -ItemType Directory -Path (Join-Path $historicalData 'Saves') -Force | Out-Null
+                Copy-CheckedSave $CultivationWorkHistoricalSave (Join-Path $historicalData 'Saves/autostart.rws')
+                $historicalUnit = New-Unit 'CultivationWorkHistorical' $historicalData "PASS CultivationWorkHistorical. Evidence in $historicalData"
+                Add-Launch $historicalUnit 'historical' $false $false '-gucultivationworkhistorical'
             }
             continue
         }
@@ -1069,6 +1091,13 @@ function Start-Launch($Unit, $Step) {
         ArgumentList = $arguments
         RedirectStandardOutput = Join-Path $Unit.SaveData "$($Step.Stage).stdout.txt"
         RedirectStandardError = Join-Path $Unit.SaveData "$($Step.Stage).stderr.txt"
+    }
+    if ($SocietyCore) {
+        $deadline = (Get-Date).AddMinutes(45)
+        while (Get-Process RimWorld,RimWorldWin64 -ErrorAction SilentlyContinue) {
+            if ((Get-Date) -ge $deadline) { throw 'An external RimWorld process blocked the next guarded launch for 45 minutes.' }
+            Start-Sleep -Seconds 60
+        }
     }
     $Step.LaunchUtc = [DateTime]::UtcNow
     # Waylith initializes diagnostics before applying -savedatafolder. Give this child its own crash directory.
