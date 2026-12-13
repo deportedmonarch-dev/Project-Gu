@@ -1,3 +1,6 @@
+param(
+    [switch]$OnlyOpenEast
+)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot '..\..\.agents\skills\vanilla-art\tools\RimWorldRaster.psm1') -Force
 
@@ -66,6 +69,38 @@ public static class MoonlightManualPainter {
         float d1 = (float)Math.Sqrt((px - cx) * (px - cx) + (py - cy) * (py - cy)) - rOuter;
         float d2 = (float)Math.Sqrt((px - (cx + ox)) * (px - (cx + ox)) + (py - (cy + oy)) * (py - (cy + oy))) - rInner;
         return Math.Max(d1, -d2);
+    }
+
+    private static float Cross2(float ax, float ay, float bx, float by) {
+        return ax * by - ay * bx;
+    }
+
+    private static float DistSeg(float px, float py, float ax, float ay, float bx, float by) {
+        float dx = bx - ax, dy = by - ay;
+        float len2 = dx * dx + dy * dy;
+        float t = len2 > 1e-6f ? Clamp01(((px - ax) * dx + (py - ay) * dy) / len2) : 0f;
+        float qx = ax + t * dx - px, qy = ay + t * dy - py;
+        return (float)Math.Sqrt(qx * qx + qy * qy);
+    }
+
+    // Signed distance to a convex clockwise/CCW quadrilateral (auto-handles winding)
+    private static float SdQuad(float px, float py, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3) {
+        float[] xs = new float[] { x0, x1, x2, x3 };
+        float[] ys = new float[] { y0, y1, y2, y3 };
+        // Determine winding via first two edges
+        float w = Cross2(x1 - x0, y1 - y0, x2 - x1, y2 - y1);
+        float sign = w >= 0f ? 1f : -1f;
+        bool inside = true;
+        float minD = 1e6f;
+        for (int i = 0; i < 4; i++) {
+            int j = (i + 1) & 3;
+            float ex = xs[j] - xs[i], ey = ys[j] - ys[i];
+            float c = Cross2(ex, ey, px - xs[i], py - ys[i]) * sign;
+            if (c < 0f) inside = false;
+            float d = DistSeg(px, py, xs[i], ys[i], xs[j], ys[j]);
+            if (d < minD) minD = d;
+        }
+        return inside ? -minD : minD;
     }
 
     private static float Aa(float dist, float width) {
@@ -349,78 +384,169 @@ public static class MoonlightManualPainter {
         }
     }
 
-    // 4. OPEN EAST (PASS 2 FIX: leans bottom-left to TOP-RIGHT matching Novel_Open_east bbox ~6,7..62,60)
-    // Open fanned pages flare at upper-right; front cover tilts bottom-left toward viewer.
+    // Helper for smooth right page wing base (single convex shape, zero scalloped bumps)
+    private static float SdRightWingBase(float px, float py) {
+        float dQ = SdQuad(px, py, 152f, 76f, 206f, 48f, 214f, 102f, 198f, 130f) - 11.5f;
+        float dClean = SdQuad(px, py, 145f, 69f, 192f, 48f, 214f, 108f, 202f, 134f) - 2.0f;
+        float notchWall = (145f - px) * 0.50f + (68f - py) * 0.86f;
+        return Math.Max(Math.Min(dQ, dClean), notchWall);
+    }
+
+    // 4. OPEN EAST (Corrected partially-opened 3/4 geometry matching Novel_Open_east & Textbook_Open_east)
+    // Viewer-facing cover tilts down-left with spine along bottom-right edge; asymmetric V-notch separates
+    // arched left page and fuller rounded right page wing across a diagonal gutter fold; slim back-cover rim hugs right wing.
     public static void PaintOpenEast(float[] R, float[] G, float[] B, float[] A, int W, int H) {
-        float pr, pg, pb, cr, cg, cb, sr, sg, sb, str, stg, stb, slr, slg, slb;
-        // +0.74 rad (~+42.4 deg): -v axis points UP-RIGHT (+x, -y) in screen coords!
-        float ang = 0.74f;
-        float ca = (float)Math.Cos(ang), sa = (float)Math.Sin(ang);
-        float ocx = 122f, ocy = 148f;
-        float[] stV = new float[] { -30f, -6f, 18f, 42f };
+        float pr, pg, pb, cr, cg, cb, sr, sg, sb, str, stg, stb, slr, slg, slb, bcr, bcg, bcb;
+
+        // Viewer-facing cover quad corners (256x256 SS=4 space, matching Novel_Open_east 64px coords x4)
+        float tlX = 94f, tlY = 74f;
+        float trX = 204f, trY = 136f;
+        float brX = 114f, brY = 230f;
+        float blX = 28f, blY = 174f;
+
+        // Cover local orthonormal frame (u along TL->TR top edge, v down along cover height)
+        float ux = trX - tlX, uy = trY - tlY;
+        float uLen = (float)Math.Sqrt(ux * ux + uy * uy);
+        ux /= uLen; uy /= uLen;
+        float vx = -uy, vy = ux;
+        float covCx = 110f, covCy = 153f;
+
+        // Spine seam unit vector (BR -> TR)
+        float sx = trX - brX, sy = trY - brY;
+        float sLen = (float)Math.Sqrt(sx * sx + sy * sy);
+        sx /= sLen; sy /= sLen;
+
+        // Diagonal gutter fold from V-notch (145, 69) down-right to spine junction (204, 134)
+        float gx0 = 145f, gy0 = 69f, gx1 = 204f, gy1 = 134f;
+        float gdx = gx1 - gx0, gdy = gy1 - gy0;
+        float gLen = (float)Math.Sqrt(gdx * gdx + gdy * gdy);
+        float gnx = gdy / gLen, gny = -gdx / gLen; // unit normal toward right page wing (+x, -y)
 
         for (int y = 0; y < H; y++) {
             for (int x = 0; x < W; x++) {
                 float px = x + 0.5f, py = y + 0.5f;
-                float vx = px - ocx, vy = py - ocy;
-                float u = vx * ca + vy * sa;
-                float v = -vx * sa + vy * ca;
 
-                // Open fanned pages flaring out at upper-right (v < -30)
-                float pageFlare = Smoothstep(-15f, -94f, v);
-                float dPageTop = SdAsymChamferBox(u - 4f * pageFlare, v + 56f, 0f, 0f, 44f, 40f, 14f, 16f);
-                float notch = 13f * (1f - Clamp01(Math.Abs(u - 2f) / 38f));
-                dPageTop = Math.Max(dPageTop, (-96f + notch) - v);
-                float aPage = Aa(dPageTop, 1.3f);
+                // 1) Right (back) page wing: smooth single convex arch from diagonal gutter
+                float dRightPage = SdRightWingBase(px, py);
+                float aRightPage = Aa(dRightPage, 1.3f);
 
-                // Front cover angled bottom-left toward viewer
-                float dCover = SdAsymChamferBox(u, v, 0f, 12f, 48f, 64f, 12f, 5f);
-                float aCover = Aa(dCover, 1.3f);
+                // 2) Slim back-cover rim hugging the outer top-right & right edge of the right wing (never bridging V-notch)
+                float dBackOffset = SdRightWingBase(px - 7.5f, py + 2.0f) - 2.2f;
+                float backNotchMask = (176f - px) * 0.7f + (58f - py) * 0.7f;
+                float dBackWing = Math.Max(dBackOffset, backNotchMask);
+                float dBackSpine = DistSeg(px, py, brX + 5f, brY - 2f, 222f, 112f) - 10.5f;
+                float dBack = Math.Min(dBackWing, dBackSpine);
+                float aBack = Aa(dBack, 1.3f);
 
-                if (aPage <= 0.001f && aCover <= 0.001f) continue;
+                // 3) Left (front) page arch: single smooth convex crescent behind TL->TR dipping into V-notch (145,69)
+                float dLeftCurve = SdQuad(px, py, 98f, 78f, 122f, 64f, 146f, 70f, 198f, 130f) - 5.5f;
+                float creaseWall = (px - gx0) * gnx + (py - gy0) * gny;
+                float dLeftPage = Math.Max(dLeftCurve, creaseWall);
+                float aLeftPage = Aa(dLeftPage, 1.3f);
 
-                if (aPage > 0.001f) {
-                    float pShade = 0.88f - 0.24f * Clamp01((v + 94f) / 60f) - 0.14f * (1f - Clamp01(Math.Abs(u) / 14f));
-                    PaperColor(px, py, pShade, 41, out pr, out pg, out pb);
-                    BlendPixel(R, G, B, A, W, H, x, y, pr, pg, pb, aPage);
+                // 4) Viewer-facing front cover
+                float dFront = SdQuad(px, py, tlX, tlY, trX, trY, brX, brY, blX, blY) - 4.5f;
+                float aFront = Aa(dFront, 1.3f);
+
+                if (aBack <= 0.001f && aRightPage <= 0.001f && aLeftPage <= 0.001f && aFront <= 0.001f) continue;
+
+                // Paint back cover first
+                if (aBack > 0.001f) {
+                    float bcL = 0.24f + 0.36f * (1f - Clamp01((px - 170f) / 68f)) + 0.16f * (1f - Clamp01((py - 38f) / 100f));
+                    SpineColor(px, py, bcL, 48, out bcr, out bcg, out bcb);
+                    BlendPixel(R, G, B, A, W, H, x, y, bcr, bcg, bcb, aBack);
                 }
 
-                if (aCover > 0.001f) {
-                    float cLight = 0.28f + 0.54f * (0.55f * (1f - Clamp01((px - 35f) / 160f)) + 0.45f * (1f - Clamp01((py - 50f) / 160f)));
-                    CoverColor(px, py, cLight, 42, out cr, out cg, out cb);
+                float gPerp = (px - gx0) * gnx + (py - gy0) * gny;
+                float gAlong = Clamp01(((px - gx0) * gdx + (py - gy0) * gdy) / (gLen * gLen));
 
-                    // Spine band along upper-left edge of the tilted cover (u < -30)
-                    float spineT = 1f - Smoothstep(-33f, -27f, u);
+                // Paint left page arch (behind front cover)
+                if (aLeftPage > 0.001f) {
+                    float distToGutter = Math.Abs(gPerp);
+                    float gutterSh = (float)Math.Exp(-Math.Pow(distToGutter / 11f, 2));
+                    float archHi = 0.88f - 0.26f * gutterSh - 0.14f * gAlong;
+                    PaperColor(px, py, archHi, 41, out pr, out pg, out pb);
+                    BlendPixel(R, G, B, A, W, H, x, y, pr, pg, pb, aLeftPage);
+                }
+
+                // Paint right page wing (curved inner page + outer curved page-block shadow)
+                if (aRightPage > 0.001f) {
+                    float distToGutter = Math.Max(0f, gPerp);
+                    float gutterSh = (float)Math.Exp(-Math.Pow(distToGutter / 15f, 2));
+                    float pageCurl = Smoothstep(10f, 34f, distToGutter) * (1f - 0.30f * Smoothstep(40f, 60f, distToGutter));
+                    float rEdgeSh = Smoothstep(206f, 224f, px) * 0.22f;
+                    float pageL = 0.84f - 0.34f * gutterSh + 0.11f * pageCurl - rEdgeSh - 0.08f * gAlong;
+                    PaperColor(px, py, Clamp01(pageL), 42, out pr, out pg, out pb);
+                    float foldLine = (float)Math.Exp(-Math.Pow(gPerp / 2.4f, 2));
+                    pr *= (1f - 0.20f * foldLine); pg *= (1f - 0.20f * foldLine); pb *= (1f - 0.20f * foldLine);
+                    BlendPixel(R, G, B, A, W, H, x, y, pr, pg, pb, aRightPage);
+                }
+
+                // Paint viewer-facing cover on top
+                if (aFront > 0.001f) {
+                    float cLight = 0.28f + 0.56f * (0.55f * (1f - Clamp01((px - 28f) / 176f)) + 0.45f * (1f - Clamp01((py - 74f) / 156f)));
+                    CoverColor(px, py, cLight, 43, out cr, out cg, out cb);
+
+                    // Smooth cylindrical spine band along bottom-right edge (BR -> TR)
+                    float distSpine = DistSeg(px, py, brX, brY, trX, trY);
+                    float spineT = 1f - Smoothstep(10f, 18f, distSpine);
                     if (spineT > 0.001f) {
-                        SpineColor(px, py, cLight * 0.88f, 43, out sr, out sg, out sb);
+                        float cyl = (float)Math.Sin(Clamp01(distSpine / 17f) * Math.PI * 0.85f);
+                        SpineColor(px, py, 0.22f + 0.44f * cyl, 44, out sr, out sg, out sb);
                         cr = Lerp(cr, sr, spineT); cg = Lerp(cg, sg, spineT); cb = Lerp(cb, sb, spineT);
                     }
 
-                    for (int si = 0; si < stV.Length; si++) {
-                        float aSt = Aa(SdRoundBox(u, v, -38f, stV[si], 6.5f, 2.0f, 0.8f), 1.0f);
+                    float creaseSh = (float)Math.Exp(-Math.Pow((distSpine - 18f) / 2.5f, 2));
+                    cr *= (1f - 0.14f * creaseSh); cg *= (1f - 0.14f * creaseSh); cb *= (1f - 0.14f * creaseSh);
+
+                    // 3 crisp linen thread-stitch bands inward from the bottom-right spine seam (inward normal = (sy, -sx))
+                    float[] stFrac = new float[] { 0.24f, 0.50f, 0.76f };
+                    for (int si = 0; si < stFrac.Length; si++) {
+                        float stCx = Lerp(brX, trX, stFrac[si]) + sy * 8.5f;
+                        float stCy = Lerp(brY, trY, stFrac[si]) - sx * 8.5f;
+                        float dxS = px - stCx, dyS = py - stCy;
+                        float su = dxS * sx + dyS * sy;
+                        float sv = -dxS * sy + dyS * sx;
+                        float aSt = Aa(SdRoundBox(sv, su, 0f, 0f, 9.5f, 2.2f, 0.9f), 1.0f);
                         if (aSt > 0.001f) {
-                            SlipColor(px, py, 0.72f, 44, out str, out stg, out stb);
-                            cr = Lerp(cr, str * 0.9f, aSt * 0.85f);
-                            cg = Lerp(cg, stg * 0.9f, aSt * 0.85f);
-                            cb = Lerp(cb, stb * 0.92f, aSt * 0.85f);
+                            SlipColor(px, py, 0.78f, 45, out str, out stg, out stb);
+                            cr = Lerp(cr, str * 0.95f, aSt * 0.90f);
+                            cg = Lerp(cg, stg * 0.95f, aSt * 0.90f);
+                            cb = Lerp(cb, stb * 0.96f, aSt * 0.90f);
                         }
                     }
 
-                    // Aged title slip on upper-right area of cover
-                    float aSlip = Aa(SdRoundBox(u, v, 18f, -12f, 10f, 24f, 1.5f), 1.0f);
+                    // Cover local coordinates for title slip & crescent seal
+                    float dxC = px - covCx, dyC = py - covCy;
+                    float cu = dxC * ux + dyC * uy;
+                    float cv = dxC * vx + dyC * vy;
+
+                    // Vertical rice-paper title slip in upper-middle/right of cover
+                    float aSlip = Aa(SdRoundBox(cu, cv, 2f, -23f, 9.5f, 21f, 1.5f), 1.0f);
                     if (aSlip > 0.001f) {
-                        SlipColor(px, py, 0.72f, 45, out slr, out slg, out slb);
+                        SlipColor(px, py, 0.74f, 46, out slr, out slg, out slb);
+                        float b1 = Aa(SdRoundBox(cu, cv, 2f, -32f, 4.2f, 1.8f, 0.7f), 1.0f);
+                        float b2 = Aa(SdRoundBox(cu, cv, 2f, -23f, 4.6f, 1.8f, 0.7f), 1.0f);
+                        float b3 = Aa(SdRoundBox(cu, cv, 2f, -14f, 3.8f, 1.8f, 0.7f), 1.0f);
+                        float ink = Clamp01(b1 + b2 + b3) * 0.62f;
+                        slr = Lerp(slr, 64f, ink); slg = Lerp(slg, 70f, ink); slb = Lerp(slb, 82f, ink);
                         cr = Lerp(cr, slr, aSlip); cg = Lerp(cg, slg, aSlip); cb = Lerp(cb, slb, aSlip);
                     }
 
-                    float aMoon = Aa(SdCrescent(u, v, -4f, 36f, 11.5f, 9.5f, 4.5f, -3.2f), 1.0f);
+                    // Quiet pale moon-silver crescent seal in lower-left/center of cover
+                    float aMoon = Aa(SdCrescent(cu, cv, -22f, 18f, 11.8f, 9.6f, 4.5f, -3.3f), 1.0f);
                     if (aMoon > 0.001f) {
-                        cr = Lerp(cr, 174f, aMoon * 0.82f);
-                        cg = Lerp(cg, 194f, aMoon * 0.82f);
-                        cb = Lerp(cb, 218f, aMoon * 0.82f);
+                        cr = Lerp(cr, 174f, aMoon * 0.84f);
+                        cg = Lerp(cg, 194f, aMoon * 0.84f);
+                        cb = Lerp(cb, 218f, aMoon * 0.84f);
                     }
 
-                    BlendPixel(R, G, B, A, W, H, x, y, cr, cg, cb, aCover);
+                    // Subtle top-edge lip highlight along TL->TR where cover meets open pages
+                    float distTop = DistSeg(px, py, tlX, tlY, trX, trY);
+                    float topHi = (float)Math.Exp(-Math.Pow((distTop - 4.5f) / 2.0f, 2));
+                    cr += 13f * topHi; cg += 14f * topHi; cb += 16f * topHi;
+
+                    BlendPixel(R, G, B, A, W, H, x, y, cr, cg, cb, aFront);
                 }
             }
         }
@@ -555,6 +681,7 @@ $jobs = @(
 )
 
 foreach ($j in $jobs) {
+    if ($OnlyOpenEast -and $j.Name -ne 'MoonlightManual_Open_east.png') { continue }
     $c = New-RimRasterCanvas -Width 64 -Height 64 -Supersample 4
     [MoonlightManualPainter]::($j.Method)($c.R, $c.G, $c.B, $c.A, $c.W, $c.H)
     if ($j.Outline) {
