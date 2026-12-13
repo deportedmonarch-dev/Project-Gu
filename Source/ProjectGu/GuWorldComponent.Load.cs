@@ -232,6 +232,7 @@ namespace ProjectGu
                     Springs.GuCultivationWork.Migrate(pawn);
                 cultivationWorkMigrated = true;
             }
+            Springs.GuCultivationWorkLoad.End();
             // Exact ability authorization needs both the registry and the published cultivator store.
             game.GetComponent<Combat.GuCombatLedger>()?.ValidateLoadedEffects();
             if (store.Evidence.Count > 0)
