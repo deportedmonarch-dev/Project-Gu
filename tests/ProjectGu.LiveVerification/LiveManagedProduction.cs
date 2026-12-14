@@ -278,6 +278,11 @@ public sealed partial class LiveLifecycleChecks
             .First(c => GuIndividualRegistry.CanPlaceDormant(map, c, null));
         Check(registry.TryCaptureWild(worm, worm.GuRevision, worker, liquorCell, out var dormantWorm, out string wormFailure), wormFailure);
         var liquor = registry.Resolve(dormantWorm);
+        // A freshly captured worm can start hungry, and the linked altar would then eat the beer before the
+        // delivery is counted. Sate it first; MakeHungry below starts the intended first altar meal.
+        var liquorSated = GuSustenance.Settle(IndividualRegistry, liquor, Now);
+        liquorSated.nourishmentTicks = liquor.Species.feeding.MaxTicks;
+        liquorSated.starvingTicks = 0;
         pillar.GetStoreSettings().filter.SetAllow(ThingDefOf.Beer, true);
         var beer = FixtureStack(ThingDefOf.Beer, 1, map, EmptyCargoCell(map, pillar.Position, null, 4));
         bool SecondDeliveryComplete() => large.GetSlotGroup().HeldThings.Contains(dormantWorm) &&

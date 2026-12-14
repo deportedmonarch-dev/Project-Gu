@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using LudeonTK;
 using RimWorld;
 using UnityEngine;
@@ -63,12 +65,23 @@ public sealed partial class LiveLifecycleChecks
 
         // Reading: four colonists hold the open manual facing south, north, east and west, and a fifth
         // holds an open Novel facing east, exactly as JobDriver_Reading leaves a carried book.
-        var readers = map.mapPawns.FreeColonistsSpawned.Where(pawn => !pawn.Downed && !pawn.Drafted).Take(5).ToList();
+        // Only colonists whose hands are empty after dropping their load can hold a book; a dropped load
+        // can be refused (for example a carried Gu), so those colonists are skipped rather than touched.
+        var readers = new List<Pawn>();
+        foreach (var pawn in map.mapPawns.FreeColonistsSpawned.Where(pawn => !pawn.Downed && !pawn.Drafted && !pawn.DevelopmentalStage.Baby()).ToList())
+        {
+            if (readers.Count == 5) break;
+            pawn.jobs.StopAll();
+            pawn.pather.StopDead();
+            pawn.carryTracker.TryDropCarriedThing(pawn.Position, ThingPlaceMode.Near, out _);
+            if (pawn.carryTracker.CarriedThing == null) readers.Add(pawn);
+        }
         // The spring scenario can leave fewer than five free colonists on the home map; the visual stage
         // is never saved, so generate the missing readers as ordinary player colonists.
         while (readers.Count < 5)
         {
-            Pawn extra = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
+            Pawn extra = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist, Faction.OfPlayer,
+                developmentalStages: DevelopmentalStage.Adult));
             GenSpawn.Spawn(extra, center, map);
             readers.Add(extra);
         }
@@ -80,14 +93,14 @@ public sealed partial class LiveLifecycleChecks
             Pawn reader = readers[i];
             reader.jobs.StopAll();
             reader.pather.StopDead();
-            reader.carryTracker.TryDropCarriedThing(reader.Position, ThingPlaceMode.Near, out _);
             IntVec3 cell = center + new IntVec3(-4 + i * 2, 0, -2);
             reader.Position = cell;
             reader.Notify_Teleported();
             var (facing, def) = poses[i];
             Book book = Make(def);
             GenSpawn.Spawn(book, cell, map);
-            Check(reader.carryTracker.TryStartCarry(book), $"A reader picks up {def.defName}");
+            Check(reader.carryTracker.TryStartCarry(book),
+                $"Reader {reader.LabelShort} picks up {def.defName} (carrying {reader.carryTracker.CarriedThing.ToStringSafe()})");
             book.IsOpen = true;
             reader.Rotation = facing;
         }
