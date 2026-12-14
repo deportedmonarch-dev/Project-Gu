@@ -53,3 +53,5 @@ Parallel work does not need the systems built. It needs their **contracts agreed
 - **Independent of Chunk 6:** I-1a (I10) and I-1e (I11) can start as soon as implementation is authorized.
 
 One integration owner reviews every change to a gated interface and records it here.
+
+**Production freeze sequence (review R6, Q2).** Contracts are frozen per consumer, not all at once: K-A (I1, I2, I9, I17 for Track A) and K-B (I10, I11 and address allocation for Track B) on the first days, then the rest when their first consumer starts. Owners, the four serialized shared areas and the semantic integration checks are in [25.2](25-PRODUCTION-HANDOFFS.md#252-contract-freeze-by-consumer-review-r6). That sequence supersedes the single contract step described above.

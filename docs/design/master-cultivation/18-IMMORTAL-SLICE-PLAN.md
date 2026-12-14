@@ -43,7 +43,7 @@ Evidence from the [gate results](../../IMMORTAL-FEASIBILITY-GATE.md#results-trac
 | Two loaded lands (S7) | L4: up to eight bare or furnished maps measured; mean tick within budget; no stable per-map slope | **Supported for bare and furnished lands.** Populated, producing lands not measured (R1). |
 | Remote viewing (S12) | Not tested | Low risk for loaded maps; the abstract state needs a panel |
 | Entrances, placement, owner entry (S12) | Case 2: channel entry and exit, refusals, injected failure returned the pawn; case 7: a fixed surface site linked to the same environment | **Mechanisms proven separately.** A living owner's placement and entry through a physical entrance are new combinations. |
-| Retraction (S12) | Not tested. The map stays on its hidden address and only the external site or entrance is withdrawn. | Low to medium risk; pawns at the entrance need rules |
+| Retraction (S12) | Not tested. The map stays on its hidden address; the external site is withdrawn and the owner returns outside in one transaction (18.3.1). | Low to medium risk; pawns at the entrance need rules |
 | Hauling through entrances (S10, S12) | Underground passage hauling (`GU_UndergroundHauling`) and case 8 (a companion carried 23 steel out) | **Pattern proven** for underground levels |
 | Never inside and outside at once (S12) | Case 2 failure injection; case 4 caravan tracking while the owner was inside | **Proven for channel transfer** |
 | Death inside and outside (S13) | Case 7: one fixed site in both branches; contents, corpse and Gu preserved; `DeceasedAperture` custody; case 8 discovery and visitor entry | **Proven on the loaded path** |
@@ -65,17 +65,59 @@ These are technical; the owner should not have to decide them. Each has an appro
 
 | # | Problem | Approach in the slice | Research |
 |---|---|---|---|
-| E1 | **Unloading a developed, inhabited land** without losing pawns, plants, map systems or identity (L2 partial) | Not required by the slice. Lands created beyond the allowance start **abstract** (never materialized, so nothing to lose) and materialize from their seed when a slot frees. A loaded land is not unloaded in the slice. | R2, R3, R6 |
+| E1 | **Unloading a developed, inhabited land** without losing pawns, plants, map systems or identity (L2 partial) | Not required by the slice. Lands created beyond the allowance start **abstract** and materialize from their seed **plus their ledger** when a slot is free (18.3.2). A loaded, inhabited land is not unloaded in the slice, so occupied slots do not free themselves. | R2, R3, R6 |
 | E2 | **Map-free time and production accounting** that never double-counts with native ticks | Accelerated processes are **mod-owned**, not native, and accrue `outside elapsed × ratio` against a per-process watermark, settled on events (entry, harvest, inspection, owner death) and by a bounded periodic pass. Native crops and pawns run at 1× and are a documented limitation. | R5 |
-| E3 | **Single-location invariant** for the owner across carried, entrance and placed states, and for the land while its owner is inside | One transfer transaction per crossing, with an idempotent key (RFC-0006 §4.4). While carried with the owner inside, the external anchor is the owner's last external position or caravan (case 4 pattern). A census assertion runs after every operation. | — |
+| E3 | **Single-location invariant** for every pawn across carried and placed states and open entrances | One transfer transaction per crossing, with an idempotent key (RFC-0006 §4.4). **The owner ordinarily stays outside a carried aperture**; owner entry requires placement, and retraction returns the owner outside (18.3.1, review R2). Other authorized pawns may cross an entrance opened on a carried aperture. A census assertion runs after every operation. | — |
 | E4 | **Placement as a world object independent of the map.** The map stays on the hidden environment address layer; placement creates or removes an external site or entrance Thing that links to it. | Reuse the case 7 fixed-site mechanism for a living owner | — |
 | E5 | **Durable multi-phase ascension** with calamity pawns and conditions on the map, saved mid-phase | The Chunk 6 durable session (I4) extended with phases; calamity state saved with the process; spawned threats tagged with the operation ID | — |
 | E6 | **Gu custody across ascension:** mortal aperture → immortal aperture (held), plus stored and ecological Gu on the land | New container kind `ImmortalAperture` and environment containment (RFC-0006 §6); one coordinated, conserving operation; losses only through explicit events | — |
 | E7 | **Hostile pawns and entrances:** no instant absorption | Entrances admit only by policy; hostiles enter only by physically passing an open entrance; downed captives are carried in by hauling, like prisoners | — |
-| E8 | **The allowance never deletes.** A request beyond it is refused before commitment, with an explanation, or the land starts abstract. | Preview and warning in ascension preparation | R1 |
+| E8 | **The allowance never deletes.** A request beyond it is refused before commitment, with an explanation, or the land starts abstract (18.3.2). | Preview and warning in ascension preparation | R1 |
 | E9 | **Performance of populated, producing lands** at the default of two | Measure before raising the default | R1 |
 | E10 | **Abstract environments at scale** (off-map immortals, 100–1,000 records) | Records are event-scheduled with no per-tick work; a domain benchmark | R4 |
 | E11 | **Exact identity after map save and load** (compression recreated four Things) | References use environment-level IDs and Gu records, not compressible Thing IDs | R6 |
+
+### 18.3.1 Environment properties (review R2)
+
+Five properties are **independent**. No one of them is derived from another:
+
+| Property | Values | Changed by |
+|---|---|---|
+| Identity and ownership | One environment record, one owner (or none after death) | Ascension creates it; death transfers it |
+| Placement | **Carried** (inside its owner) or **placed** (a world site) | Placement and retraction only |
+| Entrance openness | Closed, or open at a stated location | Opening and closing; an entrance on a carried aperture opens at the owner's side for authorized transfers |
+| Physical location of each pawn | Exactly one map or world position | Transfer transactions only |
+| Representation | Loaded map, persistent unloaded, or abstract | The loading controller; never by gameplay state changes |
+
+Rules:
+- **Ordinary owner entry requires placement.** While the aperture is carried, the owner remains outside. An opened entrance lets authorized pawns and goods cross, but not the owner.
+- **Retraction** is one conserving transaction. It ends placement, returns the owner and any pawns the owner chooses to bring to valid outside positions, closes every entrance, and keeps the whole environment: terrain, buildings, inhabitants, items, Gu, Dao marks and time state. Pawns left inside stay inside the environment. A pawn is never inside and outside at once.
+- **Feasibility mechanisms** are reused (transfer transactions, failure injection, fixed sites, caravan tracking). The probe's gameplay semantics are not: it entered by channel from anywhere, and that rule is **not** adopted.
+
+### 18.3.2 Loaded-land allowance and materialization (review R3)
+
+- The allowance stays **two**, configurable and experimental. It never limits the number of immortals in the world.
+- **An abstract environment** is a record: identity, owner, grade, ratio, ledger, development state (an inventory of resources and structures it has been credited with), Dao marks and the seed. It has no map.
+- **Materializing** an abstract environment generates its map from the seed **and then applies its ledger and development state**, so accrued resources, production and anything credited to it appear on the map. Materializing never resets a ledger.
+- **When every loaded slot is occupied,** an abstract environment stays abstract. Its owner can view it (panel), and its accounting continues (18.3.3). Entering it, placing it or hauling from it is refused with an explanation until a slot is free. The slice provides **no automatic way to free a slot**: unloading an inhabited land is unsolved (E1). A slot becomes free only when an environment that has never held pawns is unloaded (research R2), or when the player raises the experimental setting with a warning.
+- **A developed environment is never deleted or regenerated** to enforce the allowance. If a materialization would conflict with an existing developed map, it is refused.
+- The ascension preview warns before commitment when the new land would have to start abstract and what that means for entry.
+
+### 18.3.3 Internal-time settlement (review R5)
+
+Each accelerated process keeps a **watermark**: the outside game tick up to which it is settled, together with the accrued but not yet delivered output.
+
+| Event | Rule |
+|---|---|
+| Time ratio changes (grade, condition, upgrade) | Settle up to the change at the **old** ratio, then continue at the new one. A ratio never applies to time before its change, so acceleration is never retroactive. |
+| Production rate, inputs or condition change | Settle first, then apply the change. Inputs are consumed only for the settled period, in proportion. If inputs run out, output stops at that point and is not owed later. |
+| Representation changes (loaded, unloaded, abstract) | Settle before the change. While loaded, a process produces **either** natively **or** by settlement, never both: each process declares which, and the other path is disabled for it. |
+| Ownership changes (death, transfer) | Settle to the moment of death at the old owner's state; output accrues to the environment, not the dead owner. |
+| Save and load | The watermark, accrued output and the ratio history since the last settlement are saved. An interrupted transition (crash between settle and apply) is resolved on load by the transfer journal: settle again idempotently, then apply once. |
+| Long gaps | Settlement is closed-form or capped per update; a gap of years costs a bounded amount of work. |
+| Output storage full | Output beyond storage is recorded as lost at settlement, explicitly, not accrued indefinitely. |
+
+Settling twice at the same tick adds nothing. Every settlement is logged in the environment ledger.
 
 ## 18.4 Gameplay decisions still open
 
@@ -88,7 +130,7 @@ These are the owner's. Each has a recommendation; the plan proceeds with the rec
 | G3 | **Time ratios** per grade (canon unverified, CR) | I-1d | Provisional ratios with a setting; calibrate in the model |
 | G4 | **Calamity content:** which beast calamity and which environmental tribulation | I-1c | A beast tide drawn by the qi (native animals, manhunter-style, scaled by qi) and a lightning tribulation (native lightning precedent), pending canon check CR52 |
 | G5 | **Initial immortal essence consumer** that is canon-grounded and not a universal improvement ability | I-1d | Powering mortal Gu and abilities with immortal essence at high efficiency (MC8 quality rule) [C?, CR53]; a second consumer only if canon supports it |
-| G6 | **Industry:** which production | I-1d | A blessed-land spirit spring producing primeval stones (reuses `GuSpringResource`; feeds the Chunk 6 stone economy), with Moon Orchid habitat as the ecological complement |
+| G6 | **Industry:** which production | I-1d | A blessed-land spirit spring producing primeval stones (reuses `GuSpringResource`; feeds the Chunk 6 stone economy). Moon Orchids and Moonlight Gu are **not** granted with it; they can be established later through the ratified ecology rules (founders, habitat, knowledge, establishment). |
 | G7 | **Ownership after death:** ownerless sealed land, heir, or faction claim | I-1f | Ownerless and sealed; a colony heir may claim it when present (claiming rules stay in I-3) |
 | G8 | **Dao mark first consumer** | I-1c | Path-aligned productive potential of the land's matching resource [C?]: marks gained from the tribulation matching the land's production path |
 | G9 | **Discovery rules** for remote deaths | I-1f | Colony immortal or witnessed death reveals the site; otherwise a rumour or quest hook later (no location revealed) |

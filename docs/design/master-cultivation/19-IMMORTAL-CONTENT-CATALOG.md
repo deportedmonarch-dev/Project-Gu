@@ -50,7 +50,7 @@ At least one physical industry with harvesting, storage and transport (IM5), acc
 | Industry | Content | Reuse | Inputs | Artwork |
 |---|---|---|---|---|
 | **Blessed-land spirit spring** (recommended primary, G6) | A spring on the land that produces **primeval stones**, harvested by pawns, stored in stockpiles and hauled out through an entrance. It feeds the Chunk 6 stone economy, so a blessed land supports the colony's mortals. | `GuSpringResource`, spring jobs, stockpiles, underground hauling | The land's condition and qi; a share of produced stones left unharvested decays or caps (no free accumulation) | None (existing spring and stone art) |
-| **Moon Orchid habitat** (ecological complement) | Moon Orchids and managed Moonlight Gu on the land, reusing the 5B ecology | Managed production, feeding, habitat | Space, fertility, Gu feeding | None (existing) |
+| **Moon Orchid habitat** (optional, established by the player) | Not granted with the spring or the land. A player may establish Moon Orchids and managed Moonlight Gu on the land through the ratified 5B ecology rules: appropriate founders, habitat, knowledge and establishment (review R4) | Managed production, feeding, habitat | Founders, space, fertility, Gu feeding | None (existing) |
 | **Later** | Wine crops for Liquor Worm, medicinal plants by path (RFC-0006 §8.3), beast pens, workshops | — | — | Later |
 
 **Time acceleration in the slice** covers immortal essence generation and the spring's production. Native crops, pawns, aging, food, Gu feeding, ecology, deterioration and tribulation schedules run at 1× and are documented as temporary limitations (IM4).
@@ -60,7 +60,7 @@ At least one physical industry with harvesting, storage and transport (IM5), acc
 | Element | Content | Artwork |
 |---|---|---|
 | **Land map** | Generated from grade, the cultivator's path and the site's qi; small, mostly undeveloped, buildable; a resource point at the spring | Terrain from native Defs; a land-edge treatment (fog or void border) |
-| **Entrance** | A physical gate that the owner opens and closes, at the owner's position (carried) or at the placed site. Admission policy: owner only, colonists, allies, nobody. Hostiles pass only by physically getting through an open gate. | Gate sprite with open and closed states, both sides |
+| **Entrance** | A physical gate that the owner opens and closes: beside the owner while the aperture is carried (for authorized transfers; the owner stays outside), or at the placed site (the owner may enter). Admission policy: owner only, colonists, allies, nobody. Hostiles pass only by physically getting through an open gate. | Gate sprite with open and closed states, both sides |
 | **Placed land** | A world-map site at a tile, the same environment | World icon |
 | **Dropped land** | A sealed world site after death | World icon (sealed variant) |
 | **Aperture-sense panel** | Grade, condition, time ratio, essence, production, Dao marks, warnings; works for loaded and abstract lands | UI frame reusing the Aperture tab style |

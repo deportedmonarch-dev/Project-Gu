@@ -166,6 +166,8 @@ Dates count working days from December 16 (10 working days reach December 30, 11
 
 The agent-adjusted row is a planning assumption, not a commitment.
 
+> **Update after Q2 (review R7).** These forecasts are not yet calibrated to measured agent throughput or native verification time. From the first production week, every native run is logged ([25.6](25-PRODUCTION-HANDOFFS.md#256-native-verification-allocation)) and the forecast is revised from those measurements. The checkpoint below now also aims for a blessed-land placement and retraction demonstration where achievable ([25.8](25-PRODUCTION-HANDOFFS.md#258-checkpoints)). G1–G10 stay stage-specific decisions; none blocks the environment foundation (R8).
+
 ## December 31 foundation checkpoint (no ratified scope removed)
 
 About 10–11 working days from authorization:
@@ -210,7 +212,7 @@ From [18.4](18-IMMORTAL-SLICE-PLAN.md#184-gameplay-decisions-still-open). The pl
 | G3 | Time ratios per grade (canon unverified, CR56) | I-1d | Provisional ratios with a setting; calibrate in the model |
 | G4 | Calamity content: which beast calamity and which environmental tribulation | I-1c | A beast tide drawn by the qi (native animals, manhunter-style, scaled by qi drawn) and a lightning tribulation (native lightning precedent), pending CR54 |
 | G5 | The first immortal essence consumer: canon-grounded, not a universal improvement ability | I-1d | Powering mortal Gu and abilities with immortal essence at high efficiency (MC8) [C?, CR53]; a second consumer only if canon supports one |
-| G6 | Industry: which production | I-1d | A blessed-land spirit spring producing primeval stones (reuses `GuSpringResource`; feeds the Chunk 6 stone economy), with Moon Orchid habitat as the ecological complement |
+| G6 | Industry: which production | I-1d | A blessed-land spirit spring producing primeval stones (reuses `GuSpringResource`; feeds the Chunk 6 stone economy). Moon Orchids and Moonlight Gu are not granted with it; they follow the ratified ecology rules (review R4). |
 | G7 | Ownership after death: ownerless sealed land, heir, or faction claim | I-1f | Ownerless and sealed; a colony heir may claim it when present (claiming rules in I-3) |
 | G8 | The first Dao mark consumer | I-1c | The productive potential of the land's resource on the matching path [C?, CR55] |
 | G9 | Discovery rules for remote deaths | I-1f | A colony immortal or witnessed death reveals the site; otherwise no location is revealed (a rumour or quest hook later) |

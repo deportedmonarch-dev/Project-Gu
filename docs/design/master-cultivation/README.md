@@ -32,6 +32,8 @@
 | IM | **Shared interfaces** (Chunk 6, immortal slice, refinement) | [20-SHARED-INTERFACES.md](20-SHARED-INTERFACES.md) |
 | S26 | **"Prove the Floor"** engineering methodology for hard scalability problems (future capability; no campaign authorized) | [21-PROVE-THE-FLOOR.md](21-PROVE-THE-FLOOR.md) |
 | C6 | **Chunk 6 balance results after the final decisions** (generated; Liquor Worm recalibration; criteria not yet met are listed) | [22-C6-BALANCE-RESULTS.md](22-C6-BALANCE-RESULTS.md) |
+| V2 | **Cultivation model v2 results** (generated; corrected methodology and accounting before M1, review R1) | [24-MODEL-V2-RESULTS.md](24-MODEL-V2-RESULTS.md) |
+| PH | **Production handoffs after Q2** (production base gate, contract freeze by consumer, Track A and Track B assignments, launch, native allocation, checkpoints) | [25-PRODUCTION-HANDOFFS.md](25-PRODUCTION-HANDOFFS.md) |
 | CP | **Critical-path review** (dependencies, parallel work, file conflicts, reuse, effort breakdown, extra workers, December 31 foundation checkpoint, blocking questions, the ten immortal questions) | [23-CRITICAL-PATH-REVIEW.md](23-CRITICAL-PATH-REVIEW.md) |
 | A1 | Questionnaire Amendment 1 (revised and new questions; the original is preserved) | [12-QUESTIONNAIRE-AMENDMENT-1.md](12-QUESTIONNAIRE-AMENDMENT-1.md) · **editable Word: [OWNER-QUESTIONNAIRE-AMENDMENT-1.docx](OWNER-QUESTIONNAIRE-AMENDMENT-1.docx)** |
 

@@ -332,3 +332,46 @@ Two grids were run on scratch copies against the **unchanged** criteria:
 - add a persistent session's pause and resume (C6-D5), which also gives the model the multi-day assaults canon describes.
 
 Then refit `w`, σ and the walls against the unchanged criteria. If the B-grade target still cannot be met without collapsing the barrier, the trade-off goes to the owner: the P3 B-grade target or the P4 barrier strength. Neither is relaxed here. Until M1, Chunk 6 deliverables A, P, B, E and the F content can proceed; only C's breakthrough values wait on it.
+
+## 9.10 Model v2: corrections before M1
+
+The ChatGPT review of `e38b956` (R1) asked for a corrected method before any further calibration. `tools/cultivation-model-v2.js` is a versioned successor. `balance-model.js` and reports 10, 13, 14 and 22 are unchanged and still reproduce exactly. Results: [24](24-MODEL-V2-RESULTS.md) (`--refit`). Two further runs are quoted below, each with its command.
+
+### What v2 corrects (review items 1–10)
+
+| # | Correction |
+|---|---|
+| 1 | **Paired cohorts.** Every scenario of a grade runs the same cultivators, with the same aptitudes and seeds. |
+| 2 | **Separate random streams** per cultivator: attributes, opportunities, assistance, interruptions, impatience. Each is drawn on a fixed daily schedule, so an ablation never shifts another stream. |
+| 3 | **Proficiency rules are switchable:** per cultivation day (as in q3), per practice hour, fixed expert, none. |
+| 4 | **Two stone ablations:** *no purchased stones* (income removed; the starting bank and finds stay) and *no stone use* (none anywhere, including breakthroughs and finds). |
+| 5 | **No negative stocks.** Stones come only from the bank. Wine is bought only when affordable, and an unfed Liquor Worm dies after ten days. |
+| 6 | **Conservation.** The stone ledger (start + income + finds = nourishment + sea filling + breakthroughs + wine + remaining) and the essence ledger (start + recovery + stones + transfer + Man-Beast = wall + assault + overflow + dissipated + remaining) close on every run. A violation, or any negative stock or flow, stops the program. The first run found an open ledger, a partner's burst counted but never poured, which was fixed. |
+| 7 | **Durable sessions (C6-D5)**, simulated hour by hour: needs force a daily pause; lapses force two-hour pauses; cracks repair and the sea recovers while paused. A session is abandoned after a full day with no net progress, or after four days and three nights [C·V 92]. |
+| 8 | **Reports:** p10, median and p90 per rank; attainment; days at each barrier; attempts and abandoned sessions; proficiency at the break; expenditure by category. |
+| 9 | **Pacing sweep** on the same cohort, under all four proficiency rules. |
+| 10 | **Liquor Worm value beyond speed:** activations per full sea with plain and refined essence. |
+
+### Findings
+
+1. **The c6 pacing non-monotonicity was an artefact.** With paired cohorts and separate streams, every pacing sweep is monotonic under all four proficiency rules: slower pacing is always slower. Proficiency matters at the high barriers (the Rank 4→5 break happens at proficiency 0.45–0.73 for wealthy B-grades), but it does not reverse pacing. The c6 table should not be read as a real pacing effect.
+2. **Persistent sessions change where barriers sit.** Pausing lets the sea recover while cracks repair. With the q3 repair rate (H1 = 2.0), the Rank 2→3 barrier stops binding at all (base 100 %), and only resource-poor cultivators meet a real barrier (D-grade: about 20 attempts over 63 days at Rank 1→2). Repair, not wall integrity, becomes the lever that keeps barriers meaningful.
+3. **The B-grade target and meaningful barriers are not shown to be incompatible.** In the bounded refit (W1 = 55 and σ = 3.6 unchanged; walls recalibrated at each point):
+   - At **w 1.3, H1 2.6–2.7**, 7 of 9 criteria pass, including:
+     - A-grade lavish 1.4 years and wealthy B-grade 2.8–3.1 years;
+     - tendencies D 2, C 3, B 4, A 5 with lavish lifts;
+     - the Liquor Worm at 1.33×.
+
+     At this point the aptitude barrier sits at Rank 3→4 for C-grades and Rank 4→5 for B-grades, not at Rank 2→3.
+   - At **w 1.3, H1 2.8**, the Rank 2→3 barrier becomes meaningful: base 18 %, every circumstance lifts +78 to +82 points. The wealthy B-grade takes 4.5 years, just outside the 1.8–4.4 tolerance of the 2–4-year target.
+
+   The transition between H1 2.7 and 2.8 is still a cliff: v2's feasibility remains nearly deterministic in aptitude. The next step (M1, continued) is a finer H1 search between 2.7 and 2.8, together with continuous feasibility: variable repair and concentration within a session. **Neither owner target is relaxed.**
+4. **Two aids stay weak.** At the best point, random opportunities slow the wealthy B-grade by only 1.08× when removed, and aptitude Gu by 1.02×, against the 1.10× criterion. Removing all stone use stops progression entirely. Removing only purchased stones slows it by 1.23×.
+5. **Liquor Worm.** At Rank 1, refined essence doubles the activations of a full sea: a 44 % sea gives 22 instead of 11 activations of a 4-unit ability. Filling the sea that way costs 176 raw essence, about 17 stones. This is the species-appropriate advantage that the production activation tests must show (16.5). Its speed effect stays 1.33× at the best point. **No higher-rank bonus is modelled or proposed.**
+6. **Expenditure** (file 24, q3 coefficients). Breakthrough absorption is nearly all the stone spend of resource-poor and ordinary cultivators: about 110 stones over 50 years. Wealthy and lavish cultivators spend only about 22 and 15 stones against an income of thousands, so **stone income rarely binds once a cultivator is wealthy.** That is why removing purchased stones barely slows them. A stone economy in which wealth matters needs sinks or limits; this is an M1 question, not a reason to change the targets. Wine costs about 0.3 stones per cultivator, because the worm is useful only at Rank 1.
+
+Reproduce the best point and the transition grid with `node cultivation-model-v2.js --coef w=1.3,H1=2.6 --refit --fine` (about 3 minutes).
+
+### Status for implementation
+
+The values above are **not adopted**. Track A builds the ladder, the store and the sessions with data-driven values (file 16) and does not wait for M1. Final breakthrough tuning waits for the M1 continuation and the owner targets as written.
