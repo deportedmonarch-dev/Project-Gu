@@ -12,7 +12,44 @@ The starting point is accepted 5B at `31f1006`, with Waylith `1.7.5028 rev893`.
 
 ## Final verification
 
-The final campaign will exercise the visit save key in a fresh process, compare warmed native work and food scans for 10 and 50 workers, and verify rendered screenshots in a windowed game. Work planning checks indexed entrances and actionable stock or bills before it asks either map for reachability. The measurements will determine whether a per-pawn retry delay is warranted.
+The final T3 campaign started from commit `3a0cfbad442de11f98ffc921ce5766f9e6990a30`. It used RimWorld Waylith `1.7.5028 rev893` with all five DLCs and Society Core, under the shared native launch lock. `scripts/verify.ps1` exited 0. Its managed test DLL, the prepared DLL, and the DLL staged in the disposable game copy share SHA-256 `3CE9B6B506E830534C83663DED1EED15AAFAA0B2DB4CCEFD2143ABB0162E88B1`. The native campaign used the prepared DLL without rebuilding it.
+
+| Profile | Passed stages |
+| --- | --- |
+| `SpringCultivation` | New game, fresh-process gameplay reload, and rendered load with seven PNG captures |
+| `ManagedProduction` | New game, fresh-process gameplay reload, and rendered load with three PNG captures |
+| `SpringDiversity` | Bootstrap, new game, and rendered fresh-process reload |
+| `SpringVisitLegacySave` | Fresh-process reload of a save from before the visit key |
+
+The final campaign exited 0. The historical save retained its source hash. The runner could not inspect system sleep events, so the whole-campaign wall time is unverified. The benchmark below uses in-process timings around the individual scans.
+
+- Prepared payload `C:\Users\monve\.projectgu\runs\spring-final-3a0cfba-20261213-190457\ProjectGu`
+- Native run root `tests/obj/Priority0-02d053b04a82420bb35f75bcf47f7d48` in the session worktree. The staged payload is `RimWorld/Mods/ProjectGu` under that root.
+- Results in each of `SpringCultivation`, `ManagedProduction`, `SpringDiversity` and `SpringVisitLegacySave` under the native run root, in `priority0-result.txt`. Rendered PNGs are in the profile folders.
+- Logs in `C:\Users\monve\.projectgu\logs`, with `spring-final-3a0cfba-managed.log`, `spring-final-3a0cfba-native.log`, `spring-final-3a0cfba-native-build.log` and `spring-final-3a0cfba-<profile>-<stage>.stdout.txt`/`.stderr.txt`.
+
+`ManagedProduction` saved an active visitor with the `guSpringVisitOrigins` key and found the same entrance after a fresh-process reload. A successful crossing cleared the record. A separate fresh process loaded one existing cavern occupant from a save created before the key existed and left them without an automatic return. The new-game fixture covered local meals and beds, draft, explicit orders and managed breeding. Growing orchids alone did not seed a new cohort. Natural emergence debited one adult from the authored natural cohort and registered one manifest pawn.
+
+Earlier final-correction runs are recorded in `spring-final-e150c64-native.log` and `spring-final-86d0081-native.log`. The first exposed a manual-reading setup failure and a reachability fixture that passed a pawn from the wrong map. The second stopped before launching because the historical save option was missing from the source-hash registry. The final campaign includes the corresponding fixture and runner corrections.
+
+### Native performance sample
+
+`ManagedProduction` measured three warm-up passes and twelve timed passes per case using 10 and 50 Plant Cut workers on a surface map with one linked Gu Yue cavern. Each pass made one call per worker. The sample measures warmed job selection and indexed food search in this fixture.
+
+| Operation | Median ms/pass, 10 workers | Median ms/pass, 50 workers | Max ms/pass, 50 workers |
+| --- | ---: | ---: | ---: |
+| Surface entrance `CanReserveAndReach` | 0.0054 | 0.0399 | 0.0417 |
+| Cavern `CanReach` | 0.0046 | 0.0213 | 0.0227 |
+| `PlanWork` with harvestable stock | 0.1181 | 0.6061 | 0.6835 |
+| `PlanWork` with reserve-protected stock | 0.0764 | 0.3980 | 0.4349 |
+| `HasReachableFood` with accessible food | 0.0292 | 0.1395 | 0.1761 |
+| `HasReachableFood` with forbidden stock | 0.0188 | 0.0973 | 0.1131 |
+
+`PlanWork` checks the indexed entrances and actionable stock or nourishment bills before asking either map for reachability. At 50 workers the protected-stock case averaged 0.00796 ms per pawn within the median pass, and the successful food case averaged 0.00279 ms. These measured costs did not warrant delaying retries. This sample covers one warm fixture and does not measure cold reachability or several simultaneous springs.
+
+### Rendered capture
+
+The earlier runner used a normal window launch style with a copied game preference for fullscreen. The original fixture also treated elapsed frames as evidence of capture even though Waylith writes screenshots asynchronously. The corrected runner explicitly sets windowed mode in the disposable preferences. The fixture waits for each PNG to reach disk, renewing pending captures if needed. In the final windowed run, all seven SpringCultivation images were written at 2560 × 1600, including `5b-globe-surface.png`.
 
 ## Initial verification
 
