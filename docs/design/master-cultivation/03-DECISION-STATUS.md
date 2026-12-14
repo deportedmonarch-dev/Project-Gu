@@ -97,6 +97,6 @@ Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Rows marked **
 | Q37 | Immortal aperture placement, ownership, entry and retraction **(new)** **(DECIDED 2026-12-14, IM9)** | P0 | — |
 | Q38 | Attainment model: paths and disciplines such as flying **(new)** | P1 | Chunk 8, 10 |
 | Q39 | Where Dao marks are stored, so mortals are not excluded **(new)** | P1 | I-2 design |
-| Q40 | Scope of the Gu and resource content catalog **(new)** | P1 | Gate C, Chunk 8 |
+| Q40 | Scope of the Gu and resource content catalog **(new)** **(DECIDED 2026-12-14, S29: Expanded A)** | P1 | — |
 
 Also open from earlier records and still relevant: RFC-0005 §9 items 2–7 (refinement contest, bonds after death, capacity, species customization, NPC generation, ascension) and RFC-0006 §7 items 1–6. Q3–Q6, Q11–Q17 and Q28 together resolve most of them.
