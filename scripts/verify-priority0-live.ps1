@@ -90,6 +90,10 @@ if ($SpringCultivationExistingSave) {
     if ($profiles -notcontains 'SpringCultivation') { throw 'SpringCultivationExistingSave requires -Profile SpringCultivation.' }
     $SpringCultivationExistingSave = (Resolve-Path -LiteralPath $SpringCultivationExistingSave).Path
 }
+if ($SpringVisitLegacySave) {
+    if ($profiles -notcontains 'ManagedProduction') { throw 'SpringVisitLegacySave requires -Profile ManagedProduction.' }
+    $SpringVisitLegacySave = (Resolve-Path -LiteralPath $SpringVisitLegacySave).Path
+}
 if ($CultivationWorkHistoricalSave) {
     if ($profiles -notcontains 'CultivationWorkMigration') { throw 'CultivationWorkHistoricalSave requires -Profile CultivationWorkMigration.' }
     $CultivationWorkHistoricalSave = (Resolve-Path -LiteralPath $CultivationWorkHistoricalSave).Path
@@ -346,7 +350,8 @@ Measure-Phase 'sourcePreflight' {
         }
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
-        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave, $CultivationWorkHistoricalSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+        @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
+          $SpringVisitLegacySave, $CultivationWorkHistoricalSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
