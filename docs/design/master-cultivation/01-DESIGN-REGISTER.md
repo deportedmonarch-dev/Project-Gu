@@ -4,6 +4,18 @@ Part of the [Master Cultivation Design Specification](README.md). **Status: PROP
 
 **Chunk 6 ratification (2026-12-14).** The owner ratified Q1, Q3–Q8 and Q10 ([MC1–MC8](../../DECISIONS.md#mortal-cultivation-chunk-6-ratification)). Entries I.1–I.4 and V.1 carry a **Ratified** line; the [implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md) and [content catalog](15-CHUNK-6-CONTENT-CATALOG.md) apply them. A new label **[C·V n]** marks canon checked against a translation of Chapter *n* ([canon research](07-CANON-RESEARCH.md)).
 
+**Chunk 6 implementation decisions (2026-12-14).** [C6-D1–C6-D8](../../DECISIONS.md#mortal-cultivation-chunk-6-implementation-decisions) settle the remaining Chunk 6 questions:
+- Liquor Worm: canon 4:1 conversion, Rank 1 only.
+- Alcohol: green bamboo wine through native brewing.
+- A definition-driven progression store.
+- Migration that preserves everything.
+- Persistent breakthrough sessions.
+- No Gu ownership cap.
+- All five Relic Gu.
+- Ordinary, damaging and catastrophic failure.
+
+C6-H1 records large-scale Gu husbandry as a future requirement, and S27 adds the standing **functional significance** principle. Where an entry below says otherwise, these decisions win.
+
 **Amendment 1 (2026-12-14)** applied the independent review's canon corrections to I.1, I.3, I.4, I.6, II.4, II.5, III.1, III.3, III.4, III.6, V.1, V.7, VI.8 and VII. Each changed entry says so. The [amendment report](11-AMENDMENT-1.md) lists every change.
 
 ## How to read this register
@@ -92,7 +104,7 @@ Autonomy must stay observable: work happens visibly through pawns and buildings,
 - **Ratified (MC3, MC4, MC5, 2026-12-14):**
   - **Mixed quality:** existing essence keeps its rank and quality; new essence follows the new rank and stage; all share capacity; spending preserves higher-quality reserves where practical. Lower-rank essence's effect on higher walls awaits CR2. Canon: more than half of the Rank 2 essence remained after Rank 3 [C·V 273].
   - **Stones:** physical absorption for recovery, assisted nourishment and, with proficiency, sustained breakthroughs. Manual and autonomous use with per-pawn permissions, budgets and treasury reserve. Stones are consumed and absorption takes time [C·V 91, 92].
-  - **Capacity:** no slot limit; natural constraints and a generous technical cap; no universal weight or pressure penalty.
+  - **Capacity:** no slot limit and no gameplay ownership cap (C6-D6); feeding capacity is the sustainable limit; a technical safeguard only if measurement shows one is needed; no universal weight or pressure penalty.
 - **Reuse:** essence stock in integer billionths; `TrySpendEssence`, `TryUpgradeEssence`; spring stone production and hauling.
 - **Missing:** stone absorption job and its rate (Q5); a capacity policy; rank-qualified quality.
 - **Data:** aperture Hediff.

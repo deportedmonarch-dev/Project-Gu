@@ -17,9 +17,9 @@ Each interface:
 | **I2** | Cultivation state and events | Rank, minor stage and at-Peak queries; events for minor advance, breakthrough success or failure, integrity change, **ascension started, committed and completed or failed** | Chunk 6 A, C; I-1b | Letters, ascension (I-1), attainment (Chunk 8), NPCs (Chunk 10) | **Parallel gate** |
 | **I3** | Gu requirement schema | Refinement, containment and activation requirements kept separate (MC8): essence quality and quantity, will resistance, proficiency; immortal Gu requirements as a distinct kind | Chunk 6 E | Activation, recipe refinement (Chunk 8), Immortal Gu (later) | Gate for Chunk 8 |
 | **I4** | Durable cultivation session | A multi-phase process with saved progress, interruption, decay and abandon semantics, preparation inputs and exactly one outcome | Chunk 6 C | Breakthroughs, **ascension with calamity phases (I-1b, I-1c)**, long refinement (Chunk 8) | **Parallel gate** |
-| **I5** | Containment boundary | Mortal aperture claims; immortal aperture holding refined Gu; environment containment for stored and ecological Gu. Held, stored and ecological Gu stay distinct (IM7); residence never grants allegiance. | Chunk 6 E; I-1b | Capacity, Gu migration, dropped lands | **Parallel gate** |
+| **I5** | Containment boundary | Mortal aperture claims; immortal aperture holding refined Gu; environment containment for stored and ecological Gu. Held, stored and ecological Gu stay distinct (IM7): refined collections, captured commercial inventories and ecological populations (C6-H1). Residence never grants allegiance. No ownership cap (C6-D6). | Chunk 6 E; I-1b | Capacity, Gu migration, dropped lands | **Parallel gate** |
 | I6 | Aptitude and integrity modification | Raise or lower the aptitude %, damage or repair integrity, with reasons | Chunk 6 C | Aptitude Gu, Man-Beast, healing, ascension failure (cultivation loss) | — |
-| I7 | Cultivation proficiency | Per-pawn practice (decision 3 in the Chunk 6 plan) | Chunk 6 C | Breakthrough absorption, **human qi (I-1b)**, refinement proficiency (Chunk 8) | — |
+| I7 | Cultivation proficiency | The first progression kind in the store (I17, C6-D3) | Chunk 6 P | Breakthrough absorption, **human qi (I-1b)**, refinement proficiency (Chunk 8) | — |
 | I8 | Resource permission seam | Who may consume stones and rare aids; budgets; treasury reserve. Society Core default-allow (C1). | Chunk 6 B | Refinement materials, stipends, **hauling out of a blessed land** | — |
 | I9 | Pacing provider | The accelerated, canon-inspired and custom presets | Chunk 6 A | NPC generation, immortal pacing | — |
 | **I10** | Environment record and representation | Identity, owner, grade, condition, ratio, ledger and Dao marks; loaded, unloaded-persistent and abstract states with a single authority (RFC-0006 §4.1); independent of map loading (IM3) | I-1a | All immortal work; dropped lands; later NPC immortals | Gate for I-1b onward |
@@ -27,12 +27,29 @@ Each interface:
 | **I12** | Internal time and process settlement | Each eligible process declares inputs, outputs and a rate; it is settled against a watermark at `outside elapsed × ratio`; idempotent; bounded per update; never also produced natively | I-1d | Essence generation, the industry, **later refinement industries and recurring tribulations** | Gate for I-1d |
 | I13 | Dao mark ledger | Counts per path on the cultivator and the environment; gained by events; read by consumers | I-1c | Productive potential (first consumer), future attainment and immortal progression | — |
 | I14 | Qi profile and human qi providers | Site heaven and earth qi from map and world data; human qi as a sum of **providers** (aptitude, proficiency, bodily cultivation now; attainment, soul, luck and Wisdom later), each returning a contribution and a reason | I-1b | Ascension; later blessed-land qi replenishment (IM9 future) | — |
+| I16 | Essence converter | Data-driven conversion: the converter (a Gu species and ability), input kind, rank range and stage, ratio, output quality, its feeding needs. Conserving in fixed-point units. The Liquor Worm is the first entry: 4:1, Rank 1, one stage (C6-D1). | Chunk 6 F | Liquor Worm; later converters (Four Flavors Liquor Worm [C?]); refinement recipes that change essence | — |
+| I17 | Personal progression store | Definition-driven kinds (knowledge, proficiency, attainment; aptitude stays on the aperture), compact per-pawn values, event-driven updates, no per-tick scans, versioned save (C6-D3) | Chunk 6 P | Cultivation proficiency (I7), refinement proficiency and recipe knowledge (Chunk 8), human qi (I14), Dao attainment (later) | **Gate for Chunk 8** |
+| I18 | Gu collection and population accounting | Three categories (refined, stored inventory, ecological). Each category reports how many it holds and what it costs to feed, scheduled by events; the counts are queried by index, never by scanning every Gu. Existing population records are the ecological base. | Chunk 6 E (shape only); husbandry research R8–R10 | Feeding capacity as the collection limit (C6-D6); blessed-land Gu (IM7); large-scale husbandry (C6-H1) | — |
 | I15 | Production process contract | A mod-owned producer with inputs, outputs, storage and haul targets, usable under I12 | I-1d (blessed spring) | Chunk 8 workshops and bills, large autonomous industries (IM5 future) | Shared with Chunk 8 |
+
+## Minimum contracts to begin parallel work
+
+Parallel work does not need the systems built. It needs their **contracts agreed and frozen**: types and method signatures with documented semantics, a test double each, and an owner for changes. One short contract step at the start of Chunk 6 (about one to two days, by the integration owner) writes these and nothing else.
+
+| Track that starts | Contracts it needs frozen | What it may use until the real system lands |
+|---|---|---|
+| **Immortal foundation** (I-1a environment, I-1e entrances and placement) | I10 environment record, I11 placement and transfer | Nothing from Chunk 6. Neither step touches the aperture. |
+| **Ascension** (I-1b) | I1 (with the separate immortal essence kind), I2 events, I4 durable session, I5 containment, I14 human qi providers | Test doubles: a Rank 5 Peak pawn set up by a debug action; a stub session |
+| **Immortal time and economy** (I-1d) | I12 settlement, I15 production, I1 immortal essence kind | The spring producer (`GuSpringResource`) |
+| **Refinement workshop I** (Chunk 8) | I1, I3 requirement schema, I4, I15, I16, **I17** | The existing refinement domain (`GuRefinementProcess`, `GuRefinementRules`) |
+| **Husbandry research** (R8–R10) | I5, I18 | Existing feeding and population records |
+
+**The minimum set to unlock both immortal and refinement work is therefore I1, I2, I3, I4, I5, I10, I11 and I17.** I12, I14, I15, I16 and I18 can be frozen when their first consumer starts. A frozen contract changes only with the integration owner's agreement and a note to every consumer.
 
 ## Parallel-work gates
 
-- **Before the immortal slice starts ascension work (I-1b):** I1, I2, I4 and I5 stable from Chunk 6, and I10 from I-1a.
-- **Before Refinement workshop I starts:** I1 and I3 stable; I4 and I15 agreed in outline; the Chunk 8 content catalog approved (Gate C).
+- **Before the immortal slice starts ascension work (I-1b):** I1, I2, I4, I5 and I14 contracts frozen and I10 built. **Before I-1b is accepted:** the real Chunk 6 A and C behind those contracts.
+- **Before Refinement workshop I starts:** I1, I3, I4, I15, I16 and I17 frozen; the Chunk 8 content catalog approved (Gate C).
 - **Independent of Chunk 6:** I-1a (I10) and I-1e (I11) can start as soon as implementation is authorized.
 
 One integration owner reviews every change to a gated interface and records it here.

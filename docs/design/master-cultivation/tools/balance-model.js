@@ -507,7 +507,19 @@ if (MODE === "q8") {
 //    forces the Rank 2->3 wall at a permanent aptitude cost [C·V 148, 152]; an
 //    aptitude-raising Gu raises the percentage itself [C·V 91, 273].
 // =====================================================================================
-if (MODE === "q3") {
+// =====================================================================================
+// c6 (Chunk 6 final decisions, 2026-12-14): the q3 rules with the Liquor Worm modelled by
+// its canon conversion instead of an assistance bonus (C6-D1):
+//  - it refines essence by one minor stage at 4:1 volume [C·V 29: 20 % initial -> 5 % middle];
+//    refined essence is at least twice as efficient [C·V 34];
+//  - it is useless beyond Rank 1 [C·V 43, 44], and Peak essence has no higher stage to reach,
+//    so it gives no major-breakthrough bonus;
+//  - nourishment is limited per seated hour by volume (Q3.nourish), so refining pays off only
+//    when stones supply the extra volume: it turns stones and wine into time;
+//  - the worm drinks wine: green bamboo wine at 2 stones a jar, 20 jars "for a long time" [C·V 29].
+// =====================================================================================
+if (MODE === "q3" || MODE === "c6") {
+  const C6 = MODE === "c6";
   const Q3 = {
     W1: 55,       // wall integrity at Rank 1 Peak, in current-rank Peak essence; a C-grade with
                   // at least 55 % can break Rank 1->2 from a full sea [C·V 91]
@@ -526,8 +538,13 @@ if (MODE === "q3") {
     assistBurst: 30, assistRec: 3,   // essence transfer by a partner during the assault [C·V 273; values A]
     manBeastBurst: 50, manBeastAptLoss: 2,   // Rank 2->3 only [C·V 148, 152; burst A]
     aptGuPoints: 10,        // aptitude-raising Gu: a rare find, rate per year by profile (aptGu) [C·V 91, 273; values A]
-    nourish: 40, profMax: 0.35, profDays: 120,
+    // Nourishment throughput, volume per seated hour. q3 used 40 [A], which never binds, so a
+    // quality conversion could never pay. c6 uses the shipped rule: one raw essence per 250-tick
+    // pulse = 10 per hour [impl: Hediff_Aperture.Cultivation.cs NourishmentPulseTicks].
+    nourish: C6 ? 10 : 40, profMax: 0.35, profDays: 120,
     horizonYears: 20,       // the campaign horizon used for "natural" tendencies
+    refineRatio: 4, refinePotency: 2,   // c6 Liquor Worm [C·V 29, 34]
+    wineStonesPerYear: 10,  // c6: wine for one Liquor Worm, in stones a year [C·V 29 price; rate A]
     peakFind: 20,           // stones from an opportunity while waiting at Peak [A]. A potency bonus was
                             // tried and rejected: even +5 % erased the C-grade Rank 2->3 barrier.
   };
@@ -582,6 +599,7 @@ if (MODE === "q3") {
       const cap = a, rec = recOf(a), h = inv.hours;
       const value = BASE.stone * yieldOf(a), absorbPerHour = BASE.absorb * a / 70;
 
+      if (C6 && liquor > 0 && r === 1) bank -= Q3.wineStonesPerYear / RW_YEAR_DAYS;   // the worm drinks wine
       if (!opt.noOpps && inv.aptGu && rand() < inv.aptGu / RW_YEAR_DAYS) a = Math.min(99, a + Q3.aptGuPoints);
       if (!opt.noOpps && inv.opps && rand() < inv.opps / RW_YEAR_DAYS) {
         if (s === 3) bank += Q3.peakFind;          // at Peak: a find of stones, not a free breakthrough
@@ -596,7 +614,7 @@ if (MODE === "q3") {
           bank -= st; stonesUsed += st; E = Math.min(cap, E + rec * DAY_HOURS + st * value); cultDays++;
           continue;
         }
-        const q = 1 + (liquor > 0 ? Q3.liquorQ : 0) + insight;
+        const q = 1 + (!C6 && liquor > 0 ? Q3.liquorQ : 0) + insight;   // c6: Peak essence cannot be refined
         const assist = assistThisRank && !opt.noAssist;
         let p = plan(r, a, E, q, profFrac(), bank, assist, 0, inv.tMax);
         if (!p && opt.manBeast && r === 2 && !manBeastUsed) {
@@ -628,13 +646,20 @@ if (MODE === "q3") {
       if (s === 2 && relicsLeft >= 1 && !opt.noRelic) { relicsLeft--; s = 3; wall = 0; continue; }
 
       const want = Q3.nourish * h;
+      const worm = C6 && liquor > 0 && r === 1;          // c6: Liquor Worm works within Rank 1 only
       let supply = E + rec * h;
-      const stones = opt.noStones ? 0 : Math.min(Math.floor(bank), Math.floor(absorbPerHour * h), Math.max(0, Math.ceil((want - supply) / value)));
+      const wantSupply = worm ? want * Q3.refineRatio : want;
+      const stones = opt.noStones ? 0 : Math.min(Math.floor(bank), Math.floor(absorbPerHour * h), Math.max(0, Math.ceil((wantSupply - supply) / value)));
       bank -= stones; stonesUsed += stones; supply += stones * value;
-      const spend = Math.min(want, supply);
+      let spend = Math.min(want, supply), potency = spend;
+      if (worm) {   // deliver the same volume, part of it refined: 4 units in, 1 unit of twice the potency out
+        const ref = Math.min(want, Math.max(0, supply - want) / (Q3.refineRatio - 1));
+        const raw = Math.min(want - ref, supply - Q3.refineRatio * ref);
+        spend = raw + Q3.refineRatio * ref; potency = raw + Q3.refinePotency * ref;
+      }
       E = Math.min(cap, supply - spend);
-      const gain = (1 + liquor) * (opt.noSite ? 1 : inv.site) * (1 + Q3.profMax * profFrac());
-      wall += spend * gain; cultDays++;
+      const gain = (C6 ? 1 : 1 + liquor) * (opt.noSite ? 1 : inv.site) * (1 + Q3.profMax * profFrac());
+      wall += potency * gain; cultDays++;
       while (s < 3 && wall >= req(r, s)) { wall -= req(r, s); s++; }
       E = Math.min(cap, E + rec * (DAY_HOURS - h));
     }
@@ -694,9 +719,15 @@ if (MODE === "q3") {
   const L = []; const P = (x = "") => L.push(x);
   const fmt = (x) => (isFinite(x) ? x.toFixed(1) : ">50");
   const pctS = (x) => `${Math.round(x * 100)} %`;
-  P("# 14. Q3 breakthrough model results (generated)");
-  P("");
-  P("Generated by `tools/balance-model.js q3`. Do not edit by hand; see [09-BALANCE-MODEL.md §9.8](09-BALANCE-MODEL.md#98-q3-circumstance-driven-breakthroughs) for the method and findings.");
+  if (C6) {
+    P("# 22. Chunk 6 balance results after the final implementation decisions (generated)");
+    P("");
+    P("Generated by `tools/balance-model.js c6`. Do not edit by hand; see [09-BALANCE-MODEL.md §9.9](09-BALANCE-MODEL.md#99-chunk-6-final-decisions-the-liquor-worm-recalibration) for the method, findings and the changed criteria. Same rules as [14](14-Q3-BREAKTHROUGH-RESULTS.md) except the Liquor Worm (C6-D1), which is modelled by its canon conversion instead of an assistance bonus.");
+  } else {
+    P("# 14. Q3 breakthrough model results (generated)");
+    P("");
+    P("Generated by `tools/balance-model.js q3`. Do not edit by hand; see [09-BALANCE-MODEL.md §9.8](09-BALANCE-MODEL.md#98-q3-circumstance-driven-breakthroughs) for the method and findings.");
+  }
   P("");
   P(`Owner decisions: Q8 pacing (P3) and Q3 breakthroughs (P4), 2026-12-14. Aptitude is drawn per cultivator within the grade band (D 20–39 %, C 40–59 %, B 60–79 %, A 80–99 %). Labels: [C·V n] checked against an online translation of Chapter n; [C?] unverified; [I] interpretation; [A] gameplay adaptation.`);
   P("");
@@ -708,10 +739,12 @@ if (MODE === "q3") {
   P(`| Integrity growth per rank | ×${Q3.w} (Rank 1→2 … 4→5: ${[1, 2, 3, 4].map((r) => wallInt(r).toFixed(0)).join(", ")}) | [A] |`);
   P(`| Crack recovery per hour | ${Q3.H1}, ×${Q3.hh} per rank (${[1, 2, 3, 4].map((r) => crackHeal(r).toFixed(1)).join(", ")}) | The assault must outpace it [C·V 91]; values [A] |`);
   P(`| Stones absorbed during an assault | ${Q3.sigma} essence/h at 70 %, × aptitude/70, × 0.6 (novice) to 1.4 (expert) | Draining, needs experience [C·V 92]; values [A] |`);
-  P(`| Longest sustainable assault (one session) | poor 8, ordinary 12, wealthy 16, lavish 20 game hours | Canon: four days and three nights [C·V 92]; a pawn must eat and sleep, so one session stands in for it [A] |`);
+  if (C6) P(`| Reference session length (C6-D5) | poor 8, ordinary 12, wealthy 16, lavish 20 game hours | A balancing reference, not a rule: in play the duration emerges from essence, wall resistance, repair, concentration and circumstances, and sessions persist through needs and interruptions. Canon: four days and three nights [C·V 92] |`);
+  else P(`| Longest sustainable assault (one session) | poor 8, ordinary 12, wealthy 16, lavish 20 game hours | Canon: four days and three nights [C·V 92]; a pawn must eat and sleep, so one session stands in for it [A] |`);
   P(`| Concentration lapse per assault hour | poor 1/40, ordinary 1/80, wealthy 1/200, lavish 1/400 (sealed chamber, provisions, protectors) | [A] |`);
   P(`| Sea left after success | ${Q3.afterSea * 100} % (mixed lower-rank essence) | [C·V 92, 273]; value [A] |`);
-  P(`| Liquor Worm | wall nourishment as Q8; assault potency +${Q3.liquorQ * 100} % | Helps break the barrier [C·V 91]; mechanism [I] |`);
+  if (C6) P(`| Liquor Worm (C6-D1) | Rank 1 only. Refines essence one minor stage at ${Q3.refineRatio}:1 volume; refined essence nourishes at ×${Q3.refinePotency}. Nourishment is limited to ${Q3.nourish} volume per seated hour, so refining pays only when stones supply the extra volume. No major-breakthrough bonus (Peak essence has no higher stage). Wine: ${Q3.wineStonesPerYear} stones a year while at Rank 1 | Conversion [C·V 29]; efficiency "at least twice" [C·V 34]; no use at Rank 2 or 3 [C·V 43, 44]; wine price [C·V 29]; wine rate [A] |`);
+  else P(`| Liquor Worm | wall nourishment as Q8; assault potency +${Q3.liquorQ * 100} % | Helps break the barrier [C·V 91]; mechanism [I] |`);
   P(`| Relic Gu | skips the Upper→Peak wall (wealthy every other rank, lavish every rank) | [C?] (CR3) |`);
   P(`| Essence transfer (Bone Flesh Unity–style) | +${Q3.assistBurst} burst, +${Q3.assistRec}/h; available for ${PROF3.wealthy.assist * 100} % (wealthy) or ${PROF3.lavish.assist * 100} % (lavish) of major breakthroughs | Mechanism [C·V 273]; amounts and availability [A] |`);
   P(`| Man-Beast Life Burial Gu | Rank 2→3 only: +${Q3.manBeastBurst} burst, aptitude −${Q3.manBeastAptLoss} points permanently | [C·V 148, 152]; burst [A]; scenario only |`);
@@ -737,7 +770,7 @@ if (MODE === "q3") {
   P("| Aptitude | No stones, novice | Stones, novice | Stones, expert | + Liquor Worm | + essence transfer | Stones, novice + Man-Beast |");
   P("|---:|---:|---:|---:|---:|---:|---:|");
   for (const a of [20, 25, 30, 35, 40, 44, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99]) {
-    P(`| ${a} % | ${reachable(a, 1, 0, false, false, 0)} | ${reachable(a, 1, 0, false, false)} | ${reachable(a, 1, 1, false, false)} | ${reachable(a, 1 + Q3.liquorQ, 1, false, false)} | ${reachable(a, 1 + Q3.liquorQ, 1, true, false)} | ${reachable(a, 1, 0, false, true)} |`);
+    P(`| ${a} % | ${reachable(a, 1, 0, false, false, 0)} | ${reachable(a, 1, 0, false, false)} | ${reachable(a, 1, 1, false, false)} | ${reachable(a, C6 ? 1 : 1 + Q3.liquorQ, 1, false, false)} | ${reachable(a, C6 ? 1 : 1 + Q3.liquorQ, 1, true, false)} | ${reachable(a, 1, 0, false, true)} |`);
   }
   P("");
 
@@ -839,8 +872,23 @@ if (MODE === "q3") {
   const ordMod = { D: modal(tend.Dordinary), C: modal(tend.Cordinary), B: modal(tend.Bordinary), A: modal(tend.Aordinary) };
   const aPeakOrd = shareBy(sim3(ACC3, "A", "ordinary", 400, H20), "peak5");
   const lavishLift = ["D", "C", "B"].every((g) => modal(tend[g + "lavish"]) > ordMod[g]);
-  const effOk = Object.values(effects).every((x) => !isFinite(x) || x >= 1.1);
-  const liftOk = Object.values(barrierLifts).every((x) => x >= 0.1);
+  // c6 (C6-D1): canon makes the Liquor Worm useless beyond Rank 1 [C·V 43, 44], so it cannot lift
+  // the Rank 2->3 barrier or move the whole campaign by 10 %. It is held instead to a Rank 1
+  // criterion fixed before the run (at least 1.25x faster to Rank 2). Its values stay printed.
+  const wormScoped = (k2) => C6 && k2 === "Liquor Worm";
+  const effOk = Object.entries(effects).every(([k2, x]) => wormScoped(k2) || !isFinite(x) || x >= 1.1);
+  const liftOk = Object.entries(barrierLifts).every(([k2, x]) => wormScoped(k2) || x >= 0.1);
+  // c6: the Liquor Worm at Rank 1, for Fang Yuan's case (a 44 % C-grade) under three means.
+  let wormRows = null, wormWealthy = null;
+  if (C6) {
+    wormRows = ["ordinary", "wealthy", "lavish"].map((iv) => {
+      const withW = sim3(ACC3, "C", iv, 400, 3000, {}, 44, { liquor: 0.25 });
+      const noW = sim3(ACC3, "C", iv, 400, 3000, { noLiquor: true }, 44, { liquor: 0.25 });
+      const n = withW[2].length;
+      return { iv, w: median(withW[2]), n0: median(noW[2]), sW: Math.round(withW.stones / n), s0: Math.round(noW.stones / n), p5w: yrs3(withW.peak5), p50: yrs3(noW.peak5) };
+    });
+    wormWealthy = wormRows.find((x) => x.iv === "wealthy");
+  }
   P("## Criteria (P3 pacing, P4 breakthroughs)");
   P("");
   P("| Criterion | Result | Met |");
@@ -851,13 +899,27 @@ if (MODE === "q3") {
   C(`P4: natural tendencies at ordinary investment within ${Q3.horizonYears} years (most common highest rank): D 1–2, C 2–3, B 4, A 5`, `D ${ordMod.D}, C ${ordMod.C}, B ${ordMod.B}, A ${ordMod.A}`, ordMod.D <= 2 && ordMod.C >= 2 && ordMod.C <= 3 && ordMod.B === 4 && ordMod.A === 5);
   C("P4: an A-grade has the potential to reach Rank 5 Peak with ordinary means", `${pctS(aPeakOrd)} within ${Q3.horizonYears} years`, aPeakOrd >= 0.25);
   C("P4: tendencies, not ceilings: lavish means lift the most common highest rank of D, C and B", `D ${modal(tend.Dlavish)}, C ${modal(tend.Clavish)}, B ${modal(tend.Blavish)}`, lavishLift);
-  C(`P4: preparation, aids, assistance, specialized methods and opportunities each let more ${OVER_APT} % C-grades pass the Rank 2→3 barrier (at least +10 points)`, `base ${pctS(base3)}; ` + Object.entries(barrierLifts).map(([k2, v]) => `${k2} +${Math.round(v * 100)}`).join(", "), liftOk);
+  C(`P4: preparation, aids, assistance, specialized methods and opportunities each let more ${OVER_APT} % C-grades pass the Rank 2→3 barrier (at least +10 points)${C6 ? "; the Liquor Worm is shown but not required, since canon gives it no use at Rank 2 (C6-D1)" : ""}`, `base ${pctS(base3)}; ` + Object.entries(barrierLifts).map(([k2, v]) => `${k2} +${Math.round(v * 100)}`).join(", "), liftOk);
   C("P4: ordinary failure never erases accumulated nourishment", "Failures waste essence, stones and time; walls are untouched", null);
-  C("P3: resources and aids influence pace (removing one slows a wealthy B-grade by at least 10 %, or stops it)", Object.entries(effects).map(([k2, v]) => `${k2} ${isFinite(v) ? v.toFixed(2) + "×" : "never"}`).join(", "), effOk);
+  if (C6) {
+    C("C6-D1: the Liquor Worm is a meaningful Rank 1 accelerator for a stone-supplied cultivator (44 % C-grade, wealthy means: Rank 1 at least 1.25× faster; threshold fixed before the run)", `${(wormWealthy.n0 / wormWealthy.w).toFixed(2)}× faster to Rank 2`, wormWealthy.n0 / wormWealthy.w >= 1.25);
+    C("C6-D1: the Liquor Worm has no effect beyond Rank 1 and no major-breakthrough bonus", "No use at Rank 2 or 3 [C·V 43, 44]; Peak essence has no higher stage", null);
+  }
+  C(`P3: resources and aids influence pace (removing one slows a wealthy B-grade by at least 10 %, or stops it)${C6 ? "; the Liquor Worm is shown but held to the Rank 1 criterion above (C6-D1)" : ""}`, Object.entries(effects).map(([k2, v]) => `${k2} ${isFinite(v) ? v.toFixed(2) + "×" : "never"}`).join(", "), effOk);
   C("P3: passive replenishment and repetition alone are insufficient (no stones, aids, preparation or opportunities)", isFinite(passive) ? `${passive.toFixed(1)}× slower` : "never reaches Rank 5 Peak", !isFinite(passive) || passive >= 2);
   C("P3: player and NPC cultivators follow the same rules", "One rule set for every cultivator", null);
   P("");
 
+  if (C6) {
+    P("## Liquor Worm at Rank 1 (a 44 % C-grade, as in canon)");
+    P("");
+    P("Median days to Rank 2 and years to Rank 5 Peak, with and without a Liquor Worm. Refined essence pays only when stones supply the extra volume; without stones the worm costs its wine and saves nothing.");
+    P("");
+    P("| Means | Days to Rank 2, with worm | Without | Speed-up | Stones used, with / without | Years to Rank 5 Peak, with / without |");
+    P("|---|---:|---:|---:|---|---|");
+    for (const x of wormRows) P(`| ${x.iv} | ${Math.round(x.w)} | ${Math.round(x.n0)} | ${(x.n0 / x.w).toFixed(2)}× | ${x.sW} / ${x.s0} | ${fmt(x.p5w)} / ${fmt(x.p50)} |`);
+    P("");
+  }
   P("## Custom pacing: one multiplier on every minor-stage wall (median years to Rank 5 Peak)");
   P("");
   P("| Pace multiplier | Exceptional A | Wealthy B | Ordinary C | Poorly resourced D |");

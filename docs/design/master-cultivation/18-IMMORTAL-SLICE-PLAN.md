@@ -161,14 +161,21 @@ R3, R6 and R7 are investigations, not performance work, and keep their simple fo
 | R5 | Independent map ticking or a per-map tick rate: viable or not? | Read-only engine research in the local decompiled reference (`C:\RimWorldRef`), then a minimal probe only if promising | 2–3 days | A go or no-go with evidence; no assumption that native acceleration is viable |
 | R6 | Identity across map compression | Which Thing classes are recreated; a reference policy | 1–2 days | A rule for which references may point at Things |
 | R7 | Canon (spoiler-safe, before about Chapter 838) | Human qi contributors, ascension stages and failure, calamity forms, grades and time ratios, immortal essence uses, death and rooting conditions (CR52–CR56) | 2 days | Cited answers or an "unverified" mark |
+| R8 | **Batch feeding** for large Gu collections and populations (C6-H1): cost of feeding 10³–10⁶ Gu by species cohort instead of per Gu, keeping identity for refined Gu | Domain benchmark on the existing feeding and population records; event-scheduled cohorts | 2 days | Per-Gu feeding cost per day measured at each scale, and a cohort rule that keeps refined Gu individual |
+| R9 | **Compact storage and population accounting**: save bytes and load time per stored or ecological Gu; promotion of an individual out of an aggregate and back without losing custody | Save and load benchmark of individual records against aggregate counts; custody audit | 2 days | Bytes and milliseconds per Gu at each scale; a promotion rule that passes the audit |
+| R10 | **Representative physical presentation** of huge populations: how many Gu to show on the map for a given population | Rendering probe with a capped visible sample per population | 1–2 days | A sample rule with measured frame cost |
+
+R8 and R9 are Prove the Floor candidates once scale becomes a substantial barrier. They come before blessed-land husbandry content, not before Chunk 6 or I-1.
 
 ## 18.8 Revised delivery forecast
+
+> **Reassessed (2026-12-14, after C6-D1–C6-D8).** The [critical-path review](23-CRITICAL-PATH-REVIEW.md) supersedes the calendar below. It covers dependencies, contract-first parallel work, reuse, the effort breakdown, extra bounded workers, the December 31 foundation checkpoint and the assumptions behind the forecast. Chunk 6 is now 19–34 days (16.1). The table below is kept for the record.
 
 **Effort** (speculative working days for one implementation agent, including verification):
 
 | Work | Days |
 |---|---:|
-| Chunk 6 (deliverables A–F) | 15–27 |
+| Chunk 6 (deliverables A–F) | 15–27 (now 19–34) |
 | I-1a Environment foundation | 4–6 |
 | I-1b Ascension | 5–8 |
 | I-1c Calamity and tribulation | 4–7 |

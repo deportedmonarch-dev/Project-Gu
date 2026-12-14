@@ -252,10 +252,83 @@ The 44 % row matches canon: a novice C-grade can reach Rank 2 with stones, and R
 
 1. **Rank 1 walls rise about fourfold, not 37-fold** (Q8 mode had ×7.25). The breakthrough barrier now does part of the pacing work that larger walls did before.
 2. **Aptitude now dominates outcomes far more than in Q8 mode.** A wealthy C-grade takes 26 years to Rank 5 Peak against 3.1 for a wealthy B-grade, and an ordinary B-grade mostly stops at Rank 4. This is what MC2 asks for, but it is a large gap. The levers that narrow it are the aids, assistance and opportunities listed above.
-3. **The barrier is sensitive to anything that boosts assault potency.** That is why a potency opportunity was rejected and why Liquor Worm's assault effect needs an owner decision (see the [implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md#163-decisions-still-needed)). Canon says it "helps"; how it helps at Peak is unknown, and today's Liquor Worm cannot refine Peak essence.
+3. **The barrier is sensitive to anything that boosts assault potency.** That is why a potency opportunity was rejected and why Liquor Worm's assault effect needed an owner decision (now C6-D1; see the [implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md#163-implementation-decisions-resolved) and §9.9). Canon says it "helps"; how it helps at Peak is unknown, and today's Liquor Worm cannot refine Peak essence.
 4. **Proficiency in absorbing stones during an assault is now load-bearing:** it is the main way an unaided cultivator moves up one barrier. This is the first concrete consumer of practical proficiency (P1, P2).
 5. **The session length decides feasibility.** It stands in for canon's multi-day assaults and is an [A] choice. Changing 12 hours changes the barriers. It also makes preparation (provisions, chamber, protectors) matter.
 6. **Poorly resourced cultivators make many premature attempts** (about 49 over 50 years). They cost only essence and time, but the game should explain to the player why an attempt is hopeless (observable gameplay).
 7. **Lower-rank essence** after a breakthrough is modelled as 25 % of the sea with no further effect. Its value against higher-rank walls is still unverified (MC3, CR2).
 8. **The canon-inspired preset can't reach 15 years for a wealthy B-grade within the ×25 range** (10.9 years), because barriers don't scale with pace. Lengthening the session limit or raising barrier values under that preset would be the lever.
 9. **Not modelled:** structural integrity and leakage (beyond Man-Beast's aptitude loss), backlash, regression, death, NPC resource distribution, and the effect of essence-quality selection on abilities. These are design rules in the [register](01-DESIGN-REGISTER.md#i4-breakthroughs-and-cultivation-methods), not calibrated numbers.
+
+## 9.9 Chunk 6 final decisions: the Liquor Worm recalibration
+
+Owner decision C6-D1 (2026-12-14): model the Liquor Worm by genuine essence-quality interactions, with Chapter 29 as the reference, not by an assistance bonus. Run `tools/balance-model.js c6`; results in [22](22-C6-BALANCE-RESULTS.md). q3, q8 and the default mode still reproduce [14](14-Q3-BREAKTHROUGH-RESULTS.md), [13](13-Q8-RECALIBRATION-RESULTS.md) and [10](10-BALANCE-MODEL-RESULTS.md) exactly (checked byte for byte; the working copy of 10 differs only in CRLF line endings).
+
+### Canon checked on 2026-12-14
+
+An online translation of Chapters 29, 34, 43 and 44 was checked (fan translation; wording may differ from the official release):
+
+| Fact | Chapter |
+|---|---|
+| A tenth of the sea sent through the worm "was left with 5 %"; "to condense out 5 % of middle stage primeval essence I would need to use 20 % of initial stage". The ratio is **4:1 by volume**, about 180 % of essence for a full 44 % sea. | 29 |
+| The worm "increase[s] it by a small realm rank": one minor stage of quality | 29 |
+| Green bamboo wine: twenty jars for forty stones, enough to "support the Liquor worm for a long time" | 29 |
+| Refined essence: "the efficiency is at least twice"; Moonlight Gu activated with it is "far stronger" | 34 |
+| The two qualities sit as layers that do not mix; the refined layer grows as the worm keeps working | 43 |
+| "Useless to a Rank two or Rank three Gu Master as they are unable to refine their primeval essence any further with it"; "an extremely precious Gu worm" for Rank 1 | 43, 44 |
+| No passage uses refined essence for a stage or rank breakthrough | 29, 34, 43, 44 |
+
+### What changed in the c6 mode
+
+1. **Conversion:** 4 units of a stage become 1 unit of the next stage, which nourishes at ×2 [C·V 29, 34]. **Rank 1 only** [C·V 43, 44]. Peak essence has no higher stage, so there is **no major-breakthrough bonus**. q3 gave wealthy and lavish profiles +25 % assault potency and +25–50 % nourishment; both are removed.
+2. **Nourishment throughput, grounded in the shipped rule.** q3 let a cultivator pour 40 volume per seated hour [A], a limit that never binds, so supply always decided the pace. Under that rule a 4:1 conversion at ×2 potency always loses essence, so the Liquor Worm could never help, contrary to canon. c6 uses the shipped rule: a nourishment pulse every 250 ticks consumes at most one raw essence, which is 10 per hour [impl: `Hediff_Aperture.Cultivation.cs`, `NourishmentPulseTicks`]. With that limit, refining pays only when stones supply the extra volume: **the worm turns stones and wine into time**, which is the trade Fang Yuan makes.
+3. **Wine:** 10 stones a year while at Rank 1 [price C·V 29; rate A].
+4. The **session lengths** are relabelled as a balancing reference (C6-D5). The model's arithmetic is unchanged.
+
+Nothing else changed. The adaptation-labelled assault values (σ = 3.6, wall growth ×1.4, repair ×1.5) keep their q3 values.
+
+### Results
+
+| Measure | q3 | c6 |
+|---|---|---|
+| Liquor Worm, 44 % C-grade, days to Rank 2 (ordinary / wealthy / lavish means) | not modelled separately | 25 vs 29 (1.16×) / 12 vs 16 (**1.33×**) / 7 vs 9 (1.29×) |
+| Exceptional A-grade (lavish) to Rank 5 Peak | 1.3 y | 1.5 y |
+| **Wealthy B-grade to Rank 5 Peak** | 3.1 y | **6.0 y (target 2–4: not met)** |
+| Tendencies at ordinary means (D, C, B, A) | 2, 3, 4, 5 | 2, 3, 4, 5 |
+| 40 % C-grade passing Rank 2→3: base and lift per aid | 20 %; +78 to +81 | 21 %; preparation +79, transfer +79, Man-Beast +73, aptitude Gu +79; Liquor Worm +0 (canon) |
+| Calibrated walls | ×4, k = 3.5 | ×9.5, k = 1.6 (the search range's lower edge) |
+| Canon-inspired preset, wealthy B / exceptional A | 10.9 / 5.7 y | 15.5 / 7.4 y |
+
+**Where the wealthy B-grade stalls:** it reaches Rank 4 in 1.0 year but Rank 5 only at 4.8. In q3 the +25 % assault bonus carried wealthy B-grades over the Rank 4→5 wall. That bonus was a stand-in for "helps break the barrier" [C·V 91]. Canon now shows the Liquor Worm cannot do this above Rank 1, so Chapter 91's remark is better read as referring to a different Gu (CR50).
+
+### Acceptance criteria: what changed and why
+
+Every q3 criterion is kept, with the same thresholds. Two are **scoped for the Liquor Worm only**, and the scoping is written into the criterion text in [22](22-C6-BALANCE-RESULTS.md):
+- "Each aid lifts the 40 % C-grade past Rank 2→3 by at least 10 points" no longer requires the Liquor Worm. Canon gives it no use at Rank 2 (C6-D1, [C·V 43, 44]). Its measured lift is still printed (+0).
+- "Removing one aid slows a wealthy B-grade by at least 10 %" no longer applies to the Liquor Worm, which cannot affect a campaign beyond Rank 1. Its measured value is still printed.
+
+In their place, one **new criterion, fixed before the run:** a 44 % C-grade with wealthy means reaches Rank 2 at least **1.25× faster** with a Liquor Worm. Result: 1.33×, met. No other threshold was changed or relaxed.
+
+**Criteria not met in c6** (reported, not hidden):
+1. **P3 wealthy B-grade 2–4 years: 6.0 years.** A ratified target.
+2. **Each other aid slows a wealthy B-grade by at least 10 %:** stones 0.74×, Relic Gu 0.55×, spring site 0.56× (values below 1 mean removing the aid did not slow the median at all). In a regime where the Rank 4→5 wall decides the outcome, minor-stage aids stop mattering and these comparisons mostly measure sampling noise. Proficiency 7.6× and opportunities "never" pass.
+
+### Recalibration attempts (bounded, not adopted)
+
+Two grids were run on scratch copies against the **unchanged** criteria:
+
+| Varied (adaptation values) | Effect |
+|---|---|
+| Wall growth per rank, 1.25–1.34 (was 1.4) | Wealthy B-grade back to 2.7–2.9 y and the Liquor Worm criterion met. At 1.34, tendencies and lavish lift are met too. But the Rank 2→3 barrier collapses (**100 %** of 40 % C-grades pass with ordinary means), and Relic Gu and site stay at 1.04–1.09×. |
+| Stone absorption during an assault, σ 4.2–6.0 (was 3.6) | At 4.2–4.8, P3 targets, tendencies, lavish lift and the Liquor Worm criterion are all met. The Rank 2→3 barrier again collapses to 100 %, and Relic Gu stays at 1.06–1.07×. Above 5.4, tendencies break. |
+
+**Finding:** the Rank 2→3 barrier criterion sits on a cliff. The assault planner is deterministic, so a given aptitude either can or cannot break a wall within a session. Small changes to σ or `w` flip the whole 40 % band at once (21 % → 100 %). With the canon Liquor Worm, the q3 value set cannot meet the B-grade target and the barrier criterion together. No set tried satisfies all criteria. Stopping here follows the bounded-attempts policy; fitting further would risk tuning the model to pass rather than to describe the game.
+
+### Next modelling step (planning-only, needed before deliverable C fixes its values)
+
+**M1, about 1–2 days.** Make breakthrough feasibility continuous instead of a cliff, so that circumstances shift probabilities rather than flip whole bands:
+- vary concentration and repair within a session;
+- vary the stones available;
+- add a persistent session's pause and resume (C6-D5), which also gives the model the multi-day assaults canon describes.
+
+Then refit `w`, σ and the walls against the unchanged criteria. If the B-grade target still cannot be met without collapsing the barrier, the trade-off goes to the owner: the P3 B-grade target or the P4 barrier strength. Neither is relaxed here. Until M1, Chunk 6 deliverables A, P, B, E and the F content can proceed; only C's breakthrough values wait on it.

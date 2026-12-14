@@ -34,7 +34,7 @@ Budget references: [performance boundaries](../../reviews/FR-01-FOUNDATION-REVIE
 | P4 | **Bill ingredient search over dormant Gu.** | Gu count in storage | Native region search with species filters; never iterate the registry | Chunk 8 |
 | P5 | **Formation area effects.** | Cells × ticks | Cached cell sets refreshed on change; no per-tick radius scans | Chunk 13 |
 | P6 | **Time catch-up settlement** on leaving a land. | Elapsed time × producers | Bounded settlement per update; schedule-based, never tick replay (RFC-0006 §8.1) | I-2 |
-| P7 | **Many Gu per aperture** after the capacity change (Q6). | Records per cultivator | Records only, no projections (vision); compaction; a technical cap | Chunk 6 |
+| P7 | **Many Gu per aperture** after the capacity change (Q6). | Records per cultivator | Records only, no projections (vision); compaction; event-scheduled feeding; the collection-size measurement in Chunk 6 E. A technical safeguard only if that measurement shows one is needed (C6-D6). Large-scale husbandry research R8–R10 (C6-H1). | Chunk 6 |
 | P8 | **NPC cultivators with Gu.** Each generated raider adds records. | Raid size × Gu | Generate contained records lazily; retire insignificant NPCs' Gu by policy (RFC-0005 §7) | Chunk 10 |
 | P9 | **Beast tides.** | Native animal count | Bounded tide sizes; regional incident pacing | Chunk 14 |
 | P10 | **Save size over twenty-year campaigns.** | History, knowledge, receipts | Sparse stores; ordinary history fades (vision); integrity data kept | Each T3 campaign |
