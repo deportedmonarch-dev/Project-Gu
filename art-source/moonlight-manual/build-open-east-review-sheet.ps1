@@ -7,7 +7,7 @@ Add-Type -AssemblyName System.Drawing
 $expDir = Join-Path $PSScriptRoot 'export'
 $libDir = "$env:USERPROFILE\.projectgu\art-library\moonlight-manual"
 $natDir = Join-Path $libDir 'native-extracted'
-$befPath = Join-Path $libDir 'before\MoonlightManual_Open_east_1e11609_rejected.png'
+$befPath = Join-Path $libDir 'before\MoonlightManual_Open_east_8143980_before.png'
 $afterPath = Join-Path $expDir 'MoonlightManual_Open_east.png'
 $novelPath = Join-Path $natDir 'Novel_Open_east.png'
 $textbookPath = Join-Path $natDir 'Textbook_Open_east.png'
@@ -89,56 +89,60 @@ $soil = [System.Drawing.Image]::FromFile($soilPath)
 $rock = [System.Drawing.Image]::FromFile($rockPath)
 $woodSim = @(156, 114, 79)
 
-$W = 1480; $H = 920
+$W = 1480; $H = 1180
 $bmp = [System.Drawing.Bitmap]::new($W, $H)
 $g = [System.Drawing.Graphics]::FromImage($bmp)
 $g.Clear((Ink '#1E231D'))
 $g.TextRenderingHint = 'AntiAliasGridFit'
 
-TextAt $g 'Ancestral Moonlight Manual · Focused Open_east Correction Review (Before vs. After vs. Native)' 32 18 1400 34 24 '#F1F2E6' $true
-TextAt $g 'SIMULATED PREVIEW (NO GAME RUN)  /  ONLY Open_east MODIFIED; OTHER 6 ACCEPTED SPRITES PRESERVED BYTE-IDENTICAL' 34 52 1400 20 12 '#A9BC95' $false
+TextAt $g 'Ancestral Moonlight Manual · Open_east Top-Shape Correction Review (Before vs. After vs. Native)' 32 18 1400 34 24 '#F1F2E6' $true
+TextAt $g 'SIMULATED PREVIEW (NO GAME RUN)  /  ONLY Open_east TOP PAGE SILHOUETTE MODIFIED; OTHER 6 ACCEPTED SPRITES PRESERVED BYTE-IDENTICAL TO CHECKPOINT' 34 52 1420 20 12 '#A9BC95' $false
 
-# Top row: 4 comparison cards (Before, After Corrected, Novel_Open_east, Textbook_Open_east)
 $cards = @(
-    @{ title = 'Before (Rejected 1e11609)'; sub = '28.6% protruding pages, spine on wrong side'; path = $befPath; accent = '#9E5F55'; bg = '#322625' },
-    @{ title = 'After (Corrected)'; sub = '15.0% V-cleft pages, left stitched spine (Novel model)'; path = $afterPath; accent = '#729A63'; bg = '#283627' },
+    @{ title = 'Before (8143980)'; sub = 'Flat cover top, bloated right tent'; path = $befPath; accent = '#9E5F55'; bg = '#322625' },
+    @{ title = 'After (Corrected Top)'; sub = 'Broad left hump, sharp V-notch, taller right wing'; path = $afterPath; accent = '#729A63'; bg = '#283627' },
     @{ title = 'Native: Novel_Open_east'; sub = 'Primary model (14.0% pages, 64x64, drawSize 0.7)'; path = $novelPath; accent = '#4B5449'; bg = '#272C27' },
     @{ title = 'Native: Textbook_Open_east'; sub = 'Secondary ref (14.1% pages, 64x64, drawSize 0.7)'; path = $textbookPath; accent = '#4B5449'; bg = '#272C27' }
 )
 
+# Row 1: Top-silhouette crops side by side at large 7x scale (y=2..30, x=18..62 -> 45x29 * 7 = 315x203)
 $cw = 340; $gap = 18; $cy = 88
 for ($i = 0; $i -lt $cards.Count; $i++) {
     $c = $cards[$i]
     $cx = 32 + $i * ($cw + $gap)
-    FillRect $g $c.bg $cx $cy $cw 392
-    DrawRect $g $c.accent $cx $cy $cw 392 2
+    FillRect $g $c.bg $cx $cy $cw 646
+    DrawRect $g $c.accent $cx $cy $cw 646 2
     TextAt $g $c.title ($cx + 12) ($cy + 10) ($cw - 24) 22 15 '#F1F2E6' $true
     TextAt $g $c.sub ($cx + 12) ($cy + 34) ($cw - 24) 20 11 '#B9C4B3' $false
 
-    # Equal-canvas 3x (192x192)
-    FillRect $g '#6E6A60' ($cx + 12) ($cy + 62) ($cw - 24) 200
+    # Large-scale top silhouette crop (7x nearest)
+    FillRect $g '#6E6A60' ($cx + 12) ($cy + 60) 316 204
     $im = [System.Drawing.Image]::FromFile($c.path)
     $g.InterpolationMode = 'NearestNeighbor'; $g.PixelOffsetMode = 'Half'
-    $g.DrawImage($im, [System.Drawing.Rectangle]::new($cx + 74, $cy + 66, 192, 192))
+    $g.DrawImage($im, [System.Drawing.Rectangle]::new($cx + 13, $cy + 61, 315, 203), 18, 2, 45, 29, [System.Drawing.GraphicsUnit]::Pixel)
+    TextAt $g 'TOP-SILHOUETTE CROP (7x NEAREST · y=2..30, x=18..62)' ($cx + 12) ($cy + 268) ($cw - 24) 16 10 '#9AA794' $false
+
+    # Equal-canvas 3x (192x192)
+    FillRect $g '#6E6A60' ($cx + 12) ($cy + 290) ($cw - 24) 200
+    $g.DrawImage($im, [System.Drawing.Rectangle]::new($cx + 74, $cy + 294, 192, 192))
     $im.Dispose()
-    TextAt $g 'EQUAL-CANVAS (3x NEAREST) · EAST FACING' ($cx + 12) ($cy + 266) ($cw - 24) 16 10.5 '#9AA794' $false
+    TextAt $g 'EQUAL-CANVAS FULL SPRITE (3x NEAREST · EAST)' ($cx + 12) ($cy + 494) ($cw - 24) 16 10 '#9AA794' $false
 
     # 28 px/cell on Light Soil & Dark Stone
-    DrawTerrain $g $soil $rock ($cx + 12) ($cy + 286) 152 80 $false 28
-    DrawTerrain $g $soil $rock ($cx + 176) ($cy + 286) 152 80 $true 28
-    DrawSprite $g $c.path ($cx + 12 + 76) ($cy + 286 + 40) 0.7 0.7 28
-    DrawSprite $g $c.path ($cx + 176 + 76) ($cy + 286 + 40) 0.7 0.7 28
-    TextAt $g '28 PX/CELL · SOIL        DARK STONE' ($cx + 12) ($cy + 370) ($cw - 24) 18 10.5 '#B9C4B3' $false
+    DrawTerrain $g $soil $rock ($cx + 12) ($cy + 516) 152 100 $false 28
+    DrawTerrain $g $soil $rock ($cx + 176) ($cy + 516) 152 100 $true 28
+    DrawSprite $g $c.path ($cx + 12 + 76) ($cy + 516 + 50) 0.7 0.7 28
+    DrawSprite $g $c.path ($cx + 176 + 76) ($cy + 516 + 50) 0.7 0.7 28
+    TextAt $g '28 PX/CELL · SOIL        DARK STONE' ($cx + 12) ($cy + 622) ($cw - 24) 18 10.5 '#B9C4B3' $false
 }
 
 # Bottom row: Reading context (East & Mirrored West at 28 px/cell and 72 px/cell)
-$by = 500
-FillRect $g '#262C25' 32 $by 1414 392
-DrawRect $g '#444E42' 32 $by 1414 392
+$by = 754
+FillRect $g '#262C25' 32 $by 1414 396
+DrawRect $g '#444E42' 32 $by 1414 396
 TextAt $g 'Reading Context Verification: Corrected East & Mirrored West (drawSize 0.7, BaseCarriedOffset +/-0.18x, -0.10z) vs. Native Novel' 46 ($by + 10) 1360 24 15 '#EDF1E4' $true
 
 $c28 = 28; $c72 = 72
-# 28 px/cell Light Soil & Dark Stone reading strip
 DrawTerrain $g $soil $rock 46 ($by + 44) (11 * $c28) (4 * $c28) $false $c28
 DrawTerrain $g $soil $rock 374 ($by + 44) (11 * $c28) (4 * $c28) $true $c28
 TextAt $g '28 px/cell Soil · Before E / After E / After W (Mirrored) / Novel E' 46 ($by + 162) 320 18 10.5 '#B9C4B3' $false
@@ -147,23 +151,18 @@ TextAt $g '28 px/cell Dark Stone · Before E / After E / After W (Mirrored) / No
 foreach ($isDark in @($false, $true)) {
     $sx = if ($isDark) { 374 } else { 46 }
     $sy = $by + 44
-    # Before East
     DrawColonist $g 'east' ($sx + 1.5 * $c28) ($sy + 2.0 * $c28) $c28
     DrawSprite $g $befPath ($sx + 1.68 * $c28) ($sy + 2.12 * $c28) 0.7 0.7 $c28
-    # Corrected East
     DrawColonist $g 'east' ($sx + 4.0 * $c28) ($sy + 2.0 * $c28) $c28
     DrawSprite $g $afterPath ($sx + 4.18 * $c28) ($sy + 2.12 * $c28) 0.7 0.7 $c28
-    # Corrected West (Mirrored)
     DrawColonist $g 'east' ($sx + 6.7 * $c28) ($sy + 2.0 * $c28) $c28 $true
     DrawSprite $g $afterPath ($sx + 6.52 * $c28) ($sy + 2.12 * $c28) 0.7 0.7 $c28 $null $true
-    # Native Novel East
     DrawColonist $g 'east' ($sx + 9.2 * $c28) ($sy + 2.0 * $c28) $c28
     DrawSprite $g $novelPath ($sx + 9.38 * $c28) ($sy + 2.12 * $c28) 0.7 0.7 $c28
 }
 
-# 72 px/cell Close-Up Reading Context (Soil + Dark Stone)
 DrawTerrain $g $soil $rock 712 ($by + 44) (10 * $c72) (4.4 * $c72) $false $c72
-TextAt $g '72 px/cell Close-Up · 1) Before East  2) Corrected East  3) Corrected West (Mirrored in Chair)  4) Native Novel East' 712 ($by + 366) 720 18 11 '#B9C4B3' $false
+TextAt $g '72 px/cell Close-Up · 1) Before East  2) Corrected East  3) Corrected West (Mirrored in Chair)  4) Native Novel East' 712 ($by + 368) 720 18 11 '#B9C4B3' $false
 
 $zx = 712; $zy = $by + 44
 DrawColonist $g 'east' ($zx + 1.3 * $c72) ($zy + 2.2 * $c72) $c72
@@ -180,8 +179,8 @@ DrawColonist $g 'east' ($zx + 8.6 * $c72) ($zy + 2.2 * $c72) $c72
 DrawSprite $g $novelPath ($zx + 8.78 * $c72) ($zy + 2.32 * $c72) 0.7 0.7 $c72
 
 # Lower-left Mirrored West Equal-Canvas check
-FillRect $g '#202620' 46 ($by + 190) 636 184
-DrawRect $g '#3E483D' 46 ($by + 190) 636 184
+FillRect $g '#202620' 46 ($by + 190) 636 188
+DrawRect $g '#3E483D' 46 ($by + 190) 636 188
 TextAt $g 'Equal-Canvas Mirrored West Check (Graphic_Multi auto-flips Open_east)' 58 ($by + 198) 610 20 12.5 '#D8EEBE' $true
 FillRect $g '#6E6A60' 62 ($by + 226) 136 136
 FillRect $g '#6E6A60' 214 ($by + 226) 136 136
@@ -198,7 +197,7 @@ foreach ($pair in @(
     $sr = if ($pair.m) { [System.Drawing.Rectangle]::new($im.Width, 0, -$im.Width, $im.Height) } else { [System.Drawing.Rectangle]::new(0, 0, $im.Width, $im.Height) }
     $g.DrawImage($im, [System.Drawing.Rectangle]::new($pair.x + 4, $by + 230, 128, 128), $sr.X, $sr.Y, $sr.Width, $sr.Height, [System.Drawing.GraphicsUnit]::Pixel)
     $im.Dispose()
-    TextAt $g $pair.l $pair.x ($by + 362) 136 14 10 '#C8D3C2' $false
+    TextAt $g $pair.l $pair.x ($by + 364) 136 14 10 '#C8D3C2' $false
 }
 
 $bmp.Save($outSheet, [System.Drawing.Imaging.ImageFormat]::Png)
