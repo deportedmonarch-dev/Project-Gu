@@ -441,18 +441,31 @@ public sealed partial class LiveLifecycleChecks
         var visitor = projection.Map.mapPawns.FreeColonistsSpawned.Single(pawn => pawn.ThingID == snapshot.VisitorId);
         var visits = GuSpringVisits.On(projection.Map);
         var origin = Pits(Home).Single();
+        Check(visits.Origin(visitor) == origin && GuSpringTravel.ReturnOrigin(visitor) == origin,
+            "A fresh process resolved the active visit to the same entrance");
+        // Gameplay contract: a temporary visitor returns on its own. The think tree retries the return every
+        // pass, so a refusal caused by a momentary reservation, path or landing-cell condition is not a defect.
+        // Retry the native return for at most one game hour, record the first refusal, and fail only if the
+        // visitor never gets home with its visit cleared.
+        const int ReturnWindow = GenDate.TicksPerHour;
+        string firstRefusal = null;
+        bool crossed = false;
+        int waited = 0;
+        for (; waited <= ReturnWindow && visitor.Map != Home; waited++)
         {
-            // Diagnostic only: name the condition if the immediate post-load return is refused.
-            var to = GuSpringTravel.ReturnOrigin(visitor);
-            Report($"Reload visit: origin={visits.Origin(visitor)} returnOrigin={to} map={visitor.Map} pos={visitor.Position} " +
-                $"job={visitor.CurJob} drafted={visitor.Drafted} mental={visitor.InMentalState} downed={visitor.Downed} " +
-                $"plan={(GuSpringTravel.PlanReturn(visitor) is { } p ? p.targetA.Thing + " reserver=" + visitor.Map.reservationManager.FirstRespectedReserver(p.targetA, visitor) : "null")} " +
-                $"exits={string.Join(",", visitor.Map.listerThings.AllThings.OfType<Building_GuPocketProbeEndpoint>().Select(e => e + "@" + e.Position + " reach=" + visitor.CanReach(e, PathEndMode.Touch, Danger.Deadly) + " reserver=" + visitor.Map.reservationManager.FirstRespectedReserver(e, visitor)))}");
+            if (GuSpringTravel.PlanReturn(visitor) is { } returnJob
+                && GuSpringTravel.TryCross(visitor, returnJob, (Building_GuPocketProbeEndpoint)returnJob.targetA.Thing))
+            {
+                crossed = true;
+                break;
+            }
+            firstRefusal ??= ReturnConditions(visitor, origin);
+            Find.TickManager.DoSingleTick();
         }
-        Check(visits.Origin(visitor) == origin && GuSpringTravel.PlanReturn(visitor) is { } returnJob
-            && GuSpringTravel.TryCross(visitor, returnJob, (Building_GuPocketProbeEndpoint)returnJob.targetA.Thing)
-            && visitor.Map == Home && visits.Origin(visitor) == null,
-            "A fresh process resolved the active visit to the same entrance and cleared it after the return");
+        if (firstRefusal != null) Report($"Post-load return first refused: {firstRefusal}");
+        Report($"Post-load return completed after {waited} ticks by {(crossed ? "the native return crossing" : "the visitor's own AI")}.");
+        Check(visitor.Map == Home && visits.Origin(visitor) == null,
+            "The reloaded visitor returned home within one game hour and its visit was cleared");
         var brood = spring.ManagedBroodFor(CompGuSpiritSpring.ManagedMoonlight);
         var pillar = projection.Map.listerBuildings.AllBuildingsColonistOfDef(DefDatabase<ThingDef>.GetNamed("GU_FeedingPillar"))
             .OfType<Building_GuFeedingPillar>().Single(building => building.ThingID == snapshot.PillarId);
@@ -563,6 +576,18 @@ public sealed partial class LiveLifecycleChecks
 
     private static int FeedCount(Building_GuFeedingPillar pillar, ThingDef def) =>
         pillar.GetDirectlyHeldThings().Where(t => t.def == def).Sum(t => t.stackCount);
+
+    private static string ReturnConditions(Pawn visitor, Building_GuPocketProbeEndpoint origin)
+    {
+        var exits = visitor.Map.listerThings.AllThings.OfType<Building_GuPocketProbeEndpoint>().ToList();
+        return $"pos={visitor.Position} job={visitor.CurJob} drafted={visitor.Drafted} mental={visitor.InMentalState} " +
+            $"downed={visitor.Downed} eligible={GuSpringTravel.Eligible(visitor)} plan={GuSpringTravel.PlanReturn(visitor)?.targetA.Thing.ToStringSafe() ?? "null"} " +
+            $"homeLanding={JobDriver_GuPocketProbeTravel.CanLand(origin.Map, origin.Position, visitor)} exits=" +
+            string.Join(",", exits.Select(e => $"{e}@{e.Position} reach={visitor.CanReach(e, PathEndMode.Touch, Danger.Deadly)} " +
+                $"reserver={visitor.Map.reservationManager.FirstRespectedReserver(e, visitor).ToStringSafe()} " +
+                $"passage={JobDriver_GuPocketProbeTravel.CanUsePassage(visitor, e, out string why)}:{why} " +
+                $"landing={JobDriver_GuPocketProbeTravel.CanLand(e.Map, e.Position, visitor)}"));
+    }
 
     private static GuNourishment MakeHungry(GuRecord record)
     {

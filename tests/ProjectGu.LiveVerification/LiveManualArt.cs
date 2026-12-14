@@ -73,7 +73,8 @@ public sealed partial class LiveLifecycleChecks
             if (readers.Count == 5) break;
             pawn.jobs.StopAll();
             pawn.pather.StopDead();
-            pawn.carryTracker.TryDropCarriedThing(pawn.Position, ThingPlaceMode.Near, out _);
+            if (pawn.carryTracker.CarriedThing != null)
+                pawn.carryTracker.TryDropCarriedThing(pawn.Position, ThingPlaceMode.Near, out _);
             if (pawn.carryTracker.CarriedThing == null) readers.Add(pawn);
         }
         // The spring scenario can leave fewer than five free colonists on the home map; the visual stage
