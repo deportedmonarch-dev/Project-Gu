@@ -2,6 +2,8 @@
 
 Part of the [Master Cultivation Design Specification](README.md). **Status: PROPOSED.**
 
+**Amendment 1 (2026-12-14).** The ascension calamity and tribulation, land health with immortal essence generation, and minimum dropped land join the December critical path. Land spirits now depend on dropped lands, not on a living immortal's land. Recurring calamities stay off the critical path.
+
 ## 2.1 Dependency map
 
 Arrows read "is needed by". Solid boxes exist today; dashed boxes are missing. The highlighted chain is the critical path to the December 31 immortal objective.
@@ -31,6 +33,9 @@ flowchart LR
   ENV[Environment and immortal aperture records]:::crit
   IESS[Immortal essence]:::crit
   BL[First blessed land, loaded]:::crit
+  ATRIB[Ascension calamity and tribulation]:::crit
+  HEALTH[Land health and essence generation]:::crit
+  DMIN[Minimum dropped land]:::crit
 
   KNOW[Personal knowledge store]:::miss
   PROF[Proficiency counters]:::miss
@@ -41,7 +46,7 @@ flowchart LR
   NPC[NPC cultivators with Gu]:::miss
   FORM[Formations]:::miss
   TIME[Internal time catch-up]:::miss
-  CAL[Calamities and tribulations]:::miss
+  CAL[Recurring calamities and tribulations]:::miss
   DAO[Dao marks]:::miss
   SPIRIT[Land spirit]:::miss
   UNI[Immortal Gu uniqueness]:::miss
@@ -57,6 +62,10 @@ flowchart LR
   ENV --> BL
   QI --> ASC --> ENV
   ASC --> IESS --> BL
+  ATRIB --> ASC
+  BL --> HEALTH --> IESS
+  BL --> DMIN
+  PROBE --> DMIN
   ID --> ENV
 
   BOOK --> KNOW --> REC
@@ -74,11 +83,10 @@ flowchart LR
   ID --> FORM
   BL --> TIME
   BL --> CAL
-  BL --> SPIRIT
+  DROP --> SPIRIT
   ASC --> DAO --> CAL
   IESS --> UNI
-  PROBE --> DROP
-  BL --> DROP
+  DMIN --> DROP
   UNI --> TYH
   IESS --> TYH
   SC --> KNOW
@@ -96,7 +104,9 @@ flowchart LR
 | Durable cultivator and aperture IDs | Environment ownership references them (RFC-0005 §3–4). | **Yes** (`GuCultivatorRecord.Id`, `guApertureId`) |
 | Environment record, association, entry and exit, loaded persistence | Objectives 5–7. | **Probe only** (dev test mod, L1 passed) |
 | Minimal qi profile | Ascension outcome and land generation. | No |
-| Immortal essence | Objective 4. | No |
+| Immortal essence | Objective 4. Initial grant at ascension and periodic generation by a healthy land (Amendment 1). | No |
+| Ascension calamity and tribulation | Part of ascension itself (review item 3, Q36). | No |
+| Minimum dropped-land continuity | Death must not erase the land or be refused (review; Q16). | **Probe only** (L3 passed) |
 | One land production | Objective 8. | Pattern exists (`GuSpringResource`) |
 | Managed Moonlight production | Objective 1. | **Yes**, accepted (S20) |
 

@@ -1,6 +1,6 @@
 # Project GU — Master Cultivation Design Specification
 
-**Status:** PROPOSED, 2026-12-14. Prepared for owner and ChatGPT review. **This specification authorizes no implementation.** Ratified decisions stay in the [decision register](../../DECISIONS.md). Nothing here becomes a decision until the owner confirms it there.
+**Status:** PROPOSED, 2026-12-14; **provisionally accepted as a planning foundation by the independent review, and amended (Amendment 1, same day)**. Prepared for owner and ChatGPT review. **This specification authorizes no implementation.** Ratified decisions stay in the [decision register](../../DECISIONS.md). Nothing here becomes a decision until the owner confirms it there.
 
 **Scope of this work:** design, research, architecture and dependency planning only. No production code or Defs were changed. No native game was run, nothing was installed, pushed or merged, and no other agent was mobilized. The work lives on the local branch `research/master-cultivation-design`, created from the combined candidate's harness head `f945666`. The installed combined candidate is untouched.
 
@@ -20,8 +20,11 @@
 | 8 | Owner deliberation questionnaire | [08-OWNER-QUESTIONNAIRE.md](08-OWNER-QUESTIONNAIRE.md) · **editable Word: [OWNER-QUESTIONNAIRE.docx](OWNER-QUESTIONNAIRE.docx)** |
 | 9 | Architectural and performance risks | [06-RISKS.md](06-RISKS.md) |
 | 10 | Canon research questions | [07-CANON-RESEARCH.md](07-CANON-RESEARCH.md) |
+| A1 | **Amendment 1 report** (independent review) | [11-AMENDMENT-1.md](11-AMENDMENT-1.md) |
+| A1 | Cultivation balance model and generated results | [09-BALANCE-MODEL.md](09-BALANCE-MODEL.md) · [10-BALANCE-MODEL-RESULTS.md](10-BALANCE-MODEL-RESULTS.md) · script [`tools/balance-model.js`](tools/balance-model.js) |
+| A1 | Questionnaire Amendment 1 (revised and new questions; the original is preserved) | [12-QUESTIONNAIRE-AMENDMENT-1.md](12-QUESTIONNAIRE-AMENDMENT-1.md) · **editable Word: [OWNER-QUESTIONNAIRE-AMENDMENT-1.docx](OWNER-QUESTIONNAIRE-AMENDMENT-1.docx)** |
 
-The questionnaire's Markdown and Word versions are generated from one source in [`tools/`](tools/). Answer in the Word file. Regenerating would overwrite written answers.
+The questionnaire's Markdown and Word versions are generated from one source in [`tools/`](tools/). Answer in the Word file. Regenerating would overwrite written answers. **Known defect (found in Amendment 1):** the original questionnaire files show "â€”" where a dash belongs in headings and the title, because `tools/build.js` was saved with a double encoding. The text is otherwise intact. They are left unchanged because they may hold answers; the amendment files are clean.
 
 ## Executive summary
 
@@ -52,16 +55,16 @@ The next chunks should turn the existing foundations into visible progression, n
    - colony research (institutional).
 
    One sparse store is introduced with its first consumer, recipe refinement, in Chunk 8. There is no generic experience bar and no framework ahead of its consumers (P1, P2, PA-3).
-5. **Add dropped-land handling right after I-1, or inside it if time allows (Q16).** An immortal's death must not erase their land.
+5. **Add dropped-land handling right after I-1, or inside it if time allows (Q16).** An immortal's death must not erase their land. *Amended:* minimum dropped-land continuity is now **required inside I-1**, and I-1 also gains the ascension calamity and tribulation, renewable immortal essence, and deliberate placement and entry rules ([amendment](11-AMENDMENT-1.md)).
 
-**The December 31 target is achievable with little slack.** It depends on P0 answers arriving by about December 15, I-1 reusing proven probe behaviour, and verification throughput over the holidays. The [fallback](05-IMMORTAL-DELIVERY-PLAN.md#fallback-if-the-date-is-at-risk) reduces only within the immortal slice and never weakens identity, custody or persistence. No previously approved Track A scope is reduced. Refinement R1–R3 is sequenced, not cut.
+**The December 31 target is achievable with little slack.** *(Amended: with the larger I-1, a slip of two to four days is now likely; the scope does not shrink to protect the date. See [05 §5.2](05-IMMORTAL-DELIVERY-PLAN.md#52-schedule-to-december-31-inference).)* It depends on P0 answers arriving by about December 15, I-1 reusing proven probe behaviour, and verification throughput over the holidays. The [fallback](05-IMMORTAL-DELIVERY-PLAN.md#fallback-if-the-date-is-at-risk) reduces only within the immortal slice and never weakens identity, custody or persistence. No previously approved Track A scope is reduced. Refinement R1–R3 is sequenced, not cut.
 
 **Important omissions from the assignment's register** ([list](01-DESIGN-REGISTER.md#x-omissions-in-the-assignments-register)): NPC cultivators who use Gu, the primeval stone economy, clan merit systems, righteous and demonic alignment, Gu integrity in combat, aperture damage, awakening age, concealment and inspection, a Gu codex, difficulty settings, storyteller integration, save compaction and localization.
 
-**What the owner needs to decide first:** the 17 Priority 0 questions (Q1–Q8, Q10–Q17) in the [questionnaire](OWNER-QUESTIONNAIRE.docx). They settle Chunk 6 and the shape of the immortal slice. Each has a recommendation, so a quick pass of "accept the recommendation" answers is possible.
+**What the owner needs to decide first:** the 16 Priority 0 questions (Q1–Q8, Q10–Q17; an earlier count of 17 was wrong) in the [questionnaire](OWNER-QUESTIONNAIRE.docx). *Amendment 1* revises seven of them and intentionally adds two (Q36, Q37), so the Priority 0 set is now 18 ([amendment questionnaire](OWNER-QUESTIONNAIRE-AMENDMENT-1.docx)). They settle Chunk 6 and the shape of the immortal slice. Each has a recommendation, so a quick pass of "accept the recommendation" answers is possible.
 
 ## Conventions
-- Canon labels: **[C]** confident canon, **[C?]** to verify, **[I]** interpretation, **[A]** gameplay adaptation.
+- Canon labels: **[C]** confident canon, **[C·R n]** canon cited by the independent review to Chapter *n* and not yet checked against the text, **[C?]** to verify, **[I]** interpretation, **[A]** gameplay adaptation.
 - Decision labels follow the register: APPROVED, PROVISIONAL, PROPOSED, OPEN, DEFERRED, RESERVED.
 - **Spoiler policy:** limited to concepts well before roughly Chapter 838. Dream realms and Fate are acknowledged and reserved, never described.
 - Estimates are inferences from recent throughput, not commitments.
@@ -71,3 +74,4 @@ The next chunks should turn the existing foundations into visible progression, n
 - The feasibility probe code on `research/immortal-feasibility` was not reread; its documented results were used.
 - Society Core was not re-inspected; the PA-architecture findings of 2026-12-13 were relied on.
 - No native verification was run (none was authorized).
+- Amendment 1: an attempt to read the review's cited chapters online returned no chapter text, so those citations are labelled [C·R n], not confirmed by reading.

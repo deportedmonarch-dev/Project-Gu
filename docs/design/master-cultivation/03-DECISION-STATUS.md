@@ -2,6 +2,8 @@
 
 Part of the [Master Cultivation Design Specification](README.md). This file **adds no decisions**. It sorts existing ones by how settled they are, for this design. The authoritative source remains the [decision register](../../DECISIONS.md). If this summary and the register ever disagree, the register wins.
 
+**Amendment 1 (2026-12-14).** Section 3.2a records the independent review's directions. They are **review directions, not ratified decisions**: none is entered in `docs/DECISIONS.md` until the owner confirms it.
+
 ## 3.1 Ratified: binding on this design
 
 | Area | Decision | Consequence for the design |
@@ -24,7 +26,7 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 | Knowledge | B21 specialized methods: foundational research + personal manual study + colony research + conditions; research survives manual loss | Reusable pattern for all specialized methods. |
 | Ecology | B1, B4, B5, B11, B14, B22–B25 | Managed production rules carry forward to new species. |
 | Presentation | B32 observable gameplay; B31 essence display with future rank work | Breakthroughs, ascension and tribulations must be visible. Chunk 6 delivers B31. |
-| Death | Vision: death has consequences, not erasure; RFC-0005 §6 approved rows | Immortal death needs dropped-land handling soon after I-1. |
+| Death | Vision: death has consequences, not erasure; RFC-0005 §6 approved rows | Immortal death needs dropped-land handling **within I-1, at minimum** (amended per review; see 3.2a). |
 | Environments | Vision and RFC-0006 §8: hybrid environments; native rate while visited, acceleration while outside | Time flow option 2 in I-2. |
 
 ## 3.2 Provisional: approved direction, open numbers or details
@@ -42,31 +44,50 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 | Blessed Land Roots | RFC-0006 §9 direction | Initial 50 % chance |
 | Twenty-year campaign | Owner direction | Pace of ranks across those years (Q8) |
 
+## 3.2a Independent review directions (Amendment 1): provisionally accepted, not yet ratified
+
+| Direction | Consequence for the design |
+|---|---|
+| The master specification is provisionally accepted as a planning foundation; implementation remains unauthorized | Documents and sequence preserved; amended in place with markers |
+| The cultivation ladder remains the preferred Chunk 6 | Q1 recommendation unchanged |
+| Refinement workshop I alongside immortal development is the preferred provisional direction, pending resources and integration planning | Q2 amended; integration plan in [05 §5.2](05-IMMORTAL-DELIVERY-PLAN.md#52-schedule-to-december-31-inference) |
+| Minimum dropped-land continuity stays in immortal development; death must not erase the land or be prevented arbitrarily | Q16 amended; I-1 fallback no longer defers death handling |
+| The ascension calamity and tribulation belong to I-1 and are distinct from recurring tribulations | Q36 added; I-1 scope grows |
+| The per-rank multiplier is not ratified; a mathematical balance model is required | [Balance model](09-BALANCE-MODEL.md); Q8 amended |
+| Comprehensive future designs for Luck, Wisdom, soul, attainment, education and resource industries are preserved | "Eventual scope" notes in the [register](01-DESIGN-REGISTER.md) |
+| A concrete Gu and resource content catalog precedes Refinement workshop I | Gate C in the [sequence](04-CHUNKS-AND-CHUNK-6.md#42-proposed-sequence) |
+| Canon corrections 1–10 | Applied per the [amendment report](11-AMENDMENT-1.md) |
+
 ## 3.3 Unresolved: needs owner deliberation
 
-Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Priority 0 blocks Chunk 6 or the December slice. Priority 1 blocks the next chunk. Priority 2 can wait.
+Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Rows marked **(amended)** have a revised version in [Questionnaire Amendment 1](12-QUESTIONNAIRE-AMENDMENT-1.md); rows Q36–Q40 exist only there. Priority 0 blocks Chunk 6 or the December slice. Priority 1 blocks the next chunk. Priority 2 can wait.
 
 | ID | Question | Priority | Blocks |
 |---|---|---|---|
 | Q1 | Chunk 6 scope | P0 | Chunk 6 |
-| Q2 | Delivery path to December 31 (parallel or serial) | P0 | Schedule |
-| Q3 | Major breakthrough risk and consequences | P0 | Chunk 6 |
-| Q4 | Lower-rank essence at a major breakthrough | P0 | Chunk 6 |
+| Q2 | Delivery path to December 31 (parallel or serial) **(amended)** | P0 | Schedule |
+| Q3 | Major breakthrough risk and Relic Gu **(amended)** | P0 | Chunk 6 |
+| Q4 | Mixed-rank essence after a major breakthrough **(amended)** | P0 | Chunk 6 |
 | Q5 | Primeval stone absorption rate and limits | P0 | Chunk 6 |
 | Q6 | Mortal aperture Gu capacity policy | P0 | Chunk 6 |
 | Q7 | Cultivate schedule and autonomy in Chunk 6 | P0 | Chunk 6 |
-| Q8 | Target pace from awakening to Rank 5 | P0 | Chunk 6 balance |
-| Q9 | Vital Gu timing | P1 | Chunk 8 |
-| Q10 | Using and refining Gu above one's own rank | P0 | Chunk 6 rules |
+| Q8 | Cultivation pace and calibration, including the Rank 1 re-base **(amended)** | P0 | Chunk 6 balance |
+| Q9 | Vital Gu timing and refinement-failure protection **(amended)** | P1 | Chunk 8 |
+| Q10 | Gu above one's rank: per-species and per-method requirements, no universal ban **(amended)** | P0 | Chunk 6 rules |
 | Q11 | Ascension preconditions and the qi model | P0 | I-1 |
 | Q12 | Ascension failure | P0 | I-1 |
 | Q13 | Cap on loaded blessed lands | P0 | I-1 |
 | Q14 | Time flow in the first slice | P0 | I-1 |
-| Q15 | Immortal essence sources | P0 | I-1 |
-| Q16 | Dropped land in I-1 or immediately after | P0 | I-1 scope |
+| Q15 | Immortal essence sources, including periodic generation **(amended)** | P0 | I-1 |
+| Q16 | Minimum dropped-land continuity in I-1 **(amended)** | P0 | I-1 scope |
 | Q17 | Mortal Gu after ascension | P0 | I-1 |
-| Q18 | Land spirit presence in I-1 | P1 | I-1/I-2 |
+| Q18 | Land spirit: none for a living immortal pending CR30 **(amended)** | P1 | I-3 |
 | Q19–Q27 | Recipe knowledge, failure, proficiency, attainment, facilities, industrial labour, work type, transcription, education-mod timing | P1 | Chunk 8 |
-| Q28–Q35 | NPC cultivators, alignment, lifespan, variant humans and Biotech, formations, luck visibility, Heaven's Will, reserved spoiler topics | P2 | Later chunks |
+| Q28–Q35 | NPC cultivators, alignment, lifespan **(Q30 amended)**, variant humans and Biotech, formations, luck visibility, Heaven's Will, reserved spoiler topics | P2 | Later chunks |
+| Q36 | Ascension calamity and tribulation in I-1 **(new)** | P0 | I-1 |
+| Q37 | Immortal aperture placement, ownership, entry and retraction **(new)** | P0 | I-1 |
+| Q38 | Attainment model: paths and disciplines such as flying **(new)** | P1 | Chunk 8, 10 |
+| Q39 | Where Dao marks are stored, so mortals are not excluded **(new)** | P1 | I-2 design |
+| Q40 | Scope of the Gu and resource content catalog **(new)** | P1 | Gate C, Chunk 8 |
 
 Also open from earlier records and still relevant: RFC-0005 §9 items 2–7 (refinement contest, bonds after death, capacity, species customization, NPC generation, ascension) and RFC-0006 §7 items 1–6. Q3–Q6, Q11–Q17 and Q28 together resolve most of them.

@@ -2,6 +2,8 @@
 
 Part of the [Master Cultivation Design Specification](README.md). **Status: PROPOSED for owner and ChatGPT review. Nothing here authorizes implementation.**
 
+**Amendment 1 (2026-12-14)** applied the independent review's canon corrections to I.1, I.3, I.4, I.6, II.4, II.5, III.1, III.3, III.4, III.6, V.1, V.7, VI.8 and VII. Each changed entry says so. The [amendment report](11-AMENDMENT-1.md) lists every change.
+
 ## How to read this register
 
 Each system entry separates three kinds of claim:
@@ -12,6 +14,7 @@ Each system entry separates three kinds of claim:
 | **[C?]** | Probably canon, but the detail, numbers or introduction point need checking. Listed in [canon research](07-CANON-RESEARCH.md). |
 | **[I]** | Reasonable interpretation where canon is silent or vague. |
 | **[A]** | Deliberate gameplay adaptation to fit RimWorld, performance or fun. |
+| **[C·R n]** | Canon cited by the independent review to Chapter *n*. Accepted as the working basis. I could not check the chapter text myself (Amendment 1), so it is confirmed by citation, not by my reading. |
 
 Each entry then records:
 - **Reuse:** existing code or native systems.
@@ -36,8 +39,9 @@ Decision labels follow the [decision register](../../DECISIONS.md): APPROVED, PR
 - **Canon [C]:** Ranks 1–5 are mortal Gu Master realms. Each has Initial, Middle, Upper and Peak stages. Primeval essence colour marks the rank: green copper, red steel, white silver, yellow gold, purple crystal. Within a rank, essence quality rises with the stage. Advancing a stage means nourishing the aperture walls with essence. A major-realm breakthrough is harder and can fail [C?].
 - **Design [A]:** Generalize the accepted Rank 1 model ([RANK-1-CULTIVATION](../../RANK-1-CULTIVATION.md)) to 5 ranks × 4 stages, which gives 20 essence qualities. Stage advancement keeps today's paid wall nourishment and explicit advance command. A **major breakthrough** (Peak to next Initial) becomes a distinct, observable event, with preparation, a short channel, visible effects and a result. Requirements grow with each rank. Aptitude never hard-caps progression ([APTITUDE-SPEC](../../APTITUDE-SPEC-0.1.1.md)).
 - **Reuse:** `Hediff_Aperture` rank, stage, essence stock and wall nourishment; `GuApertureRankDef` already names all five ranks and their colours; the Aperture tab.
-- **Missing:** a `RankStage` generalization of `RankOneStage`; per-rank wall requirements; a breakthrough process; essence handling across a breakthrough (Q4); rank-scaled recovery.
-- **Data:** aperture Hediff (existing keys `guRank`, `guRankOneStage`, `guEssence*`). Migration: read the Rank 1 keys once and write a generalized stock. T3 because it changes save shape.
+- **Missing:** a `RankStage` generalization of `RankOneStage`; per-rank wall requirements; a breakthrough process; mixed-rank essence after a breakthrough (Q4, amended); rank-scaled recovery.
+- **Pace (Amendment 1):** the per-rank multiplier is **not ratified**. The [balance model](09-BALANCE-MODEL.md) replaces the earlier *k* sketch and shows that pace depends on today's provisional Rank 1 numbers as much as on *k* (Q8, amended).
+- **Data:** aperture Hediff (existing keys `guRank`, `guRankOneStage`, `guEssence*`). Migration (amended): read the Rank 1 keys once and write a generalized stock in which every existing balance **keeps its Rank 1 quality**. Nothing is converted or purged, because lower-rank essence legitimately persists beside higher-rank essence [C·R 92]. T3 because it changes save shape.
 - **Depends:** I.3 essence; I.4 breakthroughs.
 - **Native:** hediff stages and the Health tab; psyfocus-style essence gizmo (B31).
 - **Perf:** none beyond today. Recovery is already lazily settled.
@@ -59,6 +63,7 @@ Decision labels follow the [decision register](../../DECISIONS.md): APPROVED, PR
   - Extend the four-quality stock to rank-qualified quality [A].
   - Add **primeval stone absorption** as a short native job that converts stones to essence at the current stage's quality. This gives the stones the springs already produce a real cultivation consumer, and it lets wealthy low-aptitude pawns keep up (aptitude spec constraint).
   - Mortal aperture **Gu capacity** today is 2. Replace it with a rank-and-upkeep policy (Q6).
+  - **Mixed-rank essence (Amendment 1).** After a major breakthrough, essence left in the sea stays and mixes with the new rank's essence [C·R 92]. Remaining balances share capacity and stay spendable. Their wall-nourishment value follows their own, lower quality weight [I]. The Aperture tab shows the mixture (Q4, amended). The balance model finds this has almost no effect on pace, because an attempt spends most of the sea; it matters for accounting, presentation and the Q10 rules.
 - **Reuse:** essence stock in integer billionths; `TrySpendEssence`, `TryUpgradeEssence`; spring stone production and hauling.
 - **Missing:** stone absorption job and its rate (Q5); a capacity policy; rank-qualified quality.
 - **Data:** aperture Hediff.
@@ -77,6 +82,7 @@ Decision labels follow the [decision register](../../DECISIONS.md): APPROVED, PR
   Outcomes are success, failure with a setback, or (owner choice, Q3) injury. **Cultivation methods** are knowledge entries that modify wall nourishment efficiency or recovery. They are physical manuals plus personal study, reusing the B21 pattern. They are not needed in Chunk 6 [A].
 - **Reuse:** Rank 1 advance command; channel jobs; durable refinement process pattern; Moonlight manual book comp.
 - **Missing:** a breakthrough process with save and resume; failure outcomes; Relic Gu species (optional content).
+- **Relic Gu strength (Amendment 1).** In the balance model, one Relic Gu per rank that skips the Upper→Peak wall nearly halves a wealthy cultivator's time to Rank 5 Peak (27.3 → 14.7 RimWorld years). If canon confirms a full minor-stage advance (CR3), keep it and control it through rarity and price, not by weakening the effect (Q3, amended).
 - **Tier:** T3 (an interrupted breakthrough must save and resume).
 - **Consumer:** Chunk 6.
 
@@ -90,13 +96,16 @@ Decision labels follow the [decision register](../../DECISIONS.md): APPROVED, PR
 - **Consumer:** Rank 6 ascension (I-1). **Genuine dependency of 12-31, in minimal form.**
 
 ### I.6 Vital Gu
-- **Canon [C?]:** A Gu Master's first or chosen bonded Gu is their vital Gu. Losing it harms the master.
-- **Design:** A one-field designation on the cultivator record, chosen at the first refinement or by command. Death of the vital Gu applies a backlash hediff [I]. Later, a vital Gu can carry growth (Q9).
-- **Reuse:** refinement allegiance; terminal outcome events.
-- **Missing:** designation, backlash.
+- **Canon:** A Gu Master's bonded vital Gu holds a special place [C]. How a Gu becomes vital, and what its loss does to the master, still need checking [C?, CR8]. **Vital Gu receive special protection when a refinement involving them fails [C·R 106, 494]** (Amendment 1). The exact form of the protection is still to be confirmed (CR8).
+- **Design (amended):**
+  - A one-field designation on the cultivator record. How a Gu becomes vital follows CR8; until then, the first Gu the cultivator refines, or a later choice made by command [I].
+  - **Refinement failure protection:** when a refinement that uses the vital Gu as its base or as an ingredient fails, the vital Gu is never destroyed or consumed. Other inputs follow the method's declared failure outcomes (IV.5). Any backlash on the refiner still applies. Each method states what failure does to the vital Gu (for example, unchanged, or temporarily weakened [I]), so the rule is data, not a special case in code.
+  - Death of the vital Gu from other causes applies a backlash hediff [I, pending CR8]. Vital-Gu growth comes later (Q9).
+- **Reuse:** refinement allegiance; terminal outcome events; per-method failure lists (IV.5).
+- **Missing:** designation, failure protection, backlash.
 - **Data:** cultivator record (one Gu ID).
-- **Tier:** T3 (reference to a Gu ID across custody).
-- **Consumer:** none urgent. Recommend Chunk 8 alongside refinement.
+- **Tier:** T3 (reference to a Gu ID across custody; exactly-once failure outcomes).
+- **Consumer:** **Chunk 8 refinement.** Because Chunk 8 introduces refinement failure (Q20), the protection must arrive with it, or a failed refinement could destroy a vital Gu, contrary to canon (Q9, amended).
 
 ---
 
@@ -132,17 +141,22 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 - **Consumer:** refinement success (Chunk 8).
 
 ### II.4 Path attainment and comprehension
-- **Canon [C?]:** Attainment in a path (Refinement Path, Strength Path and others) has named levels such as master and grandmaster. Attainment governs what a cultivator can deduce, refine and combine. It is distinct from rank and from Dao marks.
-- **Design:** Per-path attainment level, sparse. It is raised by **insight events**: deduction success, a breakthrough, comprehension at special sites, a major refinement success or inheritance study. It is not raised by every job (PA-3 amendment). It gates access and ceilings. The mechanics are OPEN (Q22). P2 holds: implement only with a consumer.
+- **Canon [C?]:** Attainment in a path (Refinement Path, Strength Path and others) has named levels such as master and grandmaster. Attainment governs what a cultivator can deduce, refine and combine. It is distinct from rank and from Dao marks. **Attainment also exists in recognized disciplines that are not cultivation paths, such as flying [C·R 810]** (Amendment 1, II.5).
+- **Design (amended):** One attainment model with two kinds of domain: **path** (Refinement, Moon, Strength and others) and **discipline** (flying first; others only where canon names them). Each domain is a sparse level per cultivator. It is raised by **insight events**: deduction success, a breakthrough, comprehension at special sites, a major refinement success or inheritance study. It is not raised by every job (PA-3 amendment). It gates access and ceilings. The mechanics are OPEN (Q22). P2 holds: implement only with a consumer.
 - **Data:** cultivator record sidecar.
 - **Tier:** T3.
 - **Consumer:** Refinement Path attainment gating advanced recipes (Chunk 8 at earliest). Insight events need an observable hook such as a letter or mote (B32).
+- **Eventual scope (Amendment 1, preserved):** attainment decides what a cultivator can *understand and create*, not only how well they roll. That includes which recipes and killer moves they can deduce or improvise, which methods they can attempt, how they perform in disciplines such as flying, and what they can teach. Initial implementations may expose only a level and a gate.
 
 ### II.5 Attainment disciplines such as flying
-- **Canon [C?]:** Flight in canon comes from Gu, for example wing-type or cloud-type Gu. I am not confident that flying is a canon attainment discipline before Chapter 838 (canon research).
-- **Design [A]:** Treat movement such as flight as a **Gu capability** first, using native pathing and the Odyssey/Royalty jump and flight precedents. Add an attainment dimension only if canon confirms it.
-- **Tier:** T2.
-- **Consumer:** movement Gu content (Chunk 10+).
+- **Canon (amended):** Flight comes from Gu, for example wing-type or cloud-type Gu [C]. **Flying attainment is a recognized attainment discipline [C·R 810].** Whether a flying-attainment holder can fly without a flight Gu, and which other disciplines canon names before Chapter 838, still need checking (CR11, revised).
+- **Design (amended):** Support both:
+  - **Gu capability:** flight Gu grant the movement itself, using native pathing and the Odyssey/Royalty jump and flight precedents.
+  - **Flying attainment:** a discipline domain in the attainment model (II.4). It improves how well a cultivator uses flight Gu, for example speed, control in combat, essence efficiency, and manoeuvres such as evasion or carrying a passenger [I]. It rises through insight events tied to flight, not through every tile flown (PA-3).
+  - Other disciplines are added only where canon names them and a consumer exists (P2).
+- **Data:** the attainment sidecar on the cultivator record (II.4).
+- **Tier:** T2 for flight Gu; T3 once attainment is saved.
+- **Consumer:** flight Gu and flying attainment arrive together in the combat chunk (Chunk 10) or a movement content chunk (Q38).
 
 ### II.6 Teaching, education, transcription and knowledge preservation
 - **Canon [C?]:** Clan academies teach the young. Knowledge is copied, guarded and lost.
@@ -157,6 +171,7 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 - **Compat:** Progression: Education as an optional provider through `IGuEducationProvider` (D4). Never required.
 - **Tier:** T2 for transcription; T3 for teaching state.
 - **Consumer:** academy play (Chunk 11).
+- **Eventual scope (Amendment 1, preserved):** education is more than a learning-speed bonus. The eventual design covers clan academies with cohorts and graduation; master–disciple lineages that pass on specific knowledge and attainment; inheritances as education left by the dead (IX); guarded, stolen and lost knowledge as social stakes (Society Core); and optional mod providers through the seam (D4).
 
 ### II.7 Experimentation and deduction
 - **Canon [C]:** Cultivators improve and invent recipes by deduction. Wisdom Path greatly accelerates it.
@@ -177,6 +192,7 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 ### III.1 Souls and soul foundation
 - **Canon [C]:** Souls have a foundation measured as hundred-man, thousand-man and ten-thousand-man souls, and upward. Soul Path cultivation strengthens it. Some sites and trials temper souls. A strong soul resists soul attacks and supports demanding paths.
 - **Design [I/A]:** A soul-foundation level on the cultivator record. It is a ceiling and resistance stat: it limits concurrent active Gu and killer-move complexity, and resists soul damage. It rises through Soul Path Gu, special sites and trials. Use native psychic sensitivity only as a modifier, never as the store.
+- **Eventual scope (Amendment 1, preserved):** the first implementation may be a foundation level, but soul cultivation is not a number in the long run. The eventual design covers soul damage and healing as medical states; soul attacks and defences as Soul Path Gu and killer moves; soul trials and tempering sites as places to go; and soul-related states of existence (III.7). Each arrives with its own consumer.
 - **Tier:** T3.
 - **Consumer:** Soul Path content and a soul-trial site (Chunk 16). **Not 12-31.**
 
@@ -190,12 +206,14 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 ### III.3 Wisdom Path and deduction
 - **Canon [C]:** Wisdom Path accelerates thinking and deduction. Wisdom Path Gu are rare and valuable.
 - **Design:** Wisdom Path is a multiplier on deduction (II.7) and an attainment track. "Wisdom Path Deduction" stays a candidate work type, not approved (PA-1).
+- **Eventual scope (Amendment 1, preserved):** the multiplier is only the first step. The eventual Wisdom Path covers Wisdom Gu as their own content with costs and risks [C?]; deduction of recipes, killer moves and formations (II.7); inference about other cultivators and factions (what they hold, what they plan) as observable intelligence; and Wisdom Path attainment as its own domain (II.4). It must not collapse into a flat research-speed bonus.
 - **Tier:** T3.
 - **Consumer:** deduction (Refinement II, Chunk 16).
 
 ### III.4 Luck and Luck Path
 - **Canon [C]:** Luck is real in the Gu world and can be observed and manipulated by Luck Path Gu.
-- **Design [A]:** A hidden per-pawn luck modifier that biases a **small, named set of rolls**: breakthrough risk, refinement failure, encounter rarity and loot. It is invisible unless observed by a luck-viewing Gu. That makes Luck Path observable gameplay (B32), not an invisible number. No global luck simulation.
+- **Design [A] (first implementation):** A hidden per-pawn luck value that biases a **small, named set of rolls**: breakthrough risk, refinement failure, encounter rarity and loot. It is invisible unless observed by a luck-viewing Gu. That makes Luck Path observable gameplay (B32), not an invisible number. No global luck simulation.
+- **Eventual scope (Amendment 1, preserved):** the roll bias is the first implementation, not the design ceiling. The eventual Luck Path treats luck as something cultivators can **observe, protect, borrow, take and lose** through Luck Path Gu and methods [C?, CR45]; lets luck shape which opportunities and dangers arrive (encounters, finds, incidents), not only how rolls land; and gives Luck Path its own Gu, killer moves and attainment. Each step needs a consumer and canon checks before it is designed in detail.
 - **Data:** cultivator record, one small value plus its sources.
 - **Tier:** T2.
 - **Consumer:** a Luck Path content chunk; it can arrive after refinement and breakthroughs exist.
@@ -205,7 +223,7 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 
 ### III.6 Lifespan, aging and longevity
 - **Canon [C]:** Lifespan is finite and precious. Longevity Gu add lifespan, and their scarcity drives conflict. Immortals live much longer but are not truly immortal [C?].
-- **Design [A] (OPEN, Q30):** A remaining-lifespan budget on the cultivator record, separate from native biological age. When it is exhausted, an old-age death process begins. Longevity Gu add to the budget. Rank raises the base. Native ageing and Biotech or Ideology age reversal stay cosmetic and medical, not lifespan.
+- **Design [A] (OPEN, Q30, amended):** A remaining-lifespan budget on the cultivator record, separate from native biological age. When it is exhausted, an old-age death process begins. Longevity Gu add to the budget. **No automatic lifespan increase by rank** until canon research confirms how rank, ascension and lifespan relate (CR34; review item 10). Native ageing and Biotech or Ideology age reversal stay cosmetic and medical, not lifespan.
 - **Alternatives:** use native biological age plus age-related death; or no lifespan system at all.
 - **Tier:** T3.
 - **Consumer:** Longevity Gu shortage events (owner direction); immortal motivation. **Not 12-31.**
@@ -301,6 +319,7 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 ### V.1 Individual Gu abilities
 - **Status: IMPLEMENTED** for Moonblade (projectile), Liquor Worm (channel), Stone Skin (sustained toggle) and Boar (bodily cultivation). The cast service, channel contract and sustained hediffs are reusable.
 - **Missing:** NPC use of Gu abilities. This is a large gap: hostile cultivators cannot fight with Gu yet.
+- **Gu above or below the user's rank (Amendment 1, Q10 amended):** no universal hard-coded ban on activating or refining a higher-rank Gu. Each species and each refinement method declares its own requirements, such as a minimum essence quality, a cost multiplier by rank gap, a will or control check, an attainment level, or (for immortal Gu) immortal essence [C]. A default applies when a Def declares nothing: a steep surcharge and a higher failure chance per rank of gap [A]. What canon actually allows is CR4 (expanded). Refinement resistance already grows with Gu rank (`GuRefinementRules`).
 - **Native:** verb and projectile system; ability-like gizmos.
 - **Perf:** cast authorization is per cast, which is fine.
 - **Tier:** T2.
@@ -341,8 +360,8 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 - **Consumer:** combat chunk.
 
 ### V.7 Path compatibility and conflicting Dao marks
-- **Canon [C]:** Dao marks carved on immortals amplify Gu and moves of the same path and interfere with others. Path specialization matters. Mortals carry no Dao marks.
-- **Design:** Dao marks are **immortal-only** (I-2+). They live on the environment and cultivator records, not map state (feasibility P6). A path-affinity tag already exists on species (`pathTags`). For mortals, model path compatibility as attainment synergy only [A].
+- **Canon [C]:** Dao marks amplify Gu and moves of the same path and interfere with others. Path specialization matters. They matter most for immortals. **Amendment 1:** the earlier claim that mortals carry no Dao marks is withdrawn. Mortals are not categorically excluded; how and when they bear Dao marks is to be researched (CR44).
+- **Design (amended):** The Dao-mark store belongs to the **cultivator record at any rank** and to the environment record, never to the immortal tier alone, and never to map state (feasibility P6). Then mortal Dao marks can be added later without a migration. The first consumer is still immortal land development (I-2). Detailed mortal Dao-mark mechanics stay deferred until CR44 and a consumer exist (P2). A path-affinity tag already exists on species (`pathTags`). Until then, mortal path compatibility is modelled as attainment synergy [A].
 - **Tier:** T3.
 - **Consumer:** immortal killer moves and land development.
 
@@ -391,6 +410,7 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 
 ### VI.8 Refinement workshops and industrial supply chains
 - See IV.8. Supply chains are visible native hauling between benches, stockpiles and stations. No abstract production simulator on the loaded map (B32).
+- **Eventual scope (Amendment 1, preserved):** resource industries are a full economy, not output multipliers. They eventually cover spirit-plant agriculture with environmental requirements (VI.1, VI.5); Gu breeding and husbandry beyond Moonlight (VI.7); stone and mineral extraction tied to contested resource points (VI.5); beast husbandry and hunting for ingredients (VI.3); intermediate processing by mortals (VI.4); workshop chains with specialist roles (IV.8); and trade, auctions and stone pricing (X.2). Each is introduced with content, and the [content catalog](11-AMENDMENT-1.md#7-gu-and-resource-content-catalog-gate) is the first planning step.
 
 ### VI.9 Distribution, preservation, rarity and quality
 - **Design:**
@@ -407,17 +427,18 @@ The [immortal delivery plan](05-IMMORTAL-DELIVERY-PLAN.md) covers the delivery s
 
 | System | Canon | Proposed design | First phase |
 |---|---|---|---|
-| Rank 6 ascension | [C] Rank 5 Peak ascends by gathering heaven and earth qi (human qi [C?]). Outcome quality varies. Failure is possible. | Observable ascension event: preparation, a qi gathering visible on the map, a result. Produces the immortal aperture and environment. | I-1 |
+| Rank 6 ascension | [C] Rank 5 Peak ascends by gathering heaven and earth qi (human qi [C?]). Outcome quality varies. Failure is possible. **Ascension brings its own calamity and tribulation, distinct from the recurring ones that follow** (review item 3; form to verify, CR40). | Observable ascension event in phases: preparation, a qi gathering visible on the map, **the ascension calamity and tribulation as defended native threats**, then the result. Produces the immortal aperture and environment (Q36). | I-1 |
 | Higher progression (Ranks 7–9) | [C] Exists. Details after early immortal era are out of scope. | Reserve rank values. No content. | — |
-| Tribulations | [C] Blessed lands face periodic earthly calamities and larger heavenly tribulations. Surviving them grows the land; failure damages or destroys it. | Scheduled native incidents on the **loaded** land (feasibility P6). An abstract resolution when unloaded (later). Announced in advance, so they are observable. | I-2 |
-| Immortal essence | [C] Green grape immortal essence at Rank 6 [C?: later grades]. Not naturally regenerated; obtained from the land and immortal essence stones [C?]. | A second essence resource on the aperture record with its own gizmo (B31). Spent by immortal Gu and land operations. | I-1 |
+| Recurring tribulations | [C] After ascension, blessed lands face periodic earthly calamities and larger heavenly tribulations. Surviving them grows the land; failure damages or destroys it. | Scheduled native incidents on the **loaded** land (feasibility P6). An abstract resolution when unloaded (later). Announced in advance, so they are observable. Distinct from the ascension calamity above. | I-2 |
+| Immortal essence | [C] Green grape immortal essence at Rank 6 [C?: later grades]. **Amended:** an initial amount is generated during ascension [C·R 609], and a healthy immortal aperture periodically generates more by itself [C·R 750]. Immortal essence stones are a further source [C]. The earlier claim that it is not naturally regenerated is withdrawn. | A second essence resource on the aperture record with its own gizmo (B31). **Sources:** the ascension grant; **periodic generation by a healthy land**, with the rate set by land grade and health (calamity damage lowers it) [A]; immortal essence stones from trade (I-4). Spent by land operations, immortal Gu and tribulation defence (Q15, amended). | I-1 |
 | Dao marks | [C] See V.7. | Saved counts per path on the cultivator and environment. First consumer: land development affinity. | I-2 |
-| Immortal apertures and blessed lands | [C] The immortal aperture *is* the blessed land: an internal world with its own time flow and a land spirit. | `ApertureRecord` tier Immortal plus `EnvironmentRecord` (RFC-0005 §8, RFC-0006 §4). Strategy A while owned (S11 experimental). | I-1 |
+| Immortal apertures and blessed lands | [C] The immortal aperture *is* the blessed land: an internal world with its own time flow. (Amended: the earlier "and a land spirit" is withdrawn; see Land spirits.) | `ApertureRecord` tier Immortal plus `EnvironmentRecord` (RFC-0005 §8, RFC-0006 §4). Strategy A while owned (S11 experimental). | I-1 |
+| Placement, ownership, entry and retraction | [C?] The aperture belongs to the immortal's own body. The immortal holds authority inside it, can physically enter and leave, and can take people and things in or put them out (CR41). | **Canonical gameplay, deliberated separately from the probe** (Q37). The probe proved that a separate always-loaded map persists and can be entered by a channel from anywhere, including a caravan. That is technical evidence, not a gameplay ruling. Proposed: while the owner lives, the land has no world-map site and its gate opens where the immortal stands; the immortal enters physically and leaves the outer map; others enter only when the immortal admits them; retraction draws nearby items and consenting or captured pawns in, and releases them at the immortal's position; inside, the immortal has owner authority over land operations and guests. | I-1 (retraction possibly I-2) |
 | Internal time and development | [C] Blessed lands run faster than the outside [C?: ratios]. | Owner direction: native rate while visited; acceleration applied as catch-up on exit, by bounded scheduled settlement (RFC-0006 §8.1, option 2). | I-2 |
-| Land spirits | [C] Each blessed land has a land spirit that manages it. | A non-combat resident pawn or building presence: status, warnings, production reports. Observable (B32). | I-2 |
+| Land spirits | [C?] **Amended:** how land spirits form must be verified before any is proposed for a living immortal's land (review item 9, CR30). The earlier claim that every blessed land has one is withdrawn. | **No land spirit in an ordinary living immortal's aperture** until CR30 is answered. Working assumption [I]: land spirits belong to lands whose immortal has died or left one behind, so they enter with dropped and inherited lands (I-3). Observability for a living immortal comes from their own aperture-sense panel instead: status, warnings and production (Q18, amended). | I-3 (pending CR30) |
 | Grotto-heavens | [C?] A rarer, greater kind of immortal aperture. | Same record with a different kind. Later. | I-5 |
 | Immortal resource economy | [C] Immortals sell land produce for immortal essence stones. | Land production feeds trade (I-4). Initial production is one resource (I-1). | I-1, I-4 |
-| Death, dropped apertures and inheritance | [C] A dead immortal's aperture falls into the world and may be found and claimed. | L3 proven in the probe. Production follows RFC-0006 §9. | I-3 |
+| Death, dropped apertures and inheritance | [C] A dead immortal's aperture falls into the world and may be found and claimed. | L3 proven in the probe. **Minimum dropped-land continuity is part of I-1 (Amendment 1, Q16 amended):** death never erases the land and is never prevented to protect it. Full production, inheritance and annexation follow RFC-0006 §9. | I-1 (minimum), I-3 |
 | Treasure Yellow Heaven | [C] A trading realm accessible to immortals. | Dynamic listings and relevant participants (owner direction), not a global market. | I-4 |
 | Loaded and unloaded simulation | — | L1 path now; L2 production later (S14). | I-1, I-5 |
 

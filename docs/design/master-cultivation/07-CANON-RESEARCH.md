@@ -4,18 +4,20 @@ Part of the [Master Cultivation Design Specification](README.md). Each question 
 
 The register marks these items **[C?]**. The **Needed by** column shows which chunk the answer affects.
 
+**Amendment 1 (2026-12-14).** The independent review answered or narrowed several questions by citing chapters. Those answers are marked **[C·R n]**: accepted as the working basis, but not yet checked against the chapter text by me. An attempt to read the cited chapters online returned no text. New questions CR40–CR48 are at the end.
+
 ## Fundamental cultivation
 
 | # | Question | Needed by |
 |---|---|---|
 | CR1 | How does a major-realm breakthrough work in canon: what triggers it, what is consumed, what fails, and how often does failure injure or kill? | Chunk 6 |
-| CR2 | What happens to remaining lower-rank essence after a major breakthrough? | Chunk 6 |
+| CR2 | What happens to remaining lower-rank essence after a major breakthrough? **Answered [C·R 92]:** it remains and mixes with newly generated higher-rank essence. Still open: whether it can nourish the new rank's walls, and at what value. | Chunk 6 |
 | CR3 | Relic Gu: which ranks exist, what exactly do they advance, and how rare are they? | Chunk 6 |
-| CR4 | Can a Gu Master use or refine a Gu above their own rank, and at what cost? Does higher-rank essence power lower-rank Gu more cheaply? | Chunk 6 |
-| CR5 | How fast do ordinary Gu Masters typically progress? What ranks are typical for clan elders, leaders and the strongest mortals of a Southern Border clan? | Chunk 6 balance |
+| CR4 | **Expanded (Amendment 1):** Can a Gu Master use or refine a Gu above their own rank, and at what cost? Which limits are general and which are specific to a species or method (essence quality, will, attainment, immortal essence)? Does higher-rank essence power lower-rank Gu more cheaply? The design must not assume a universal ban. | Chunk 6 |
+| CR5 | How fast do ordinary Gu Masters typically progress? What ranks are typical for clan elders, leaders and the strongest mortals of a Southern Border clan? **Start with the Gu Yue clan's expectations in Chapter 4** (review), which anchor the [balance model](09-BALANCE-MODEL.md). | Chunk 6 balance |
 | CR6 | Primeval stone absorption: how fast is it, and is there a limit or side effect? | Chunk 6 |
 | CR7 | Does aperture size or essence capacity change with rank, or only essence quality? | Chunk 6 |
-| CR8 | Vital Gu: what exactly makes a Gu "vital", and what happens to the master when it dies? | Chunk 8 |
+| CR8 | Vital Gu: what exactly makes a Gu "vital", and what happens to the master when it dies? **Partly answered [C·R 106, 494]:** vital Gu receive special protection when a refinement involving them fails. Still open: the exact form of that protection. | Chunk 8 |
 | CR9 | Extreme physiques: the list known before Chapter 838, the doom mechanism, its timing and the known countermeasures. | Later |
 
 ## Knowledge and progression
@@ -23,7 +25,7 @@ The register marks these items **[C?]**. The **Needed by** column shows which ch
 | # | Question | Needed by |
 |---|---|---|
 | CR10 | The named attainment levels and when the novel introduces the concept. | Chunk 8 |
-| CR11 | Is flight an attainment discipline, or purely Gu-granted, in the portion read? | Chunk 10+ |
+| CR11 | **Answered in part [C·R 810]:** flying attainment exists as an attainment discipline. Still open: what it does without a flight Gu, its levels, and which other disciplines canon names before Chapter 838. | Chunk 10+ |
 | CR12 | How are recipes recorded and transmitted among mortal clans (books, scrolls, oral, Gu-based)? | Chunk 8 |
 | CR13 | How does deduction work for mortals versus immortals? | Refinement II |
 
@@ -52,16 +54,16 @@ The register marks these items **[C?]**. The **Needed by** column shows which ch
 |---|---|---|
 | CR23 | Ascension: the role and source of heaven qi, earth qi and human qi, and how their balance determines the result. | I-1 |
 | CR24 | Blessed-land grades and how ascension determines them. | I-1 |
-| CR25 | Can a fresh immortal regenerate immortal essence, or only obtain it from the land and from immortal essence stones? | I-1 |
+| CR25 | **Answered [C·R 609, 750]:** initial immortal essence is generated during ascension, and a healthy immortal aperture periodically generates more. Still open: amounts and intervals (CR42). | I-1 |
 | CR26 | Immortal essence grades for Ranks 6, 7 and 8 (colour and name). | I-1, I-2 |
 | CR27 | What happens to a new immortal's mortal Gu at ascension? | I-1 |
 | CR28 | Typical time-flow ratios of early blessed lands. | I-2 |
-| CR29 | Earthly calamity and heavenly tribulation intervals, forms and consequences for a young blessed land. | I-2 |
-| CR30 | Land spirits: how they form and what they can do. | I-2 |
+| CR29 | **Recurring** earthly calamity and heavenly tribulation intervals, forms and consequences for a young blessed land. The ascension calamity is CR40. | I-2 |
+| CR30 | **Priority raised (review item 9):** how do land spirits form? Does a living immortal's own aperture have one, or only lands whose immortal has died? What can they do? No land spirit is proposed for a living immortal until this is answered. | I-1/I-3 |
 | CR31 | Grotto-heavens versus blessed lands: what distinguishes them. | I-5 |
 | CR32 | What a dead immortal's aperture becomes, and how another immortal claims or annexes it. | I-3 |
 | CR33 | Treasure Yellow Heaven access rules and its currency. | I-4 |
-| CR34 | Immortal lifespan compared with mortal lifespan, and the role of Longevity Gu. | Later |
+| CR34 | **Revised (review item 10):** does rank or ascension change lifespan at all, and how? Immortal lifespan compared with mortal lifespan, and the role of Longevity Gu. No automatic rank-based increase is designed until this is answered. | Later |
 
 ## Society and world
 
@@ -72,6 +74,20 @@ The register marks these items **[C?]**. The **Needed by** column shows which ch
 | CR37 | Beast king tiers and their numbers; desolate beasts' relationship to immortal ranks. | Chunk 14 |
 | CR38 | Region walls: how travel between regions is restricted. | Chunk 14 |
 | CR39 | Righteous and demonic alignment: concrete social consequences in clan life. | Chunk 11, 14 |
+
+## Added by Amendment 1
+
+| # | Question | Needed by |
+|---|---|---|
+| CR40 | The **ascension** calamity and tribulation: what threatens the ascending cultivator, in what order, for how long, whether others can help defend, and how the result affects the land. | I-1 |
+| CR41 | Immortal aperture placement and access: where the aperture "is" while the immortal lives; how the immortal physically enters and leaves; who else can enter and how; how the immortal takes people and things in or puts them out (retraction); what authority the immortal has inside. | I-1 |
+| CR42 | Periodic immortal essence generation in a healthy aperture (Chapter 750 per review): interval, amount, and what raises or lowers it. | I-1 |
+| CR43 | Which Gu and resources canon gives Rank 1 and Rank 2 refinement, with recipes, ingredients and chapter references, for the content catalog. | Chunk 8 gate |
+| CR44 | Mortal Dao marks: whether, how and when mortal Gu Masters bear Dao marks before Chapter 838. | Later |
+| CR45 | Luck Path before Chapter 838: how luck is observed, protected, borrowed, taken or lost. | Later |
+| CR46 | Primeval stone value: how much essence one stone restores for a Rank 1 Gu Master, and how prices compare to Gu. | Chunk 6 balance |
+| CR47 | Rank-gap examples: cases where a Gu Master activated or refined a Gu above their rank, and what it cost. Feeds CR4. | Chunk 6 |
+| CR48 | How long canon breakthroughs between ranks take for clan members of each aptitude grade, for the balance model's anchors. Feeds CR5. | Chunk 6 balance |
 
 ## Reserved (spoiler-controlled)
 Dream realms and Fate are not researched. They wait for a separate owner deliberation with explicit spoiler consent.

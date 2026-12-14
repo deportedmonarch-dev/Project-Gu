@@ -17,7 +17,10 @@ Part of the [Master Cultivation Design Specification](README.md). **Status: PROP
 | A9 | **Breakthrough and ascension processes** that save mid-channel and resume twice. | Chunks 6, 7 | Low | High | Reuse the durable process and event-key pattern from refinement and Slice 0 |
 | A10 | **Immortal Gu uniqueness** violated by a race between creation paths. | I-2 | Low | High | Check the index inside the registry transaction; rebuild the index from records on load |
 | A11 | **Canon drift.** Unverified details become rules. | All | Medium | Medium | [C?] labels; [canon research](07-CANON-RESEARCH.md) before each chunk; balance in Defs, not code |
-| A12 | **Dropped-land gap.** I-1 without death handling could erase a land. | I-1 | Medium | High | Q16; the fallback refuses deletion |
+| A12 | **Dropped-land gap.** I-1 without death handling could erase a land. | I-1 | Low (amended) | High | Amendment 1: minimum dropped-land continuity is required in I-1 (Q16); the fallback can no longer defer it or refuse death |
+| A13 | **I-1 schedule overrun** (Amendment 1). The ascension tribulation, essence generation, placement and entry rules and the dropped-land minimum add about two days. | I-1 | High | Medium (date, not scope) | Finish the I-1 detailed design during Chunk 6; second worker for Chunk 8 (Q2); fallback trims only inside each item; the date moves before the scope does |
+| A14 | **Rank 1 re-base** (Q8). Changing provisional Rank 1 requirements alters accepted fixtures and lengthens in-progress walls in existing saves. | Chunk 6 | Medium | Medium | Saved paid nourishment and stage stay valid (no loss); update the RankOne fixtures; owner acceptance; pace exposed as a mod setting |
+| A15 | **Unchecked chapter citations** (Amendment 1). [C·R n] items rest on the review's citations, not on a reading of the text. | Chunks 6–8, I-1 | Low | Medium | Keep the label; confirm against the text when available; data-driven rules make corrections cheap |
 
 ## 6.2 Performance risks
 
