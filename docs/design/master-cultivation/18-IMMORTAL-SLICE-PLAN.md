@@ -147,7 +147,8 @@ None is authorized by this plan. Each has a time box and a stop rule.
 - ambitious per-unit targets;
 - the reproducible benchmark fixture;
 - the time box and stop rule;
-- the measured floor beside the result.
+- the measured floor beside the result;
+- the default target of 100× unless the brief sets another, with frozen acceptance tests and workloads (owner protocol).
 
 R3, R6 and R7 are investigations, not performance work, and keep their simple form.
 
