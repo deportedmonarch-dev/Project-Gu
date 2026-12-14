@@ -63,6 +63,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         else if (ClanSession) StartClanSessionGame();
         else if (GenCommandLine.CommandLineArgPassed("gupriority0bootstrap"))
             Run(() => GameDataSaveLoader.SaveGame(SaveName), "bootstrap");
+        else if (Qa01LongRun) Run(ExerciseQa01LongRun, "new");
         else if (HuntingZones) Run(ExerciseHuntingZones, "new");
         else if (Hunters) Run(ExerciseHunters, "new");
         else if (Hunting) Run(ExerciseHunting, "new");
@@ -87,6 +88,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         else if (GenCommandLine.CommandLineArgPassed("gumanagedproductionvisual")) springCultivationVisual = ManagedProductionVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("guspringcultivationupgrade")) Run(VerifySpringCultivationUpgrade, "upgrade");
         else if (GenCommandLine.CommandLineArgPassed("guspringresearchexistingsave")) Run(VerifySpringResearchExistingSave, "reload");
+        else if (Qa01LongRun) Run(VerifyQa01LongRunReload, "reload");
         else if (ManagedProductionFixture) Run(VerifyManagedProductionReload, "reload");
         else if (SpringCultivationFixture) Run(VerifySpringCultivationReload, "reload");
         else if (Fr01bFixture) Run(VerifyFr01bReload, "reload");
