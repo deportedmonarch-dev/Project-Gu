@@ -11,6 +11,9 @@ namespace ProjectGu.Underground
     public sealed class JobDriver_GuPocketProbeTravel : JobDriver
     {
         private bool Hauling => job.def == GuPassageHaulDefOf.GU_PassageHaulTravel;
+        private bool SpringWork => job.def == GuSpringTravelDefOf.GU_TravelForSpringWork
+            || job.def == GuSpringTravelDefOf.GU_TravelForSpringNourishment
+            || job.def == GuSpringTravelDefOf.GU_ReturnFromSpring;
         private Building_GuPocketProbeEndpoint Endpoint => job.targetA.Thing as Building_GuPocketProbeEndpoint;
 
         public override bool TryMakePreToilReservations(bool errorOnFailed) =>
@@ -35,6 +38,10 @@ namespace ProjectGu.Underground
                 if (Hauling)
                 {
                     if (!GuPassageHauling.TryTravel(pawn, Endpoint)) EndJobWith(JobCondition.Incompletable);
+                }
+                else if (SpringWork)
+                {
+                    if (!GuSpringTravel.TryCross(pawn, job, Endpoint)) EndJobWith(JobCondition.Incompletable);
                 }
                 else if (!TryTravel(pawn, Endpoint, out string reason))
                     Messages.Message(reason, MessageTypeDefOf.RejectInput, false);

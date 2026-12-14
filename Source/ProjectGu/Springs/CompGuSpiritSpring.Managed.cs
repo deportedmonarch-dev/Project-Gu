@@ -115,6 +115,9 @@ namespace ProjectGu.Springs
                 && brood.Offspring.MatureCount + Retained(species).Count() > brood.Reserve;
         }
 
+        internal bool CanHarvestFor(Pawn worker) => CanHarvest(ManagedMoonlight)
+            && Registry.AllowsAccess(GuAccessOperation.Collect, worker, null);
+
         internal IntVec3 ManagedOutputCell() => GenRadial.RadialCellsAround(parent.Position, 6f, false)
             .FirstOrDefault(cell => GuIndividualRegistry.CanPlaceDormant(parent.Map, cell, null)
                 && !parent.Map.reservationManager.IsReserved(cell),
@@ -125,8 +128,7 @@ namespace ProjectGu.Springs
             var cell = ManagedOutputCell();
             var source = GuIndividualRegistry.ForManagedSpring(this);
             var brood = ManagedBroodFor(ManagedMoonlight);
-            if (!cell.IsValid || !CanHarvest(ManagedMoonlight) ||
-                !Registry.AllowsAccess(GuAccessOperation.Collect, worker, null) ||
+            if (!cell.IsValid || !CanHarvestFor(worker) ||
                 !GuIndividualRegistry.TryPrepareSourceRequest(source, ManagedMoonlight, GuSourceTriggers.ManagedHarvest, null,
                     $"harvest:{HabitatId}:{brood.Offspring.Revision}", out var request))
                 return false;

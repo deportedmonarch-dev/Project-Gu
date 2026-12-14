@@ -11,4 +11,14 @@
     <fixedBillGiverDefs><li>GU_SpiritSpring</li></fixedBillGiverDefs>
     <requiredCapacities><li>Manipulation</li></requiredCapacities>
   </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>GU_TravelForSpringNourishment</defName>
+    <label>travel to nourish spirit springs</label>
+    <giverClass>ProjectGu.Underground.WorkGiver_TravelForSpringNourishment</giverClass>
+    <workType>GU_Cultivation</workType>
+    <priorityInType>109</priorityInType>
+    <verb>travel to nourish</verb>
+    <gerund>travelling to nourish</gerund>
+    <requiredCapacities><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
 </Defs>

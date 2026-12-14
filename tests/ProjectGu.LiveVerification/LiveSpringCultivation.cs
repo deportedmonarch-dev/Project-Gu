@@ -61,6 +61,16 @@ public sealed partial class LiveLifecycleChecks
         var entry = Pits(home).Single();
         EnterFixtureSpring(cultivator, entry);
         var map = cultivator.Map;
+        if (ManagedProductionFixture)
+        {
+            TransferToFixture(cultivator, home, EmptyCargoCell(home, entry.Position, null, 4));
+            Current.Game.CurrentMap = home;
+            Check(map.mapPawns.FreeColonistsSpawnedCount == 0, "The spring map had no player pawns before viewing");
+            entry.GetGizmos().OfType<Command_Action>().Single(command => command.defaultLabel == "View spirit spring").action();
+            Check(Find.CurrentMap == map && cultivator.Map == home,
+                "The entrance command focused the existing spring without sending a pawn");
+            TransferToFixture(cultivator, map, EmptyCargoCell(map, SpringOn(map).parent.Position, null, 5));
+        }
         map.fogGrid.ClearAllFog();
         Current.Game.CurrentMap = map;
         var spring = SpringOn(map);
@@ -164,7 +174,7 @@ public sealed partial class LiveLifecycleChecks
             "The host plant grew and every new Orchid occupied suitable habitat");
         Check(spring.Reserve == stones, "Nourishment never changed the finite primeval reserve");
         File.WriteAllText(SpringCultivationState, JsonSerializer.Serialize(Snapshot(spring, cultivator)));
-        if (ManagedProductionFixture) ExerciseManagedProduction(spring, cultivator);
+        if (ManagedProductionFixture) ExerciseManagedProduction(spring);
         GameDataSaveLoader.SaveGame(SaveName);
     }
 
@@ -344,8 +354,9 @@ public sealed partial class LiveLifecycleChecks
         }
         var saved = JsonSerializer.Deserialize<SpringCultivationSnapshot>(File.ReadAllText(SpringCultivationState));
         var cultivator = SpringWorker(saved);
-        var spring = SpringOn(cultivator.Map);
-        VerifySpringNavigation(Home, cultivator.Map);
+        Check(GuSpringTravel.TryDestination(Pits(Home).Single(), true, out var below), "The saved entrance still links to the spring");
+        var spring = SpringOn(below.Map);
+        VerifySpringNavigation(Home, below.Map);
         var table = (Building_GuSpiritSpring)spring.parent;
         Check(Snapshot(spring, cultivator) == saved && GuMoonlightStudy.Research.IsFinished &&
             Current.Game.GetComponent<GuMoonlightStudy>().Learned &&
@@ -353,7 +364,16 @@ public sealed partial class LiveLifecycleChecks
             "Fresh process retained exact spring reserves, scheduled dissipation and research without a manual");
         var bill = table.BillStack.Bills.OfType<Bill_GuSpringNourishment>().Single(b => b.recipe == NourishGuYue);
         Check(bill.repeatMode == BillRepeatModeDefOf.Forever, "The native repeat bill survived the fresh process");
+        var home = Home;
+        var entrance = Pits(home).Single();
+        if (cultivator.Map != home)
+            TransferToFixture(cultivator, home, EmptyCargoCell(home, entrance.Position, null, 4));
+        for (int hour = 0; hour < 24; hour++) cultivator.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
+        foreach (var other in PawnsFinder.AllMaps_FreeColonistsSpawned.Where(pawn => pawn != cultivator
+            && pawn.workSettings?.Initialized == true && !pawn.WorkTypeIsDisabled(GuCultivationWork.Type)))
+            other.workSettings.SetPriority(GuCultivationWork.Type, 0);
         AwaitCultivationBill(cultivator, bill);
+        Check(cultivator.Map == below.Map, "The surface cultivator reached the spring autonomously after reload");
         int before = spring.GuYueNourishment;
         TickUntil(() => spring.GuYueNourishment > before, 3500, "Specialized production replenished its reserve after reload");
     }
@@ -398,8 +418,8 @@ public sealed partial class LiveLifecycleChecks
     {
         var saved = JsonSerializer.Deserialize<SpringCultivationSnapshot>(File.ReadAllText(SpringCultivationState));
         var cultivator = SpringWorker(saved);
-        var spring = SpringOn(cultivator.Map);
-        var map = cultivator.Map;
+        var map = Find.Maps.Single(GuPocketSiteDef.IsSpringCavern);
+        var spring = SpringOn(map);
         var globe = (MainButtonWorker_ToggleWorld)MainButtonDefOf.World.Worker;
         foreach (var origin in new[] { Home, map })
         {

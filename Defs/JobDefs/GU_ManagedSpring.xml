@@ -1,6 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
   <JobDef>
+    <defName>GU_TravelForSpringWork</defName>
+    <driverClass>ProjectGu.Underground.JobDriver_GuPocketProbeTravel</driverClass>
+    <reportString>going to collect mature Gu.</reportString>
+  </JobDef>
+  <JobDef>
+    <defName>GU_ReturnFromSpring</defName>
+    <driverClass>ProjectGu.Underground.JobDriver_GuPocketProbeTravel</driverClass>
+    <reportString>returning to the surface.</reportString>
+  </JobDef>
+  <JobDef>
     <defName>GU_RetainMoonlight</defName>
     <driverClass>ProjectGu.Springs.JobDriver_RetainMoonlight</driverClass>
     <reportString>bringing a founder to TargetB.</reportString>

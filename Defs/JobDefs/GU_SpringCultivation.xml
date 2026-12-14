@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
   <JobDef>
+    <defName>GU_TravelForSpringNourishment</defName>
+    <driverClass>ProjectGu.Underground.JobDriver_GuPocketProbeTravel</driverClass>
+    <reportString>going to nourish the spirit spring.</reportString>
+  </JobDef>
+  <JobDef>
     <defName>GU_NourishAtSpring</defName>
     <driverClass>ProjectGu.Springs.JobDriver_GuNourishSpring</driverClass>
     <reportString>Nourishing the spirit spring.</reportString>

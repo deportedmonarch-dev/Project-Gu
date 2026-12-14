@@ -81,6 +81,17 @@ namespace ProjectGu.Underground
         {
             foreach (Gizmo gizmo in base.GetGizmos())
                 yield return gizmo;
+            if (GuSpringTravel.TryDestination(this, true, out _))
+                yield return new Command_Action
+                {
+                    defaultLabel = "View spirit spring",
+                    defaultDesc = "View this entrance's underground spring.",
+                    icon = def.uiIcon,
+                    action = () =>
+                    {
+                        if (GuSpringTravel.TryDestination(this, true, out var below)) CameraJumper.TryJump(below);
+                    }
+                };
             if (GuPocketProbeComponent.TryGetIndependentEndpoint(this, out var haulSite, out _) && GuPassageHauling.Supports(haulSite))
             {
                 var hauling = GuPassageHauling.HaulingFor(haulSite);

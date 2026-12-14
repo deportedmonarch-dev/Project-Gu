@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThinkTreeDef>
+    <defName>GU_ReturnFromSpringWhenIdle</defName>
+    <insertTag>Humanlike_PostMain</insertTag>
+    <thinkRoot Class="ProjectGu.Underground.JobGiver_SpringReturn" />
+  </ThinkTreeDef>
+</Defs>

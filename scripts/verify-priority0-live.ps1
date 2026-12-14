@@ -1154,7 +1154,7 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
                 '5b-globe-surface', '5b-globe-spring', '5b-jump-menu-surface', '5b-jump-menu-spring',
                 '5b-research-manual', '5b-awakening-walk', 'spring-cultivation-visual'
             }
-            'ManagedProduction' { 'managed-production', '5b-founder-walk' }
+            'ManagedProduction' { 'spring-view-command', 'managed-production', '5b-founder-walk' }
             'FeedingArt' {
                 foreach ($ground in 'soil', 'slate') {
                     foreach ($light in 'day', 'lamplight') {

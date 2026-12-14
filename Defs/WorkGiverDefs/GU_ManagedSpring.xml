@@ -10,4 +10,14 @@
     <gerund>harvesting managed Gu at</gerund>
     <requiredCapacities><li>Manipulation</li></requiredCapacities>
   </WorkGiverDef>
+  <WorkGiverDef>
+    <defName>GU_TravelForManagedGu</defName>
+    <label>travel to harvest managed Gu</label>
+    <giverClass>ProjectGu.Underground.WorkGiver_TravelForManagedGu</giverClass>
+    <workType>PlantCutting</workType>
+    <priorityInType>94</priorityInType>
+    <verb>travel to harvest</verb>
+    <gerund>travelling to harvest</gerund>
+    <requiredCapacities><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
 </Defs>

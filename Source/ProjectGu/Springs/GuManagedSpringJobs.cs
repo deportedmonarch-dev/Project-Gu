@@ -69,7 +69,7 @@ namespace ProjectGu.Springs
 
         public override bool HasJobOnThing(Pawn pawn, Thing thing, bool forced = false) =>
             pawn.IsColonistPlayerControlled && !thing.IsForbidden(pawn)
-            && thing.TryGetComp<CompGuSpiritSpring>() is { } spring && spring.CanHarvest(CompGuSpiritSpring.ManagedMoonlight)
+            && thing.TryGetComp<CompGuSpiritSpring>() is { } spring && spring.CanHarvestFor(pawn)
             && spring.ManagedOutputCell().IsValid && pawn.CanReserve(thing, ignoreOtherReservations: forced);
 
         public override Job JobOnThing(Pawn pawn, Thing thing, bool forced = false) =>
