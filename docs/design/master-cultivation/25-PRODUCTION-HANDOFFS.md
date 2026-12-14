@@ -1,6 +1,6 @@
 # 25. Production handoffs after Q2 (Tracks A and B)
 
-Status: **prepared 2026-12-14 after the owner's Q2 authorization.** Workers start only after the owner accepts the combined candidate and the production base is recorded (25.1). The ChatGPT review amendments R1–R8 apply throughout. This file does not reopen design decisions.
+Status: **in force.** The owner accepted the combined candidate as the production base on 2026-12-14 ([S28](../../DECISIONS.md#strategy-and-process)). The exact `production/base` commit is in the launch record (`~/.projectgu/ops/PRODUCTION-LAUNCH.md`) and is added to the register with the first integration commit. The ChatGPT review amendments R1–R8 apply throughout. This file does not reopen design decisions.
 
 ## 25.1 Production base
 
@@ -195,3 +195,17 @@ Claude runs the approval supervisor (`~/.projectgu/ops/supervisor/supervisor.js`
   Ratified scope and persistence are not cut to meet the date.
 - **Next owner acceptance checkpoint:** A1 and B1 together in one disposable-copy native build, played by the owner. The test is to see a cultivator's ladder and stock after migration, then place a blessed land, walk in and retract it.
 - **G1–G10** (file 18.4) remain stage-specific decisions, each needed only before its stage. No further questionnaire is needed before the environment foundation (R8).
+
+## 25.9 Freeze record (2026-12-14)
+
+The semantics of K-A and K-B are frozen as written in [20](20-SHARED-INTERFACES.md) (I1, I2, I9, I10, I11, I17), [18.3.1–18.3.3](18-IMMORTAL-SLICE-PLAN.md) and 25.2. The following are frozen now:
+
+| Item | Track A | Track B |
+|---|---|---|
+| Source folder | Existing aperture files plus `Cultivation/` and `Progression/` for new types | `Immortal/` |
+| New Def names | Existing names kept; new ones `GU_Cultivation*`, `GU_Progression*`, `GU_Essence*` | `GU_Immortal*`, `GU_BlessedLand*` |
+| New Scribe keys | `guCultivation*`, `guProgression*`, `guEssence*`; existing keys never renamed | `guImmortal*` |
+| Save root | Its own sub-object under `GuWorldComponent`, registered through the integration owner | Its own `GameComponent` (`GuImmortalEnvironments`) or a sub-object, registered through the integration owner |
+| Harmony | New patches listed in the checkpoint report; none on methods the other track patches | Same |
+
+**Each track's first commit** contains only the contract code: interfaces, value types, events, the test double, and an XML-documented summary of semantics. It has no feature behaviour. The integration owner reviews it and records the freeze in 20. Feature code starts after that review. A later change to a frozen contract needs the integration owner's agreement and a note to the other track.
