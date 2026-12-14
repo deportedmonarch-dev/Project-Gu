@@ -1,0 +1,105 @@
+# 4. Playable development chunks and the Chunk 6 recommendation
+
+Part of the [Master Cultivation Design Specification](README.md). **Status: PROPOSED. No chunk is authorized by this document.**
+
+Chunk numbering continues from the assignment, which starts at Chunk 6. Immortal-track chunks also carry their phase label (I-1 to I-5) from the [immortal delivery plan](05-IMMORTAL-DELIVERY-PLAN.md).
+
+## 4.1 Sequencing principles
+
+1. **Critical path first, without hollowing.** The December objective needs Ranks 2–5 and ascension. Each chunk on that path must still be playable on its own (S3, S5).
+2. **Spend existing foundations.** Identity, custody, feeding and ecology are strong. Progression and conflict are thin ([coverage](02-DEPENDENCIES-AND-COVERAGE.md#23-implementation-coverage)). Favour chunks that turn the former into the latter.
+3. **Group T3 work.** Each chunk adds at most one or two new save shapes, so one fresh-process campaign covers them.
+4. **Two tracks converge (S4).** Track A: mortal progression and production. Track B: immortal environments. Shared systems (rank, essence, custody) land on Track A first.
+5. **Each chunk names its consumer, its tier and what it leaves out.**
+
+## 4.2 Proposed sequence
+
+Estimates are **inferences** from recent throughput: 5B, spring completion and the combined candidate each took a few working days including native verification. They are not commitments.
+
+| Chunk | Track | Name | Player gets | Key new systems | Tier | Estimate | Target window |
+|---|---|---|---|---|---|---|---|
+| **6** | A (critical path) | **The cultivation ladder** | Ranks 1–5, breakthroughs, stone absorption, essence display, a Cultivate schedule | Generalized rank stock, breakthrough process, schedule pursuit | T3 | 4–6 days | Dec 15–20 |
+| **7 (I-1)** | B | **Ascension and the first blessed land** | Rank 6 ascension, immortal essence, an enterable loaded blessed land with one production | Environment and immortal aperture records (probe promoted), qi profile | T3 + T4 measurement | 6–8 days | Dec 20–31 |
+| **8** | A | **Refinement workshop I** | Recipes with several methods; personal and station refinement; manuals and personal knowledge; proficiency; first Rank 2 Gu by fusion and advancement | Knowledge store, recipe Defs, Gu-as-ingredient custody, PA-9 gating proof | T3 | 6–8 days | Parallel with 7 if a second worker is approved (Q2), otherwise early January |
+| 9 (I-2) | B | **The living blessed land** | Land spirit, accelerated time, announced earthly calamities, first Dao marks, the first immortal Gu | Clock catch-up, tribulation incidents, uniqueness index | T3/T4 | 6–8 days | January |
+| 10 | A | **Combat cultivators** | Hostile and allied NPC cultivators who fight with Gu; first mortal killer moves; beast phantoms | NPC aperture generation, AI Gu use, killer-move Defs | T2/T3 | 6–8 days | January |
+| 11 | A + Society Core | **Clan academy** | Teaching sessions, transcription, contribution rewards from clan Gu storage, specialist roles | Teaching session, Society Core duty hooks | T3 | 5–7 days | January–February |
+| 12 (I-3) | B | **Death and inheritance** | Dropped blessed lands in production, mortal inheritance sites, dying-cultivator choices | Promote the L3 path; inheritance generation from real history | T3 | 5–7 days | January–February |
+| 13 | A | **Formations and defences** | Village formations with installed Gu; concealment and investigation | `Formation` container, cached area effects | T3 | 5–7 days | February |
+| 14 | A | **Regional world I** | Beast kings and tides, variant humans, regional factions and auctions | Native animals and xenotypes; sparse leaders | T2/T3 | 8–10 days | February |
+| 15 (I-4) | B | **Immortal economy** | Treasure Yellow Heaven listings, immortal essence stones, immortal refinement | Listing generator, immortal Gu circulation | T3 | 6–8 days | February–March |
+| 16 | A | **Soul and wisdom** | Soul foundation, soul trial site, Wisdom Path deduction | Soul stat, deduction jobs | T3 | 6–8 days | March |
+| 17 (I-5) | B | **Scale and grotto-heavens** | Several lands without loading them all; abstract NPC lands; grotto-heavens | L2 production design and verification | T4 | Research first | After a dedicated probe |
+
+Later, not sequenced: extreme physiques, lifespan and longevity, luck, Refinement II (deduction, experimentation, industrial lines), Spring Autumn Cicada, Heaven's Will storyteller, and the reserved dream and fate topics.
+
+## 4.3 Chunk 6 recommendation: the cultivation ladder
+
+### Why this chunk
+- It is the **only** missing mortal dependency of ascension (S3 objective 2).
+- Rank feeds refinement limits, Gu use, NPC strength, Gu capacity and ascension. Doing it first stops each later consumer from inventing its own rank rule.
+- It activates two **already ratified** items that wait for "meaningful expanded cultivation gameplay": the B31 essence display and the PA-7 Cultivate schedule.
+- It gives the springs' primeval stones the cultivation use they have in canon.
+- It is mostly an extension of accepted code (`Hediff_Aperture`, Rank 1 stages, channel jobs, the Aperture tab). The risk is concentrated in one save migration.
+
+### Contents
+
+| # | Feature | Detail | Decision needed |
+|---|---|---|---|
+| 6.1 | **Ranks 1–5, four stages each** | Generalize `RankOneStage` to rank and stage. Each rank has its own essence colour from `GuApertureRankDef`, its own wall requirements and its own quality weights. The existing Rank 1 numbers remain unchanged. | Q8 pace |
+| 6.2 | **Major breakthrough** | At Peak with a complete wall, **Attempt breakthrough** starts a timed, saved process: a channel of a few in-game hours with visible effects. Inputs: essence in the sea, stones carried, location, aptitude and optional aid. Outcomes: success, setback (wall progress lost, a temporary "aperture strain" hediff) or, if the owner chooses, injury. Interruption preserves progress. | Q3, Q4 |
+| 6.3 | **Rank-qualified essence** | The stock records rank and stage quality. Ability and refinement costs follow the rule chosen for Gu above or below the user's rank. | Q10 |
+| 6.4 | **Primeval stone absorption** | A native job: hold a stack and absorb it over a short duration into essence at the current quality. Exactly one stack decrement per committed unit. Usable by command, and autonomously during Cultivate time if the pawn is allowed to use clan stones (default-allow seam, C2). | Q5 |
+| 6.5 | **Essence display (B31)** | A psyfocus-style gizmo: units or percentage, rank colour and stage. Works without Royalty or the full Aperture tab. Accounts for capacity and quality, and leaves room for immortal essence. | — (ratified) |
+| 6.6 | **Cultivate schedule (PA-7)** | A `TimeAssignmentDef` "Cultivate" and a rate-limited think-tree giver. During Cultivate hours an awakened pawn chooses: nourish walls, absorb stones (if allowed), or attempt a breakthrough (only if the player has allowed autonomous breakthroughs for that pawn). It yields to needs, danger and duties (PA-5, PA-7). Verify schedule persistence and missing-Def behaviour, as PA-7 requires. | Q7 |
+| 6.7 | **Aperture Gu capacity** | Replace the fixed two-Gu limit with the chosen policy. Recommendation: no hard slot count; essence and feeding upkeep constrain it, with a large technical safety cap. | Q6 |
+| 6.8 | **Presentation** | Aperture tab shows rank and stage, the breakthrough readiness and the risk preview with reasons. The orb renderer recolours by rank (grayscale art already supports this). Breakthrough effects use restrained native motes and flecks. | Owner art review (B28) |
+| 6.9 | **Development tools** | Development-mode set-rank and fill-wall actions, so ascension can be tested without days of play. Gated like other development fixtures. | — |
+| 6.10 | **Optional content: Relic Gu** | Consumable Gu that raise one minor stage at its own rank [C?]. Rare in the wild and from traders. Gives the stone and Gu economy a breakthrough aid. Uses existing consumption outcomes. | Q3 (include or not) |
+
+### Explicitly excluded from Chunk 6
+Recipe refinement, the knowledge store, proficiency, attainment, Rank 2+ Gu species (except optional Relic Gu), NPC cultivators with higher ranks, Dao marks, ascension and any new work type.
+
+### Provisional balance sketch (for Q8)
+
+Today, Rank 1 needs 120 raw units at its own qualities (24 + 40 + 56). If each rank multiplies the raw requirement by *k*, the total from awakening to Rank 5 Peak is 120 × (1 + k + k² + k³ + k⁴) raw units.
+
+| *k* | Raw units to Rank 5 Peak | Continuous B-grade recovery alone (6 per hour) | In RimWorld years (60 days) |
+|---|---:|---:|---:|
+| 3 | 14,520 | ≈ 101 days | ≈ 1.7 |
+| 4 | 40,920 | ≈ 284 days | ≈ 4.7 |
+| 5 | 93,720 | ≈ 651 days | ≈ 10.8 |
+
+Two further effects decide the real pace:
+- **Time, not essence, can become the limit.** At today's work rate of 10 raw units per hour, a B-grade pawn needs about 14 hours of nourishment a day to spend everything it recovers. A sensible Cultivate schedule is 4–6 hours. **Recommendation:** scale the nourishment rate with rank, so a resourced cultivator is limited by essence and stones, not by hours.
+- **Stones are the accelerator.** A wealthy or spring-rich clan should progress markedly faster, as the aptitude spec requires.
+
+**Recommendation:** *k* = 4, with stones able to roughly double the pace. That puts Rank 5 within a twenty-year campaign for dedicated, resourced cultivators (owner direction), keeps Rank 5 rare, and leaves D-grade progress slow but possible.
+
+### Verification (T3)
+- **Migration:** a genuine older save with Rank 1 essence and active nourishment (disposable copy, never the source) loads into the generalized stock with identical totals.
+- **Breakthrough:** success, setback, interruption and a save during the channel resumed in a fresh process. Exactly one outcome.
+- **Stones:** absorption conserves stack counts exactly across interruption and reload.
+- **Schedule:** the Cultivate assignment survives save and load; removing the mod Def leaves a valid schedule (PA-7).
+- **Rendered:** gizmo, Aperture tab and breakthrough effects captured for review (T1).
+- **Regression:** RankOne, Alpha1, Alpha2, Slice3B3B and SpringCultivation profiles.
+- **Performance:** the think-tree giver measured with 20 cultivators. It must be rate-limited, with no per-tick scans.
+
+### Acceptance criteria (proposed)
+1. A colonist awakened in a fresh Southern Border Clan can, through ordinary play, reach Rank 2. With development tools, the colonist can reach Rank 5 Peak.
+2. Breakthroughs are visible, explained beforehand and recoverable after interruption.
+3. Stones measurably change the pace, and the player can see why.
+4. Cultivators use Cultivate hours on their own without disturbing needs, danger handling or other work.
+5. Older saves load without loss.
+
+### Alternatives considered
+
+| Option | For | Against |
+|---|---|---|
+| **A. Cultivation ladder (recommended)** | On the critical path; activates ratified B31 and PA-7; low engineering risk | Ranks 2–5 have no new Gu species to use until Chunk 8 (mitigated by Relic Gu and the Rank 1 Gu becoming cheaper) |
+| B. Refinement workshop first | Realizes R1–R3 at once; the greatest variety | Delays the December path by about a week; Rank 2 recipes would have no Rank 2 users |
+| C. Compressed ladder (the feasibility gate's fallback) | 2–3 days | Thin gameplay; drops stones and schedule; this is the silent scope reduction the assignment forbids |
+| D. Combat cultivators first | Closes the largest conflict gap | Off the critical path; needs ranks anyway |
+
+### Interaction with the installed combined candidate
+Chunk 6 would branch from the accepted line after the owner's playtest of the combined candidate concludes, never from this research branch. Its migration must accept saves made with the installed candidate (DLL `542061D5…`).

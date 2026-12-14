@@ -1,0 +1,73 @@
+# Project GU — Master Cultivation Design Specification
+
+**Status:** PROPOSED, 2026-12-14. Prepared for owner and ChatGPT review. **This specification authorizes no implementation.** Ratified decisions stay in the [decision register](../../DECISIONS.md). Nothing here becomes a decision until the owner confirms it there.
+
+**Scope of this work:** design, research, architecture and dependency planning only. No production code or Defs were changed. No native game was run, nothing was installed, pushed or merged, and no other agent was mobilized. The work lives on the local branch `research/master-cultivation-design`, created from the combined candidate's harness head `f945666`. The installed combined candidate is untouched.
+
+**Evidence base:** the decision register (through S24 and PA-1 to PA-9), owner direction, project vision, architecture, roadmap, RFC-0005, RFC-0006, the immortal feasibility gate and its results (S14), the pawn activity architecture, the Rank 1 and aptitude specifications, the mod portfolio, and the current `Defs/` and `Source/` (for example `GuRefinementRules`, `Hediff_Aperture`, `GuCultivatorRecord` and the species Defs). Canon claims come from my knowledge of *Reverend Insanity*. They are labelled by confidence, and uncertain ones are listed for [research](07-CANON-RESEARCH.md).
+
+## Contents
+
+| # | Output (assignment §6) | File |
+|---|---|---|
+| 1 | Master cultivation design register | [01-DESIGN-REGISTER.md](01-DESIGN-REGISTER.md) |
+| 2 | System relationship and dependency map | [02-DEPENDENCIES-AND-COVERAGE.md §2.1](02-DEPENDENCIES-AND-COVERAGE.md#21-dependency-map) |
+| 3 | Existing implementation coverage | [02-DEPENDENCIES-AND-COVERAGE.md §2.3](02-DEPENDENCIES-AND-COVERAGE.md#23-implementation-coverage) |
+| 4 | Ratified, provisional and unresolved decisions | [03-DECISION-STATUS.md](03-DECISION-STATUS.md) |
+| 5 | Sequence of playable chunks | [04-CHUNKS-AND-CHUNK-6.md §4.2](04-CHUNKS-AND-CHUNK-6.md#42-proposed-sequence) |
+| 6 | Chunk 6 recommendation | [04-CHUNKS-AND-CHUNK-6.md §4.3](04-CHUNKS-AND-CHUNK-6.md#43-chunk-6-recommendation-the-cultivation-ladder) |
+| 7 | Immortal cultivation delivery plan | [05-IMMORTAL-DELIVERY-PLAN.md](05-IMMORTAL-DELIVERY-PLAN.md) |
+| 8 | Owner deliberation questionnaire | [08-OWNER-QUESTIONNAIRE.md](08-OWNER-QUESTIONNAIRE.md) · **editable Word: [OWNER-QUESTIONNAIRE.docx](OWNER-QUESTIONNAIRE.docx)** |
+| 9 | Architectural and performance risks | [06-RISKS.md](06-RISKS.md) |
+| 10 | Canon research questions | [07-CANON-RESEARCH.md](07-CANON-RESEARCH.md) |
+
+The questionnaire's Markdown and Word versions are generated from one source in [`tools/`](tools/). Answer in the Word file. Regenerating would overwrite written answers.
+
+## Executive summary
+
+**Where the project stands.** The accepted base is strong where the engineering was hardest:
+- Gu identity and custody;
+- feeding;
+- wild and regional ecology;
+- spring production and managed Moonlight propagation;
+- underground levels;
+- a feasibility probe that proved loaded immortal lands and dropped-land continuity (S14).
+
+It is thin in **progression** and **conflict**:
+- only Rank 1 exists;
+- there is no recipe refinement, knowledge, proficiency or attainment;
+- no NPC cultivator can fight with Gu.
+
+The next chunks should turn the existing foundations into visible progression, not add new foundations.
+
+**Recommendations.**
+1. **Chunk 6: the cultivation ladder.** It covers Ranks 1–5 with observable major breakthroughs, primeval stone absorption, the ratified essence display (B31) and the ratified Cultivate schedule (PA-7). It is the only missing mortal dependency of ascension, and every later consumer of rank (refinement, NPCs, Gu capacity) benefits from settling rank first. [Details and alternatives](04-CHUNKS-AND-CHUNK-6.md#43-chunk-6-recommendation-the-cultivation-ladder).
+2. **Chunk 7 (I-1): ascension and the first blessed land.** This meets the remaining December 31 objectives: ascension, immortal essence, associated immortal apertures, land generation, entry, exit, persistence and one production. It is built on the probe's proven loaded path, labelled experimental (S11), and the probe is reimplemented, not merged. [Plan](05-IMMORTAL-DELIVERY-PLAN.md#53-phase-i-1-chunk-7-ascension-and-the-first-blessed-land).
+3. **Chunk 8: Refinement workshop I.** This realizes R1–R3: recipes with several methods, personal and station refinement, manuals and personal knowledge, proficiency, and the PA-9 gating proof. It runs **in parallel with I-1 if you approve a second worker**, otherwise in early January. Either way it stays fully in scope. That is a sequencing choice, not a reduction (Q2).
+4. **Keep progression dimensions separate:**
+   - rank (aperture);
+   - knowledge (what a pawn may attempt);
+   - proficiency (how well);
+   - attainment (ceilings, raised by insight events);
+   - colony research (institutional).
+
+   One sparse store is introduced with its first consumer, recipe refinement, in Chunk 8. There is no generic experience bar and no framework ahead of its consumers (P1, P2, PA-3).
+5. **Add dropped-land handling right after I-1, or inside it if time allows (Q16).** An immortal's death must not erase their land.
+
+**The December 31 target is achievable with little slack.** It depends on P0 answers arriving by about December 15, I-1 reusing proven probe behaviour, and verification throughput over the holidays. The [fallback](05-IMMORTAL-DELIVERY-PLAN.md#fallback-if-the-date-is-at-risk) reduces only within the immortal slice and never weakens identity, custody or persistence. No previously approved Track A scope is reduced. Refinement R1–R3 is sequenced, not cut.
+
+**Important omissions from the assignment's register** ([list](01-DESIGN-REGISTER.md#x-omissions-in-the-assignments-register)): NPC cultivators who use Gu, the primeval stone economy, clan merit systems, righteous and demonic alignment, Gu integrity in combat, aperture damage, awakening age, concealment and inspection, a Gu codex, difficulty settings, storyteller integration, save compaction and localization.
+
+**What the owner needs to decide first:** the 17 Priority 0 questions (Q1–Q8, Q10–Q17) in the [questionnaire](OWNER-QUESTIONNAIRE.docx). They settle Chunk 6 and the shape of the immortal slice. Each has a recommendation, so a quick pass of "accept the recommendation" answers is possible.
+
+## Conventions
+- Canon labels: **[C]** confident canon, **[C?]** to verify, **[I]** interpretation, **[A]** gameplay adaptation.
+- Decision labels follow the register: APPROVED, PROVISIONAL, PROPOSED, OPEN, DEFERRED, RESERVED.
+- **Spoiler policy:** limited to concepts well before roughly Chapter 838. Dream realms and Fate are acknowledged and reserved, never described.
+- Estimates are inferences from recent throughput, not commitments.
+
+## Limitations of this pass
+- Canon claims are from memory. No chapter citations were checked; the [research list](07-CANON-RESEARCH.md) covers every claim that matters for Chunks 6 and I-1.
+- The feasibility probe code on `research/immortal-feasibility` was not reread; its documented results were used.
+- Society Core was not re-inspected; the PA-architecture findings of 2026-12-13 were relied on.
+- No native verification was run (none was authorized).
