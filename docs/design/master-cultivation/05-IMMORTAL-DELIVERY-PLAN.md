@@ -4,6 +4,15 @@ Part of the [Master Cultivation Design Specification](README.md). **Status: PROP
 
 **Amendment 1 (2026-12-14).** Following the independent review, I-1 now includes the ascension calamity and tribulation, renewable immortal essence, deliberate placement and entry rules, and minimum dropped-land continuity. Land spirits are no longer proposed for a living immortal's land. The fallback ladder no longer allows death to be refused or the tribulation to be dropped. The extra scope puts the December 31 date at greater risk (§5.2).
 
+> **Immortal ratification (2026-12-14).** The owner ratified Q11–Q17, Q36 and Q37 as [IM1–IM9](../../DECISIONS.md#immortal-cultivation-initial-slice-ratification). The [initial immortal slice plan](18-IMMORTAL-SLICE-PLAN.md) now governs I-1: its scope, feasibility reconciliation, sequence (I-1a–I-1g), verification, research and forecast. Where this file differs, 18 wins. In particular:
+> - placement now distinguishes carried, entrance and placed states, with physical placement in the world and retraction both required (IM9);
+> - internal time and one accelerated production process are in the slice (IM4);
+> - ascension failure has real consequences, including death (IM2);
+> - the loaded-land allowance defaults to two and never caps the immortal population (IM3);
+> - the schedule in 5.2 and the fallback ladder below are **withdrawn**.
+>
+> The ratified slice cannot be completed by December 31; see the [revised forecast](18-IMMORTAL-SLICE-PLAN.md#188-revised-delivery-forecast).
+
 ## 5.1 The December 31 objective, item by item
 
 | # | S3 objective | State on 2026-12-14 | Delivered by |
@@ -18,6 +27,8 @@ Part of the [Master Cultivation Design Specification](README.md). **Status: PROP
 | 8 | Initial blessed-land production | Pattern exists (`GuSpringResource`) | I-1 |
 
 ## 5.2 Schedule to December 31 [inference]
+
+> **Withdrawn (2026-12-14).** Superseded by the [revised forecast](18-IMMORTAL-SLICE-PLAN.md#188-revised-delivery-forecast). Kept for the record.
 
 | Dates | Work | Gate |
 |---|---|---|
@@ -66,6 +77,8 @@ If the date slips, it slips by days, not weeks. The fallback below protects iden
 | Death (Q16, required) | Owner dies: the land becomes a fixed sealed world site; contents and Gu are retained under existing custody rules. No production and no claiming until I-3. | Probe case 7 and 8 (L3 pass) | T3 |
 
 ### Explicitly not in I-1
+
+> **Amended by IM4 (2026-12-14):** internal time acceleration for immortal essence generation and one production process is now **in** I-1; Dao mark representation is in I-1 where marks are gained (IM8).
 **Recurring** tribulations and calamities (the ascension ones are in), internal time acceleration, land spirit (not proposed for a living immortal; CR30, Q18), Dao marks, immortal Gu, immortal killer moves, Treasure Yellow Heaven, grotto-heavens, NPC immortals, unloading, and claiming or annexing dropped lands.
 
 ### Verification
@@ -74,6 +87,8 @@ If the date slips, it slips by days, not weeks. The fallback below protects iden
 - **Rendered:** ascension, land arrival and land presentation for owner art review.
 
 ### Fallback if the date is at risk
+
+> **Withdrawn (2026-12-14).** Steps 1, 2 and 4 below would remove ratified mechanics (retraction, ongoing production, the death branch). The owner's alternatives are in [18.8](18-IMMORTAL-SLICE-PLAN.md#188-revised-delivery-forecast). The list is kept for the record.
 Each step keeps the identity, custody and persistence guarantees intact. Reduce in this order, and only with the owner's agreement (amended: the earlier step that deferred death handling is withdrawn; death is never refused and the land is never erased):
 1. Retraction moves to I-2.
 2. The physical production resource becomes a fixed starter stock instead of ongoing production. Immortal essence generation stays.

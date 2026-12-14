@@ -93,6 +93,11 @@ The register marks these items **[C?]**. The **Needed by** column shows which ch
 | CR49 | **New (Q3 check).** Chapter 19, cited by the owner as an early reference, could not be reached. What does it establish about apertures, aptitude or breakthroughs? | Chunk 6 |
 | CR50 | **New (Q3 check).** How does a Liquor Worm or Four Flavors Liquor Worm "help to break the barrier" (Ch. 91)? Does it refine Peak essence, or act otherwise? Decides Liquor Worm's breakthrough effect. | Chunk 6 |
 | CR51 | **New (Q3 check).** Which Gu, if any, place unusual pressure on an aperture or cause essence leakage, and what does canon say about lasting aperture damage? Needed before any pressure rule (MC2, MC5). | Chunk 6 |
+| CR52 | **New (immortal ratification).** Which personal qualities contribute human qi at ascension (aptitude, experience, attainment, physique, soul, luck), and how do heaven, earth and human qi have to balance? Feeds IM1 and the human qi providers. | I-1b |
+| CR53 | **New.** What can immortal essence do before Immortal Gu: power mortal Gu, and at what ratio to primeval essence? Anything land-related? Decides the first consumer (IM5). | I-1d |
+| CR54 | **New.** What forms do ascension calamities and tribulations take in canon (beasts drawn by qi, lightning, other environmental forms)? Does a tribulation leave anything useful behind? (IM8; extends CR40.) | I-1c |
+| CR55 | **New.** How are Dao marks gained from tribulations, and how do they shape a blessed land's productive potential? | I-1c |
+| CR56 | **New.** What distinguishes low-, medium- and high-grade blessed lands (size, time ratio, essence production), and what special death or rooting conditions exist? (IM1, IM6.) | I-1b, I-1f |
 
 ## Reserved (spoiler-controlled)
 Dream realms and Fate are not researched. They wait for a separate owner deliberation with explicit spoiler consent.

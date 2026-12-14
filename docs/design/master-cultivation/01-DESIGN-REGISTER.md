@@ -464,6 +464,16 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 
 The [immortal delivery plan](05-IMMORTAL-DELIVERY-PLAN.md) covers the delivery sequence. This section is the register.
 
+**Ratified 2026-12-14 ([IM1–IM9](../../DECISIONS.md#immortal-cultivation-initial-slice-ratification)).** The owner's immortal decisions supersede the "Proposed design" column below where they differ. The [initial immortal slice plan](18-IMMORTAL-SLICE-PLAN.md), [content catalog](19-IMMORTAL-CONTENT-CATALOG.md) and [shared interfaces](20-SHARED-INTERFACES.md) apply them. In short:
+- **Ascension (IM1, IM2):** preparation, irreversible aperture destruction, capability-driven gathering and balancing of three qi, and formation by balanced qi into low-, medium- or high-grade lands. Real consequences by stage, with no terminal success roll.
+- **Calamities (IM8):** physically manifested ascension calamities and tribulations, with Dao mark representation and a first consumer. Recurring tribulations are a later expansion.
+- **Environments (IM3):** loaded, unloaded-persistent and abstract states, a default allowance of two loaded lands, and identity independent of loading.
+- **Internal time (IM4):** hybrid, with immortal essence and one production process accelerated in the slice.
+- **Immortal essence and industry (IM5):** a distinct essence resource, one industry and one consumer.
+- **Dropped lands (IM6):** continuity is mandatory.
+- **Gu (IM7):** held, stored and ecological Gu are distinguished.
+- **Placement (IM9):** carried, entrance and placed states, retraction of the whole environment, and native hauling.
+
 | System | Canon | Proposed design | First phase |
 |---|---|---|---|
 | Rank 6 ascension | [C] Rank 5 Peak ascends by gathering heaven and earth qi (human qi [C?]). Outcome quality varies. Failure is possible. **Ascension brings its own calamity and tribulation, distinct from the recurring ones that follow** (review item 3; form to verify, CR40). | Observable ascension event in phases: preparation, a qi gathering visible on the map, **the ascension calamity and tribulation as defended native threats**, then the result. Produces the immortal aperture and environment (Q36). | I-1 |

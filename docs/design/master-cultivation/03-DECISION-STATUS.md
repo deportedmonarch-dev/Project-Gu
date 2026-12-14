@@ -6,7 +6,7 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 
 **Owner decisions of 2026-12-14.** Q8 (cultivation pacing) is decided as [P3](../../DECISIONS.md#progression), and "respect the player's time" is ratified as standing principle [S25](../../DECISIONS.md#strategy-and-process). Both are in section 3.1.
 
-**Chunk 6 ratification (2026-12-14).** Q1, Q3, Q4, Q5, Q6, Q7 and Q10 are decided as [MC1–MC8](../../DECISIONS.md#mortal-cultivation-chunk-6-ratification), and Q8 was ratified again. They supersede conflicting questionnaire recommendations. **Priority 0 still open: Q2, Q11–Q17, Q36 and Q37** (10 of 18). The recalculated model for Q8 is in [09 §9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing).
+**Chunk 6 ratification (2026-12-14).** Q1, Q3, Q4, Q5, Q6, Q7 and Q10 are decided as [MC1–MC8](../../DECISIONS.md#mortal-cultivation-chunk-6-ratification), and Q8 was ratified again. They supersede conflicting questionnaire recommendations. **Immortal ratification (2026-12-14):** Q11–Q17, Q36 and Q37 are decided as [IM1–IM9](../../DECISIONS.md#immortal-cultivation-initial-slice-ratification). **Priority 0 still open: Q2 only** (delivery path, parallel or serial), which the [revised forecast](18-IMMORTAL-SLICE-PLAN.md#188-revised-delivery-forecast) now frames. The recalculated model for Q8 is in [09 §9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing).
 
 ## 3.1 Ratified: binding on this design
 
@@ -20,6 +20,7 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 | Progression | P2 attainment only with a concrete consumer | Attainment arrives with Chunk 8 at the earliest. |
 | Progression | **P3 cultivation pacing (Q8), 2026-12-14:** accelerated default, custom settings, optional slower canon-inspired preset; targets A-grade about 1–2 years and wealthy B-grade about 2–4 years to Rank 5 Peak; growing C/D limits without ceilings; aptitude primary; wealth, preparation, proficiency, aids and opportunities meaningful; passive replenishment insufficient; one rule set for player and NPC | Chunk 6 balance follows the [Q8 recalibration](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing). Numbers remain provisional until playtesting. |
 | Cultivation | **MC1–MC8 Chunk 6 ratification, 2026-12-14:** cultivation ladder scope; circumstance-driven breakthroughs and continuous aptitude barriers; mixed-quality essence; physical stone absorption with permissions and reserves; no Gu slot limit; Cultivate schedule and permissions; Gu rank requirements per species and method | [Implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md), [content catalog](15-CHUNK-6-CONTENT-CATALOG.md), [Codex handoff](17-CODEX-HANDOFF-CHUNK-6.md) (draft). Implementation is still unauthorized. |
+| Immortal | **IM1–IM9 immortal ratification, 2026-12-14:** ascension process and three qi; failure consequences; scalability states and allowance; hybrid internal time; immortal essence and industry; dropped-land continuity; Gu migration; calamities and tribulations; placement, entry and retraction | [Immortal slice plan](18-IMMORTAL-SLICE-PLAN.md), [content catalog](19-IMMORTAL-CONTENT-CATALOG.md), [shared interfaces](20-SHARED-INTERFACES.md). Implementation is still unauthorized. |
 | Principle | **S25 respect the player's time, 2026-12-14:** difficulty from decisions, resources, preparation, risk and competition, not waiting or micromanagement; routine activities autonomous where appropriate | Applies to every chunk: cultivation, refinement, resource production, education, Gu management, immortal environments. See [register](01-DESIGN-REGISTER.md#standing-design-principles). |
 | Society | C1 Society Core owns permission; Project GU owns custody; theft stays possible | Default-allow seams; no institutional system in Project GU. |
 | Activity | PA-1 three work types kept for now; new types need demonstrated need and approval | Refinement and husbandry stay candidates (Q24). |
@@ -81,18 +82,18 @@ Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Rows marked **
 | Q8 | Cultivation pace and calibration, including the Rank 1 re-base **(amended; DECIDED 2026-12-14 as P3)** | P0 | Chunk 6 balance: final numbers by modelling and playtesting |
 | Q9 | Vital Gu timing and refinement-failure protection **(amended)** | P1 | Chunk 8 |
 | Q10 | Gu above one's rank: per-species and per-method requirements, no universal ban **(amended; DECIDED 2026-12-14, MC8)** | P0 | — |
-| Q11 | Ascension preconditions and the qi model | P0 | I-1 |
-| Q12 | Ascension failure | P0 | I-1 |
-| Q13 | Cap on loaded blessed lands | P0 | I-1 |
-| Q14 | Time flow in the first slice | P0 | I-1 |
-| Q15 | Immortal essence sources, including periodic generation **(amended)** | P0 | I-1 |
-| Q16 | Minimum dropped-land continuity in I-1 **(amended)** | P0 | I-1 scope |
-| Q17 | Mortal Gu after ascension | P0 | I-1 |
+| Q11 | Ascension preconditions and the qi model **(DECIDED 2026-12-14, IM1)** | P0 | — |
+| Q12 | Ascension failure **(DECIDED 2026-12-14, IM2)** | P0 | — |
+| Q13 | Cap on loaded blessed lands **(DECIDED 2026-12-14, IM3)** | P0 | — |
+| Q14 | Time flow in the first slice **(DECIDED 2026-12-14, IM4)** | P0 | — |
+| Q15 | Immortal essence sources, including periodic generation **(amended)** **(DECIDED 2026-12-14, IM5)** | P0 | — |
+| Q16 | Minimum dropped-land continuity in I-1 **(amended)** **(DECIDED 2026-12-14, IM6)** | P0 | — |
+| Q17 | Mortal Gu after ascension **(DECIDED 2026-12-14, IM7)** | P0 | — |
 | Q18 | Land spirit: none for a living immortal pending CR30 **(amended)** | P1 | I-3 |
 | Q19–Q27 | Recipe knowledge, failure, proficiency, attainment, facilities, industrial labour, work type, transcription, education-mod timing | P1 | Chunk 8 |
 | Q28–Q35 | NPC cultivators, alignment, lifespan **(Q30 amended)**, variant humans and Biotech, formations, luck visibility, Heaven's Will, reserved spoiler topics | P2 | Later chunks |
-| Q36 | Ascension calamity and tribulation in I-1 **(new)** | P0 | I-1 |
-| Q37 | Immortal aperture placement, ownership, entry and retraction **(new)** | P0 | I-1 |
+| Q36 | Ascension calamity and tribulation in I-1 **(new)** **(DECIDED 2026-12-14, IM8)** | P0 | — |
+| Q37 | Immortal aperture placement, ownership, entry and retraction **(new)** **(DECIDED 2026-12-14, IM9)** | P0 | — |
 | Q38 | Attainment model: paths and disciplines such as flying **(new)** | P1 | Chunk 8, 10 |
 | Q39 | Where Dao marks are stored, so mortals are not excluded **(new)** | P1 | I-2 design |
 | Q40 | Scope of the Gu and resource content catalog **(new)** | P1 | Gate C, Chunk 8 |

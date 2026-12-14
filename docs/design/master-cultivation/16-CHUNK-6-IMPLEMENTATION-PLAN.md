@@ -41,6 +41,8 @@ These ranges are not guarantees.
 
 Today is 2026-12-14. The ratified Chunk 6 is larger than the earlier Chunk 6 sketch, and the immortal slice I-1 depends on it: ascension needs Rank 5 Peak, the breakthrough process and stable essence and rank interfaces. **With one implementation agent, completing Chunk 6 and then I-1 by December 31 is unlikely.** The blocker is scope against single-worker throughput, not a technical obstacle.
 
+> **Superseded by the immortal ratification (2026-12-14):** the full forecast, covering Chunk 6 and the ratified immortal slice, is in [18.8](18-IMMORTAL-SLICE-PLAN.md#188-revised-delivery-forecast).
+
 The smallest meaningful options, for the owner:
 1. **Keep the sequence** (Chunk 6, then I-1) and move the date.
 2. **Stabilize interfaces I1, I2, I4 and I5 (16.6) during deliverables A and C**, then build I-1 alongside D–F with a second worker. This needs authorization for that worker and an integration plan.
@@ -132,7 +134,7 @@ Parallel refinement (Chunk 8) and immortal (I-1) development both depend on Chun
 | I8 | Resource permission seam (stones, aids, budgets, reserve; Society Core default-allow) | Refinement materials (Chunk 8), stipends | During B |
 | I9 | Pacing provider | NPC generation (Chunk 10), immortal pacing (I-1) | End of A |
 
-I1–I5 are the gate for parallel work; I6–I9 may follow.
+I1–I5 are the gate for parallel work; I6–I9 may follow. The combined list, including the immortal interfaces I10–I15, is in [20-SHARED-INTERFACES.md](20-SHARED-INTERFACES.md).
 
 ## 16.7 What this plan avoids
 
