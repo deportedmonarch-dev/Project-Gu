@@ -1152,7 +1152,8 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
         $screenshots = switch ($Unit.Name) {
             'SpringCultivation' {
                 '5b-globe-surface', '5b-globe-spring', '5b-jump-menu-surface', '5b-jump-menu-spring',
-                '5b-research-manual', '5b-awakening-walk', 'spring-cultivation-visual'
+                '5b-research-manual', '5b-awakening-walk', 'spring-cultivation-visual',
+                'manual-art-closed-and-shelves', 'manual-art-reading'
             }
             'ManagedProduction' { 'managed-production', '5b-founder-walk' }
             'FeedingArt' {

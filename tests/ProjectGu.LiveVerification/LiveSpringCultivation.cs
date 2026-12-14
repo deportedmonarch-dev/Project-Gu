@@ -445,6 +445,7 @@ public sealed partial class LiveLifecycleChecks
         ((Building_GuSpiritSpring)spring.parent).DrawNourishmentEffect(cultivator);
         foreach (var step in CaptureSpringScreen("spring-cultivation-visual", settleFrames: 3))
             yield return step;
+        foreach (var step in ManualArtVisual()) yield return step;
     }
 
     private static IEnumerable<Func<bool>> CaptureSpringScreen(string name, int settleFrames = 24)
