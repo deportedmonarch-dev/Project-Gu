@@ -1,4 +1,8 @@
-﻿// Usage: node build.js <outDir>
+// Usage: node build.js <outDir>
+// Writes the encoding-corrected copies 08-OWNER-QUESTIONNAIRE-CORRECTED.md and
+// OWNER-QUESTIONNAIRE-CORRECTED.docx. The original 08-OWNER-QUESTIONNAIRE.md and
+// OWNER-QUESTIONNAIRE.docx are preserved and never written by this script, because
+// the Word file may hold the owner's answers.
 const fs = require("fs");
 const path = require("path");
 const {
@@ -7,35 +11,42 @@ const {
 } = require("docx");
 
 const outDir = process.argv[2];
+if (!outDir) throw new Error("usage: node build.js <outDir>");
+const MD_NAME = "08-OWNER-QUESTIONNAIRE-CORRECTED.md";
+const DOCX_NAME = "OWNER-QUESTIONNAIRE-CORRECTED.docx";
+for (const n of [MD_NAME, DOCX_NAME]) {
+  if (n === "08-OWNER-QUESTIONNAIRE.md" || n === "OWNER-QUESTIONNAIRE.docx") throw new Error("refusing to overwrite the original questionnaire");
+}
+const NOTE = "Encoding-corrected copy of the original questionnaire (2026-12-14). The questions, options and recommendations are identical to the original; only the punctuation and the Markdown links are repaired. The original files are preserved unchanged. Revised and new questions are in Questionnaire Amendment 1.";
 const Q = require("./questions.js");
 const order = { P0: 0, P1: 1, P2: 2 };
 const num = (id) => parseInt(id.slice(1), 10);
 Q.sort((a, b) => order[a.p] - order[b.p] || num(a.id) - num(b.id));
 
-const TITLE = "Project GU â€” Owner Deliberation Questionnaire";
-const SUB = "Master Cultivation Design Specification Â· prepared 2026-12-14 Â· for owner and ChatGPT review";
+const TITLE = "Project GU — Owner Deliberation Questionnaire";
+const SUB = "Master Cultivation Design Specification · prepared 2026-12-14 · for owner and ChatGPT review";
 const INTRO = [
   "Each question offers options with their consequences and a recommendation. Write your choice and any notes in the answer table under each question. You may choose an option, combine options or write your own answer.",
   "Priority 0 questions block Chunk 6 or the December 31 immortal slice. Priority 1 questions block the next chunks. Priority 2 questions can wait.",
-  "References point to files in docs/design/master-cultivation/ (for example, 04 Â§4.3 is 04-CHUNKS-AND-CHUNK-6.md, section 4.3). No answer here is treated as a decision until you confirm it; ratified answers are then added to docs/DECISIONS.md.",
+  "References point to files in docs/design/master-cultivation/ (for example, 04 §4.3 is 04-CHUNKS-AND-CHUNK-6.md, section 4.3). No answer here is treated as a decision until you confirm it; ratified answers are then added to docs/DECISIONS.md.",
 ];
-const PLABEL = { P0: "Priority 0 â€” needed before Chunk 6 and the December slice", P1: "Priority 1 â€” needed before Chunk 8 and I-2", P2: "Priority 2 â€” later chunks" };
+const PLABEL = { P0: "Priority 0 — needed before Chunk 6 and the December slice", P1: "Priority 1 — needed before Chunk 8 and I-2", P2: "Priority 2 — later chunks" };
 
 // ---------- Markdown ----------
 const md = [];
-md.push(`# ${TITLE}`, "", `_${SUB}_`, "");
-md.push("An editable Word version of this questionnaire is [OWNER-QUESTIONNAIRE.docx](OWNER-QUESTIONNAIRE.docx). Both are generated from one source, so their content is identical.", "");
+md.push(`# ${TITLE}`, "", `_${SUB}_`, "", `> ${NOTE}`, "");
+md.push(`An editable Word version of this questionnaire is [${DOCX_NAME}](${DOCX_NAME}). Both are generated from one source, so their content is identical. Amendment 1: [12-QUESTIONNAIRE-AMENDMENT-1.md](12-QUESTIONNAIRE-AMENDMENT-1.md).`, "");
 INTRO.forEach((t) => md.push(t, ""));
 md.push("## Summary", "", "| ID | Priority | Area | Question |", "|---|---|---|---|");
 Q.forEach((q) => md.push(`| [${q.id}](#${q.id.toLowerCase()}--${q.title.toLowerCase().replace(/[^a-z0-9 -]/g, "").replace(/ /g, "-")}) | ${q.p} | ${q.area} | ${q.title} |`));
 let lastP = null;
 Q.forEach((q) => {
   if (q.p !== lastP) { md.push("", `## ${PLABEL[q.p]}`); lastP = q.p; }
-  md.push("", `### ${q.id} â€” ${q.title}`, "", `**${q.q}**`, "", q.ctx, "", "| Option | Consequence |", "|---|---|");
+  md.push("", `### ${q.id} — ${q.title}`, "", `**${q.q}**`, "", q.ctx, "", "| Option | Consequence |", "|---|---|");
   q.opts.forEach(([o, c]) => md.push(`| ${o} | ${c} |`));
   md.push("", `**Recommendation:** ${q.rec}`, "", `Reference: ${q.ref}`, "", "**Your answer:**", "", "**Notes:**");
 });
-fs.writeFileSync(path.join(outDir, "08-OWNER-QUESTIONNAIRE.md"), md.join("\n") + "\n", "utf8");
+fs.writeFileSync(path.join(outDir, MD_NAME), md.join("\n") + "\n", "utf8");
 
 // ---------- Word ----------
 const FONT = "Arial";
@@ -63,6 +74,7 @@ function table(cols, header, rows) {
 const body = [];
 body.push(new Paragraph({ heading: HeadingLevel.TITLE, children: [new TextRun({ text: TITLE })] }));
 body.push(p(SUB, { run: { italics: true, color: "555555" } }));
+body.push(p(NOTE, { run: { italics: true, color: "8A4B00" } }));
 INTRO.forEach((t) => body.push(p(t)));
 body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun("Summary")] }));
 body.push(table([900, 1000, 1500, 5960], ["ID", "Priority", "Area", "Question"], Q.map((q) => [q.id, q.p, q.area, q.title])));
@@ -73,7 +85,7 @@ Q.forEach((q) => {
     body.push(new Paragraph({ heading: HeadingLevel.HEADING_1, pageBreakBefore: true, children: [new TextRun(PLABEL[q.p])] }));
     lastP = q.p;
   }
-  body.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(`${q.id} â€” ${q.title}`)] }));
+  body.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(`${q.id} — ${q.title}`)] }));
   body.push(p(q.q, { keepNext: true, run: { bold: true } }));
   body.push(p(q.ctx, { keepNext: true }));
   body.push(table([4680, 4680], ["Option", "Consequence"], q.opts));
@@ -105,12 +117,12 @@ const doc = new Document({
   sections: [{
     properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } },
     footers: { default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [
-      new TextRun({ text: "Project GU owner questionnaire Â· page ", font: FONT, size: 16, color: "777777" }),
+      new TextRun({ text: "Project GU owner questionnaire · page ", font: FONT, size: 16, color: "777777" }),
       new TextRun({ children: [PageNumber.CURRENT], font: FONT, size: 16, color: "777777" }) ] })] }) },
     children: body,
   }],
 });
 Packer.toBuffer(doc).then((buf) => {
-  fs.writeFileSync(path.join(outDir, "OWNER-QUESTIONNAIRE.docx"), buf);
+  fs.writeFileSync(path.join(outDir, DOCX_NAME), buf);
   console.log("ok", Q.length, "questions");
 });

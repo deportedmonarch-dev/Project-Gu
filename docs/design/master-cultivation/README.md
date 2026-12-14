@@ -17,14 +17,14 @@
 | 5 | Sequence of playable chunks | [04-CHUNKS-AND-CHUNK-6.md §4.2](04-CHUNKS-AND-CHUNK-6.md#42-proposed-sequence) |
 | 6 | Chunk 6 recommendation | [04-CHUNKS-AND-CHUNK-6.md §4.3](04-CHUNKS-AND-CHUNK-6.md#43-chunk-6-recommendation-the-cultivation-ladder) |
 | 7 | Immortal cultivation delivery plan | [05-IMMORTAL-DELIVERY-PLAN.md](05-IMMORTAL-DELIVERY-PLAN.md) |
-| 8 | Owner deliberation questionnaire | [08-OWNER-QUESTIONNAIRE.md](08-OWNER-QUESTIONNAIRE.md) · **editable Word: [OWNER-QUESTIONNAIRE.docx](OWNER-QUESTIONNAIRE.docx)** |
+| 8 | Owner deliberation questionnaire | [08-OWNER-QUESTIONNAIRE.md](08-OWNER-QUESTIONNAIRE.md) · **editable Word: [OWNER-QUESTIONNAIRE.docx](OWNER-QUESTIONNAIRE.docx)** (originals, preserved) · encoding-corrected copies: [08-OWNER-QUESTIONNAIRE-CORRECTED.md](08-OWNER-QUESTIONNAIRE-CORRECTED.md) · [OWNER-QUESTIONNAIRE-CORRECTED.docx](OWNER-QUESTIONNAIRE-CORRECTED.docx) |
 | 9 | Architectural and performance risks | [06-RISKS.md](06-RISKS.md) |
 | 10 | Canon research questions | [07-CANON-RESEARCH.md](07-CANON-RESEARCH.md) |
 | A1 | **Amendment 1 report** (independent review) | [11-AMENDMENT-1.md](11-AMENDMENT-1.md) |
 | A1 | Cultivation balance model and generated results | [09-BALANCE-MODEL.md](09-BALANCE-MODEL.md) · [10-BALANCE-MODEL-RESULTS.md](10-BALANCE-MODEL-RESULTS.md) · script [`tools/balance-model.js`](tools/balance-model.js) |
 | A1 | Questionnaire Amendment 1 (revised and new questions; the original is preserved) | [12-QUESTIONNAIRE-AMENDMENT-1.md](12-QUESTIONNAIRE-AMENDMENT-1.md) · **editable Word: [OWNER-QUESTIONNAIRE-AMENDMENT-1.docx](OWNER-QUESTIONNAIRE-AMENDMENT-1.docx)** |
 
-The questionnaire's Markdown and Word versions are generated from one source in [`tools/`](tools/). Answer in the Word file. Regenerating would overwrite written answers. **Known defect (found in Amendment 1):** the original questionnaire files show "â€”" where a dash belongs in headings and the title, because `tools/build.js` was saved with a double encoding. The text is otherwise intact. They are left unchanged because they may hold answers; the amendment files are clean.
+The questionnaire's Markdown and Word versions are generated from one source in [`tools/`](tools/). Answer in the Word file. Regenerating would overwrite written answers. **Known defect (found in Amendment 1):** the original questionnaire files show "â€”" where a dash belongs in headings and the title, because `tools/build.js` was saved with a double encoding. The text is otherwise intact. They are left unchanged because they may hold answers. **Encoding-corrected copies** with identical content, proper punctuation and working links are [08-OWNER-QUESTIONNAIRE-CORRECTED.md](08-OWNER-QUESTIONNAIRE-CORRECTED.md) and [OWNER-QUESTIONNAIRE-CORRECTED.docx](OWNER-QUESTIONNAIRE-CORRECTED.docx). The amendment files are clean.
 
 ## Executive summary
 
