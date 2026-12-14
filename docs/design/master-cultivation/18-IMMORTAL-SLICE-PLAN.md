@@ -142,6 +142,15 @@ Tests are reported as actual execution, static analysis, stub tests or owner rep
 
 None is authorized by this plan. Each has a time box and a stop rule.
 
+**Prove the Floor (S26).** R1, R2, R4 and R5 are scalability hurdles of the kind the standing [Prove the Floor](21-PROVE-THE-FLOOR.md) methodology covers. When one of them is assigned, its brief should state:
+- immutable acceptance criteria (identity, custody, conservation, continuity);
+- ambitious per-unit targets;
+- the reproducible benchmark fixture;
+- the time box and stop rule;
+- the measured floor beside the result.
+
+R3, R6 and R7 are investigations, not performance work, and keep their simple form.
+
 | # | Question | Method | Box | Stop when |
 |---|---|---|---|---|
 | R1 | Cost of populated, producing loaded lands; is a default above two justified? | The S14 runner with furnished, inhabited and producing fixtures, at 0–4 lands | 2 days | A per-land cost with repeat variation below the effect, or a documented "cannot resolve" |
