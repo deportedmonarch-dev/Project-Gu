@@ -65,15 +65,19 @@ namespace ProjectGu.Underground
 
         internal static Job PlanWork(Pawn pawn, bool nourish)
         {
-            if (!CanWork(pawn, nourish) || !GuPocketProbeComponent.IsSurfaceSettlement(pawn.Map)) return null;
-            var entrances = pawn.Map.listerThings.ThingsOfDef(GuPocketSiteDef.SpiritSpring.endpoint);
+            var map = pawn.Map;
+            var entranceDef = GuPocketSiteDef.SpiritSpring?.endpoint;
+            if (map == null || entranceDef == null || !map.listerThings.AnyThingWithDef(entranceDef)
+                || !GuPocketProbeComponent.IsSurfaceSettlement(map) || !CanWork(pawn, nourish)) return null;
+            var entrances = map.listerThings.ThingsOfDef(entranceDef);
             foreach (var thing in entrances)
             {
-                if (thing is not Building_GuPocketProbeEndpoint from || !TryDestination(from, true, out var to)
-                    || !Ready(pawn, from, to) || !pawn.CanReserveAndReach(from, PathEndMode.Touch, pawn.NormalMaxDanger()))
+                if (thing is not Building_GuPocketProbeEndpoint from || !TryDestination(from, true, out var to))
                     continue;
                 foreach (var spring in to.Map.listerThings.ThingsOfDef(GuManagedSpringDefOf.GU_SpiritSpring))
-                    if (WorkAvailable(pawn, to, spring, nourish))
+                    if (WorkAvailable(pawn, to, spring, nourish) && Ready(pawn, from, to)
+                        && pawn.CanReserveAndReach(from, PathEndMode.Touch, pawn.NormalMaxDanger())
+                        && CanReachWork(pawn, to, spring))
                         return JobMaker.MakeJob(nourish ? GuSpringTravelDefOf.GU_TravelForSpringNourishment
                             : GuSpringTravelDefOf.GU_TravelForSpringWork, from, spring);
             }
@@ -91,28 +95,40 @@ namespace ProjectGu.Underground
             if (target is not Building_GuSpiritSpring spring || spring.Map != arrival.Map || spring.Fogged()
                 || !AllowedOnArrival(pawn, spring) || arrival.Map.reservationManager.IsReserved(spring) || spring.IsBurning())
                 return false;
-            var habitat = spring.TryGetComp<CompGuSpiritSpring>();
-            bool available = nourish
+            return nourish
                 ? spring.BillStack.Bills.Any(bill => bill is Bill_GuSpringNourishment && bill.ShouldDoNow()
                     && bill.PawnAllowedToStartAnew(pawn))
-                : habitat.CanHarvestFor(pawn) && habitat.ManagedOutputCell().IsValid;
-            return available && arrival.Map.reachability.CanReach(arrival.Position, spring, PathEndMode.Touch,
+                : spring.TryGetComp<CompGuSpiritSpring>() is { } habitat
+                    && habitat.CanHarvestFor(pawn) && habitat.ManagedOutputCell().IsValid;
+        }
+
+        private static bool CanReachWork(Pawn pawn, Building_GuPocketProbeEndpoint arrival, Thing spring) =>
+            arrival.Map.reachability.CanReach(arrival.Position, spring, PathEndMode.Touch,
                 TraverseMode.PassDoors, pawn.NormalMaxDanger());
+
+        internal static Building_GuPocketProbeEndpoint ReturnOrigin(Pawn pawn)
+        {
+            var visits = GuSpringVisits.On(pawn.Map);
+            var origin = visits?.Origin(pawn);
+            if (origin == null) return null;
+            if (pawn.ownership?.OwnedBed?.Map == pawn.Map)
+            {
+                visits.End(pawn);
+                return null;
+            }
+            return Eligible(pawn) ? origin : null;
         }
 
         internal static Job PlanReturn(Pawn pawn, bool forFood = false)
         {
-            if (!Eligible(pawn) || !GuPocketSiteDef.IsSpringCavern(pawn.Map)) return null;
-            var exits = pawn.Map.listerThings.ThingsOfDef(GuPocketSiteDef.SpiritSpring.ExitDef);
-            foreach (var thing in exits)
-                if (thing is Building_GuPocketProbeEndpoint from && TryDestination(from, false, out var to)
-                    && Ready(pawn, from, to) && pawn.CanReserveAndReach(from, PathEndMode.Touch, pawn.NormalMaxDanger())
-                    && (!forFood || HasReachableFood(pawn, to)))
-                    return JobMaker.MakeJob(GuSpringTravelDefOf.GU_ReturnFromSpring, from);
-            return null;
+            var to = ReturnOrigin(pawn);
+            if (!TryDestination(to, true, out var from) || from.Map != pawn.Map
+                || !Ready(pawn, from, to) || !pawn.CanReserveAndReach(from, PathEndMode.Touch, pawn.NormalMaxDanger())
+                || forFood && !HasReachableFood(pawn, to)) return null;
+            return JobMaker.MakeJob(GuSpringTravelDefOf.GU_ReturnFromSpring, from);
         }
 
-        private static bool HasReachableFood(Pawn pawn, Building_GuPocketProbeEndpoint arrival)
+        internal static bool HasReachableFood(Pawn pawn, Building_GuPocketProbeEndpoint arrival)
         {
             var map = arrival.Map;
             foreach (var thing in map.listerThings.ThingsInGroup(ThingRequestGroup.FoodSourceNotPlantOrTree))
@@ -128,14 +144,19 @@ namespace ProjectGu.Underground
         {
             bool nourish = job.def == GuSpringTravelDefOf.GU_TravelForSpringNourishment;
             bool outbound = nourish || job.def == GuSpringTravelDefOf.GU_TravelForSpringWork;
-            if (!TryDestination(from, outbound, out var to) || !Ready(pawn, from, to)
-                || outbound && (!CanWork(pawn, nourish) || !WorkAvailable(pawn, to, job.targetB.Thing, nourish))) return false;
+            if (!TryDestination(from, outbound, out var to) || !Ready(pawn, from, to)) return false;
+            if (outbound
+                ? !CanWork(pawn, nourish) || !WorkAvailable(pawn, to, job.targetB.Thing, nourish)
+                    || !CanReachWork(pawn, to, job.targetB.Thing)
+                : ReturnOrigin(pawn) != to) return false;
             var registry = Registry;
             registry.OperationInProgress = true;
             try
             {
-                return JobDriver_GuPocketProbeTravel.TryCross(pawn, from, to,
-                    () => TryDestination(from, outbound, out var current) && current == to, out _);
+                if (!JobDriver_GuPocketProbeTravel.TryCross(pawn, from, to,
+                    () => TryDestination(from, outbound, out var current) && current == to, out _)) return false;
+                if (outbound && !job.playerForced) GuSpringVisits.On(pawn.Map)?.Begin(pawn, from);
+                return true;
             }
             finally
             {
@@ -154,18 +175,31 @@ namespace ProjectGu.Underground
         public override Job NonScanJob(Pawn pawn) => GuSpringTravel.PlanWork(pawn, nourish: true);
     }
 
-    public sealed class JobGiver_SpringFood : JobGiver_GetFood
+    public sealed class JobGiver_SpringFood : ThinkNode_JobGiver
     {
-        protected override Job TryGiveJob(Pawn pawn) => base.TryGiveJob(pawn) ?? GuSpringTravel.PlanReturn(pawn, forFood: true);
+        private static readonly JobGiver_GetFood Native = new JobGiver_GetFood();
+
+        // Native food selection runs first within the same priority sorter.
+        public override float GetPriority(Pawn pawn) => GuSpringTravel.ReturnOrigin(pawn) != null
+            ? System.Math.Max(0f, Native.GetPriority(pawn) - 0.01f) : 0f;
+
+        protected override Job TryGiveJob(Pawn pawn) => GuSpringTravel.PlanReturn(pawn, forFood: true);
     }
 
-    public sealed class JobGiver_SpringRest : JobGiver_GetRest
+    public sealed class JobGiver_SpringRest : ThinkNode_JobGiver
     {
-        protected override Job TryGiveJob(Pawn pawn)
+        private static readonly JobGiver_GetRest Native = new JobGiver_GetRest();
+
+        // Prefer a passage over native ground sleep, while leaving native bed jobs to vanilla.
+        public override float GetPriority(Pawn pawn)
         {
-            var rest = base.TryGiveJob(pawn);
-            return rest?.targetA.Thing is Building_Bed ? rest : GuSpringTravel.PlanReturn(pawn) ?? rest;
+            if (GuSpringTravel.ReturnOrigin(pawn) == null) return 0f;
+            float priority = Native.GetPriority(pawn);
+            return priority > 0f ? priority + 0.01f : 0f;
         }
+
+        protected override Job TryGiveJob(Pawn pawn) => !RestUtility.DisturbancePreventsLyingDown(pawn)
+            && RestUtility.FindBedFor(pawn) == null ? GuSpringTravel.PlanReturn(pawn) : null;
     }
 
     public sealed class JobGiver_SpringReturn : ThinkNode_JobGiver

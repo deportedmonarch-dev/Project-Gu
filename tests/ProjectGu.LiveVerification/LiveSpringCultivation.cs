@@ -416,6 +416,7 @@ public sealed partial class LiveLifecycleChecks
 
     private static IEnumerable<Func<bool>> SpringCultivationVisual()
     {
+        Find.TickManager.Pause();
         var saved = JsonSerializer.Deserialize<SpringCultivationSnapshot>(File.ReadAllText(SpringCultivationState));
         var cultivator = SpringWorker(saved);
         var map = Find.Maps.Single(GuPocketSiteDef.IsSpringCavern);
@@ -425,6 +426,7 @@ public sealed partial class LiveLifecycleChecks
         {
             Current.Game.CurrentMap = origin;
             globe.Activate();
+            Check(WorldRendererUtility.WorldSelected, "The visual fixture opened the globe before recording it");
             foreach (var step in CaptureSpringScreen(origin == map ? "5b-globe-spring" : "5b-globe-surface"))
                 yield return step;
             ((Command_Action)WorldGizmoUtility.GetJumpToGizmo()).action();
@@ -472,13 +474,21 @@ public sealed partial class LiveLifecycleChecks
         yield return Frames(settleFrames);
         var file = Path.Combine(GenFilePaths.SaveDataFolderPath, name + ".png");
         ScreenCapture.CaptureScreenshot(file);
-        if (Environment.GetEnvironmentVariable("PROJECTGU_WAIT_FOR_SCREENSHOTS") == "1")
+        if (GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")
+            || GenCommandLine.CommandLineArgPassed("gumanagedproductionvisual")
+            || Environment.GetEnvironmentVariable("PROJECTGU_WAIT_FOR_SCREENSHOTS") == "1")
         {
             var timer = System.Diagnostics.Stopwatch.StartNew();
+            int nextRequestFrame = Time.frameCount + 60;
             yield return () =>
             {
                 if (File.Exists(file) && new FileInfo(file).Length > 0) return true;
-                Check(timer.Elapsed < TimeSpan.FromSeconds(30), $"Windowed frame captured for {name}");
+                Check(timer.Elapsed < TimeSpan.FromSeconds(30), $"The renderer wrote {file}");
+                if (Time.frameCount >= nextRequestFrame)
+                {
+                    ScreenCapture.CaptureScreenshot(file);
+                    nextRequestFrame = Time.frameCount + 60;
+                }
                 return false;
             };
             yield break;

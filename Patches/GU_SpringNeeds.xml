@@ -1,17 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Patch>
-  <Operation Class="PatchOperationAttributeSet">
-    <xpath>/Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]/thinkRoot/subNodes/li/subNodes/li[@Class="JobGiver_GetFood"]</xpath>
-    <attribute>Class</attribute>
-    <value>ProjectGu.Underground.JobGiver_SpringFood</value>
+  <Operation Class="PatchOperationInsert">
+    <success>Always</success>
+    <xpath>/Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]/thinkRoot//li[@Class="ThinkNode_PrioritySorter"]/subNodes/li[@Class="JobGiver_GetFood"]</xpath>
+    <order>Append</order>
+    <value><li Class="ProjectGu.Underground.JobGiver_SpringFood" /></value>
   </Operation>
-  <Operation Class="PatchOperationAttributeSet">
-    <xpath>/Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]/thinkRoot/subNodes/li/subNodes/li[@Class="JobGiver_GetRest"]</xpath>
-    <attribute>Class</attribute>
-    <value>ProjectGu.Underground.JobGiver_SpringRest</value>
+  <Operation Class="PatchOperationInsert">
+    <success>Always</success>
+    <xpath>/Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]/thinkRoot//li[@Class="ThinkNode_PrioritySorter"]/subNodes/li[@Class="JobGiver_GetRest"]</xpath>
+    <order>Prepend</order>
+    <value><li Class="ProjectGu.Underground.JobGiver_SpringRest" /></value>
   </Operation>
   <Operation Class="PatchOperationAdd">
-    <xpath>/Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]/thinkRoot/subNodes/li/subNodes/li[@Class="ThinkNode_Priority_GetJoy"]/subNodes</xpath>
+    <success>Always</success>
+    <xpath>/Defs/ThinkTreeDef[defName="MainColonistBehaviorCore"]/thinkRoot//li[@Class="ThinkNode_Priority_GetJoy"]/subNodes</xpath>
     <value><li Class="ProjectGu.Underground.JobGiver_SpringRecreation" /></value>
   </Operation>
 </Patch>

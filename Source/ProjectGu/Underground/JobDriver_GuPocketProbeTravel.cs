@@ -170,6 +170,7 @@ namespace ProjectGu.Underground
                     if (pawn.Spawned && pawn.Map == target && pawn.Position == arrival
                         && validateRoute())
                     {
+                        GuSpringVisits.On(source)?.End(pawn);
                         reason = null;
                         return true;
                     }

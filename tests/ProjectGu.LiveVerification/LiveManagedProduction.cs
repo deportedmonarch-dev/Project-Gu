@@ -15,7 +15,7 @@ public sealed partial class LiveLifecycleChecks
     private static bool ManagedProductionFixture => GenCommandLine.CommandLineArgPassed("gumanagedproduction");
     private static string ManagedProductionState => Path.Combine(GenFilePaths.SaveDataFolderPath, "managed-production.json");
     private sealed record ManagedSnapshot(string[] Founders, string Harvest, string OddMealGu, int Due, long Debits,
-        int Petals, int FeedRevision, int Hunger, string PillarId);
+        int Petals, int FeedRevision, int Hunger, string PillarId, string VisitorId);
 
     private static void ExerciseManagedProduction(CompGuSpiritSpring spring)
     {
@@ -39,6 +39,12 @@ public sealed partial class LiveLifecycleChecks
         long debitsBefore = naturalCohort.ReceiptDebits;
         int recordsBefore = registry.Records.Count(record => record.SpeciesDefName == species);
         int dormantBefore = map.listerThings.ThingsOfDef(wildSpecies.dormantProjectionDef).Count;
+        Check(map.listerThings.AnyThingWithDef(DefDatabase<ThingDef>.GetNamed("GU_MoonOrchid"))
+            && spring.GuYueNourishment > 0 && GuMoonlightStudy.Research.IsFinished, "The unseeded managed habitat has a nourished orchid host");
+        spring.CompTickRare();
+        Check(spring.ManagedBroodFor(species) == null && !registry.HabitatMembers(spring.HabitatId).Any()
+            && naturalCohort.MatureCount == wildBefore && naturalCohort.ReceiptDebits == debitsBefore,
+            "A tended orchid alone creates neither a managed brood nor new wild Moonlight Gu");
         Check(spring.TryManifestWildGu(wildSpecies, registry, out var encounter, out string encounterFailure), encounterFailure);
         var wildProjections = map.mapPawns.AllPawnsSpawned.OfType<Pawn_GuWildProjection>()
             .Where(pawn => pawn.def == wildSpecies.wildProjectionKind.race).ToArray();
@@ -140,22 +146,37 @@ public sealed partial class LiveLifecycleChecks
         Check(new WorkGiver_TravelForManagedGu().NonScanJob(worker) == null,
             "A passage outside the worker's allowed area was excluded from surface harvest planning");
         worker.playerSettings.AreaRestrictionInPawnCurrentMap = null;
+        var meal = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("MealSurvivalPack"));
+        meal.stackCount = 5;
+        GenSpawn.Spawn(meal, EmptyCargoCell(home, entrance.Position, null, 4), home);
+        MeasureSpringTravel(spring, brood, entrance, meal);
         TickUntil(() => worker.CurJobDef == GuSpringTravelDefOf.GU_TravelForSpringWork, 4000,
             "Native surface Plant Cut work dispatched the mortal worker to the spring");
         TickUntil(() => worker.Map == map && worker.CurJobDef == GuManagedSpringDefOf.GU_HarvestManagedGu, 4000,
             "The worker stayed underground while native local harvest work was available");
+        var visits = GuSpringVisits.On(map);
+        Check(visits.Origin(worker) == entrance, "A successful native work crossing recorded its own surface entrance");
         Check(Find.CurrentMap == home, "Autonomous travel left the player camera on the surface");
         TickUntil(() => brood.Offspring.ReceiptDebits == 1, 4000, "The surface worker harvested exactly one mature offspring");
         TickUntil(() => worker.Map == home, 5000, "The worker returned autonomously when there was no local work left");
-        var meal = ThingMaker.MakeThing(DefDatabase<ThingDef>.GetNamed("MealSurvivalPack"));
-        meal.stackCount = 5;
-        GenSpawn.Spawn(meal, EmptyCargoCell(home, entrance.Position, null, 4), home);
+        Check(visits.Origin(worker) == null, "A successful return cleared the visit");
+        var mealDef = meal.def;
         foreach (var food in worker.inventory.GetDirectlyHeldThings().Where(thing => thing.def.IsNutritionGivingIngestible).ToArray())
         {
             worker.inventory.GetDirectlyHeldThings().Remove(food);
             food.Destroy();
         }
         TransferToFixture(worker, map, EmptyCargoCell(map, spring.parent.Position, null, 5));
+        worker.needs.food.CurLevelPercentage = 0.20f;
+        Check(GuSpringTravel.PlanReturn(worker) == null
+            && new JobGiver_SpringFood().GetPriority(worker) == 0
+            && new JobGiver_SpringRest().GetPriority(worker) == 0,
+            "An unmarked pawn in the spring is outside idle and need-driven return");
+        visits.Begin(worker, entrance);
+        var localMeal = GenSpawn.Spawn(ThingMaker.MakeThing(mealDef), EmptyCargoCell(map, worker.Position, worker, 4), map);
+        TickUntil(() => worker.CurJobDef == JobDefOf.Ingest && worker.CurJob.targetA.Thing == localMeal, 4000, "Vanilla chose a reachable local meal before the food fallback");
+        TickUntil(() => worker.needs.food.CurLevelPercentage > 0.4f, 4500, "The visitor ate locally");
+        Check(worker.Map == map, "A local meal kept the temporary visitor underground");
         worker.needs.food.CurLevelPercentage = 0.20f;
         worker.drafter.Drafted = true;
         TickUntil(() => false, 150);
@@ -164,6 +185,7 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => worker.Map == home, 5000, "A hungry worker returned when the reachable food was on the surface");
         TickUntil(() => worker.needs.food.CurLevelPercentage > 0.4f, 4500, "Native eating satisfied the worker on the surface");
         TransferToFixture(worker, map, EmptyCargoCell(map, spring.parent.Position, null, 5));
+        visits.Begin(worker, entrance);
         for (int hour = 0; hour < 24; hour++) worker.timetable.SetAssignment(hour, TimeAssignmentDefOf.Sleep);
         worker.needs.rest.CurLevelPercentage = 0.22f;
         TickUntil(() => worker.Map == home, 5000, "A tired worker returned at scheduled sleep time without a cavern bed");
@@ -171,6 +193,28 @@ public sealed partial class LiveLifecycleChecks
         for (int hour = 0; hour < 24; hour++) worker.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
         worker.needs.rest.CurLevelPercentage = 1f;
         TransferToFixture(worker, map, EmptyCargoCell(map, spring.parent.Position, null, 5));
+        visits.Begin(worker, entrance);
+        var stayCell = EmptyCargoCell(map, worker.Position, worker, 4);
+        Check(worker.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Goto, stayCell)) && visits.Origin(worker) == null
+            && GuSpringTravel.PlanReturn(worker) == null, "An accepted local order converts a temporary visit into a directed stay");
+        worker.jobs.StopAll();
+
+        var bedDef = DefDatabase<ThingDef>.GetNamed("SleepingSpot");
+        var bed = (Building_Bed)GenSpawn.Spawn(ThingMaker.MakeThing(bedDef),
+            EmptyCargoCell(map, worker.Position, worker, 4), map);
+        bed.SetFaction(Faction.OfPlayer);
+        visits.Begin(worker, entrance);
+        for (int hour = 0; hour < 24; hour++) worker.timetable.SetAssignment(hour, TimeAssignmentDefOf.Sleep);
+        worker.needs.rest.CurLevelPercentage = 0.22f;
+        TickUntil(() => worker.CurJobDef == JobDefOf.LayDown && worker.CurJob.targetA.Thing == bed, 4000,
+            "Vanilla bed rest wins over a spring return");
+        if (worker.ownership.OwnedBed != bed) worker.ownership.ClaimBedIfNonMedical(bed);
+        Check(worker.ownership.OwnedBed == bed && GuSpringTravel.PlanReturn(worker) == null
+            && visits.Origin(worker) == null, "Owning a local bed establishes residence and ends the visit");
+        worker.jobs.StopAll();
+        bed.Destroy();
+        worker.needs.rest.CurLevelPercentage = 1f;
+        for (int hour = 0; hour < 24; hour++) worker.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
         foreach (var cutter in localCutters)
             cutter.Pawn.workSettings.SetPriority(WorkTypeDefOf.PlantCutting, cutter.Priority);
         var harvested = registry.Records.Single(record => record.CreationEvidence?.Trigger == GuSourceTriggers.ManagedHarvest);
@@ -269,9 +313,101 @@ public sealed partial class LiveLifecycleChecks
             && FeedCount(overlap, petals) == 0 && liquorState.FeedRevision == 1 && FeedCount(pillar, ThingDefOf.Beer) == 0,
             "One pillar removes one petal for a two-petal meal and conserves the unused half of the first beer");
 
+        visits.Begin(worker, entrance);
         var snapshot = new ManagedSnapshot(moths.Select(r => r.Id).ToArray(), harvested.Id, liquor.Id, brood.Due,
-            brood.Offspring.ReceiptDebits, FeedCount(pillar, petals), moonState.FeedRevision, moonState.NourishmentTicks, pillar.ThingID);
+            brood.Offspring.ReceiptDebits, FeedCount(pillar, petals), moonState.FeedRevision, moonState.NourishmentTicks, pillar.ThingID,
+            worker.ThingID);
         File.WriteAllText(ManagedProductionState, JsonSerializer.Serialize(snapshot));
+    }
+
+    private static void MeasureSpringTravel(CompGuSpiritSpring spring, GuManagedBrood brood,
+        Building_GuPocketProbeEndpoint entrance, Thing meal)
+    {
+        const int pawnsToMeasure = 50;
+        var pawns = new List<Pawn>(pawnsToMeasure);
+        var home = entrance.Map;
+        Check(GuSpringTravel.TryDestination(entrance, true, out var exit), "The measurement has a generated and paired spring");
+        var food = home.listerThings.ThingsInGroup(ThingRequestGroup.FoodSourceNotPlantOrTree)
+            .Where(thing => thing.def.category == ThingCategory.Item && thing.def.IsNutritionGivingIngestible
+                && !thing.IsForbidden(Faction.OfPlayer)).ToArray();
+        int reserve = brood.Reserve;
+        Rand.PushState(80176);
+        try
+        {
+            for (int generated = 0; generated < 80 && pawns.Count < pawnsToMeasure; generated++)
+            {
+                var pawn = PawnGenerator.GeneratePawn(new PawnGenerationRequest(PawnKindDefOf.Colonist,
+                    Faction.OfPlayer, forceGenerateNewPawn: true, allowDowned: false));
+                if (pawn.WorkTypeIsDisabled(WorkTypeDefOf.PlantCutting))
+                {
+                    pawn.Destroy();
+                    continue;
+                }
+                GenSpawn.Spawn(pawn, EmptyCargoCell(home, entrance.Position, pawn, 4), home);
+                pawns.Add(pawn);
+                SetOnlyHaulingWork(pawn, WorkTypeDefOf.PlantCutting);
+                for (int hour = 0; hour < 24; hour++) pawn.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
+            }
+            Check(pawns.Count == pawnsToMeasure, "The fixture generated fifty Plant Cut workers");
+            foreach (int count in new[] { 10, 50 })
+            {
+                Sample(count, "surface reserve/reach", pawn => pawn.CanReserveAndReach(entrance, PathEndMode.Touch, pawn.NormalMaxDanger()), true);
+                Sample(count, "cavern reach", pawn => exit.Map.reachability.CanReach(exit.Position, spring.parent,
+                    PathEndMode.Touch, TraverseMode.PassDoors, pawn.NormalMaxDanger()), true);
+                Sample(count, "ready harvest plan", pawn =>
+                {
+                    if (GuSpringTravel.PlanWork(pawn, false) is not { } job) return false;
+                    JobMaker.ReturnToPool(job);
+                    return true;
+                }, true);
+                brood.Reserve = int.MaxValue;
+                Sample(count, "failed harvest plan (reserve protected)", pawn => GuSpringTravel.PlanWork(pawn, false) != null, false);
+                brood.Reserve = reserve;
+            }
+            foreach (var pawn in pawns)
+                TransferToFixture(pawn, exit.Map, EmptyCargoCell(exit.Map, exit.Position, pawn, 4));
+            Check(food.Contains(meal), "The known reachable food is in the indexed surface food group");
+            foreach (int count in new[] { 10, 50 })
+            {
+                Sample(count, "surface food found", pawn => GuSpringTravel.HasReachableFood(pawn, entrance), true);
+                foreach (var item in food) item.SetForbidden(true, false);
+                Sample(count, "surface food absent (forbidden stock)", pawn => GuSpringTravel.HasReachableFood(pawn, entrance), false);
+                foreach (var item in food) item.SetForbidden(false, false);
+            }
+        }
+        finally
+        {
+            brood.Reserve = reserve;
+            foreach (var item in food) item.SetForbidden(false, false);
+            foreach (var pawn in pawns) pawn.Destroy();
+            Rand.PopState();
+        }
+
+        void Sample(int count, string scenario, Func<Pawn, bool> scan, bool expected)
+        {
+            const int passes = 12;
+            int Sweep()
+            {
+                int matches = 0;
+                for (int index = 0; index < count; index++)
+                    if (scan(pawns[index])) matches++;
+                return matches;
+            }
+            int wanted = expected ? count : 0;
+            for (int warmup = 0; warmup < 3; warmup++) Check(Sweep() == wanted, $"Spring measurement {scenario} yields {wanted} matches");
+            var samples = new double[passes];
+            for (int pass = 0; pass < passes; pass++)
+            {
+                long start = System.Diagnostics.Stopwatch.GetTimestamp();
+                int matches = Sweep();
+                samples[pass] = System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+                Check(matches == wanted, $"Spring measurement {scenario} kept the expected result");
+            }
+            Array.Sort(samples);
+            double median = (samples[passes / 2 - 1] + samples[passes / 2]) / 2d;
+            Report(FormattableString.Invariant(
+                $"Spring travel timing {count} pawns {scenario}: median {median:F4} ms/pass, {median / count:F5} ms/pawn, max {samples[^1]:F4} ms/pass."));
+        }
     }
 
     private static void VerifyManagedProductionReload()
@@ -281,6 +417,13 @@ public sealed partial class LiveLifecycleChecks
         var harvested = registry.Resolve(snapshot.Harvest);
         var projection = (Thing_GuDormantProjection)registry.ProjectionOf(harvested);
         var spring = SpringOn(projection.Map);
+        var visitor = projection.Map.mapPawns.FreeColonistsSpawned.Single(pawn => pawn.ThingID == snapshot.VisitorId);
+        var visits = GuSpringVisits.On(projection.Map);
+        var origin = Pits(Home).Single();
+        Check(visits.Origin(visitor) == origin && GuSpringTravel.PlanReturn(visitor) is { } returnJob
+            && GuSpringTravel.TryCross(visitor, returnJob, (Building_GuPocketProbeEndpoint)returnJob.targetA.Thing)
+            && visitor.Map == Home && visits.Origin(visitor) == null,
+            "A fresh process resolved the active visit to the same entrance and cleared it after the return");
         var brood = spring.ManagedBroodFor(CompGuSpiritSpring.ManagedMoonlight);
         var pillar = projection.Map.listerBuildings.AllBuildingsColonistOfDef(DefDatabase<ThingDef>.GetNamed("GU_FeedingPillar"))
             .OfType<Building_GuFeedingPillar>().Single(building => building.ThingID == snapshot.PillarId);

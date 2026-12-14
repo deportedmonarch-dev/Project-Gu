@@ -1089,6 +1089,15 @@ $active = New-Object System.Collections.Generic.List[object]
 
 function Start-Launch($Unit, $Step) {
     $game = $games[[math]::Min($Unit.Slot, $games.Count - 1)]
+    if ($Step.Stage -eq 'visual' -and $Unit.Name -in @('SpringCultivation', 'ManagedProduction')) {
+        # Waylith defaults to fullscreen even when Start-Process uses a normal window style.
+        $prefsPath = Join-Path $Unit.SaveData 'Config/Prefs.xml'
+        $prefs = [xml](Get-Content -LiteralPath $prefsPath -Raw)
+        $fullscreen = $prefs.PrefsData.SelectSingleNode('fullscreen')
+        if (!$fullscreen) { $fullscreen = $prefs.PrefsData.AppendChild($prefs.CreateElement('fullscreen')) }
+        $fullscreen.InnerText = 'False'
+        $prefs.Save($prefsPath)
+    }
     $arguments = '-gupriority0test -savedatafolder="' + $Unit.SaveData + '"'
     # The benchmark (the only untimed step) always runs alone and keeps its historical environment, file log included.
     if (!$CaptureFileLog -and $Step.Timing) { $arguments = "-NoFileLog $arguments" }
