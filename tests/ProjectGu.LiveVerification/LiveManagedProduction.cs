@@ -150,11 +150,17 @@ public sealed partial class LiveLifecycleChecks
         meal.stackCount = 5;
         GenSpawn.Spawn(meal, EmptyCargoCell(home, entrance.Position, null, 4), home);
         MeasureSpringTravel(spring, brood, entrance, meal);
+        var visits = GuSpringVisits.On(map);
+        Check(GuSpringTravel.PlanWork(worker, false) is { } orderedTrip && worker.jobs.TryTakeOrderedJob(orderedTrip),
+            "An explicit order can use the same spring work passage");
+        TickUntil(() => worker.Map == map, 4000, "The ordered passage delivered the worker to the cavern");
+        Check(visits.Origin(worker) == null && GuSpringTravel.PlanReturn(worker) == null,
+            "The ordered trip did not become an autonomous visit when the engine pooled its job");
+        TransferToFixture(worker, home, EmptyCargoCell(home, entrance.Position, null, 4));
         TickUntil(() => worker.CurJobDef == GuSpringTravelDefOf.GU_TravelForSpringWork, 4000,
             "Native surface Plant Cut work dispatched the mortal worker to the spring");
         TickUntil(() => worker.Map == map && worker.CurJobDef == GuManagedSpringDefOf.GU_HarvestManagedGu, 4000,
             "The worker stayed underground while native local harvest work was available");
-        var visits = GuSpringVisits.On(map);
         Check(visits.Origin(worker) == entrance, "A successful native work crossing recorded its own surface entrance");
         Check(Find.CurrentMap == home, "Autonomous travel left the player camera on the surface");
         TickUntil(() => brood.Offspring.ReceiptDebits == 1, 4000, "The surface worker harvested exactly one mature offspring");
@@ -343,7 +349,7 @@ public sealed partial class LiveLifecycleChecks
                     pawn.Destroy();
                     continue;
                 }
-                GenSpawn.Spawn(pawn, EmptyCargoCell(home, entrance.Position, pawn, 4), home);
+                GenSpawn.Spawn(pawn, EmptyCargoCell(home, entrance.Position, null, 4), home);
                 pawns.Add(pawn);
                 SetOnlyHaulingWork(pawn, WorkTypeDefOf.PlantCutting);
                 for (int hour = 0; hour < 24; hour++) pawn.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
@@ -365,7 +371,7 @@ public sealed partial class LiveLifecycleChecks
                 brood.Reserve = reserve;
             }
             foreach (var pawn in pawns)
-                TransferToFixture(pawn, exit.Map, EmptyCargoCell(exit.Map, exit.Position, pawn, 4));
+                TransferToFixture(pawn, exit.Map, EmptyCargoCell(exit.Map, exit.Position, null, 4));
             Check(food.Contains(meal), "The known reachable food is in the indexed surface food group");
             foreach (int count in new[] { 10, 50 })
             {
@@ -408,6 +414,16 @@ public sealed partial class LiveLifecycleChecks
             Report(FormattableString.Invariant(
                 $"Spring travel timing {count} pawns {scenario}: median {median:F4} ms/pass, {median / count:F5} ms/pawn, max {samples[^1]:F4} ms/pass."));
         }
+    }
+
+    private static void VerifySpringVisitLegacy()
+    {
+        var map = Find.Maps.Single(GuPocketSiteDef.IsSpringCavern);
+        var residents = map.mapPawns.FreeColonistsSpawned;
+        var visits = GuSpringVisits.On(map);
+        Check(residents.Any() && residents.All(pawn => visits.Origin(pawn) == null && GuSpringTravel.PlanReturn(pawn) == null),
+            "The pre-visit save kept its cavern occupants without marking them for automatic return");
+        Report($"A pre-visit save loaded {residents.Count} cavern occupants without recording any temporary visits.");
     }
 
     private static void VerifyManagedProductionReload()

@@ -87,6 +87,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         else if (GenCommandLine.CommandLineArgPassed("gumanagedproductionvisual")) springCultivationVisual = ManagedProductionVisual().GetEnumerator();
         else if (GenCommandLine.CommandLineArgPassed("guspringcultivationupgrade")) Run(VerifySpringCultivationUpgrade, "upgrade");
         else if (GenCommandLine.CommandLineArgPassed("guspringresearchexistingsave")) Run(VerifySpringResearchExistingSave, "reload");
+        else if (GenCommandLine.CommandLineArgPassed("guspringvisitlegacy")) Run(VerifySpringVisitLegacy, "reload");
         else if (ManagedProductionFixture) Run(VerifyManagedProductionReload, "reload");
         else if (SpringCultivationFixture) Run(VerifySpringCultivationReload, "reload");
         else if (Fr01bFixture) Run(VerifyFr01bReload, "reload");

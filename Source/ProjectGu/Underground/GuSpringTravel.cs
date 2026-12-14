@@ -149,13 +149,15 @@ namespace ProjectGu.Underground
                 ? !CanWork(pawn, nourish) || !WorkAvailable(pawn, to, job.targetB.Thing, nourish)
                     || !CanReachWork(pawn, to, job.targetB.Thing)
                 : ReturnOrigin(pawn) != to) return false;
+            // Despawning the pawn stops and pools the current job.
+            bool beginVisit = outbound && !job.playerForced;
             var registry = Registry;
             registry.OperationInProgress = true;
             try
             {
                 if (!JobDriver_GuPocketProbeTravel.TryCross(pawn, from, to,
                     () => TryDestination(from, outbound, out var current) && current == to, out _)) return false;
-                if (outbound && !job.playerForced) GuSpringVisits.On(pawn.Map)?.Begin(pawn, from);
+                if (beginVisit) GuSpringVisits.On(pawn.Map)?.Begin(pawn, from);
                 return true;
             }
             finally

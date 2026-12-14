@@ -30,8 +30,9 @@ public sealed partial class LiveLifecycleChecks
         var cultivator = MeasureSpringBaseline
             ? new[] { elder }.Concat(Clan(GuClanRole.Disciple)).First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing))
             : Clan(GuClanRole.Disciple).First();
-        var reader = home.mapPawns.FreeColonistsSpawned.First(p => !StatDefOf.ResearchSpeed.Worker.IsDisabledFor(p));
         var manual = (Book)home.listerThings.ThingsOfDef(MoonlightManual).Single();
+        var reader = home.mapPawns.FreeColonistsSpawned.First(pawn => !StatDefOf.ResearchSpeed.Worker.IsDisabledFor(pawn)
+            && BookUtility.CanReadBook(manual, pawn, out _));
         int seeds = home.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("GU_MoonOrchidSeeds")).Sum(thing => thing.stackCount);
         Check(seeds == 6, "The scenario supplied six Moon Orchid seeds alongside the physical manual");
         TickUntil(() => FoundingDone, 600, "The scenario founded the clan and opened the elder's aperture");
@@ -49,8 +50,14 @@ public sealed partial class LiveLifecycleChecks
         Find.ResearchManager.SetCurrentProject(foundation);
         TickUntil(() => foundation.IsFinished, 12000, "Native autonomous colony research completed the foundation");
         Check(!guYue.CanStartNow && !NourishGuYue.AvailableNow, "Foundation alone does not unlock specialized research or the bill");
-        manual.PawnReadNow(reader);
-        TickUntil(() => guYue.CanStartNow, 6500, "Reading the physical book unlocked specialized colony research");
+        reader.needs.food.CurLevelPercentage = 1f;
+        reader.needs.rest.CurLevelPercentage = 1f;
+        reader.jobs.StopAll();
+        Check(reader.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Reading, manual)),
+            "The fixture reader accepted the manual's native reading job");
+        TickUntil(() => manual.IsOpen && reader.CurJob?.targetA.Thing == manual, 4500,
+            "The fixture reader opened the manual through the native job");
+        TickUntil(() => guYue.CanStartNow, 10000, "Reading the physical book unlocked specialized colony research");
         if (reader.CurJobDef == JobDefOf.Reading) reader.jobs.EndCurrentJob(JobCondition.InterruptForced);
         Check(!manual.Destroyed, "Study kept the original manual");
         Find.ResearchManager.SetCurrentProject(guYue);

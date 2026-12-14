@@ -10,6 +10,7 @@ param(
     [string]$SpringDiversityLegacySave = '',
     [string]$SpringCultivationUpgradeSave = '',
     [string]$SpringCultivationExistingSave = '',
+    [string]$SpringVisitLegacySave = '',
     [switch]$SpringCultivationVisual,
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
@@ -626,6 +627,14 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'reload' $false $false '-guspringcultivation -gumanagedproduction'
             if ($SpringCultivationVisual) {
                 Add-Launch $unit 'visual' $false $true '-gumanagedproductionvisual'
+            }
+            if ($SpringVisitLegacySave) {
+                $legacyData = Join-Path $testRoot 'SpringVisitLegacySave'
+                New-ProfileConfig $legacyData $name
+                New-Item -ItemType Directory -Path (Join-Path $legacyData 'Saves') -Force | Out-Null
+                Copy-CheckedSave $SpringVisitLegacySave (Join-Path $legacyData 'Saves/autostart.rws')
+                $legacyUnit = New-Unit 'SpringVisitLegacySave' $legacyData "PASS existing cavern occupants kept their stays on upgrade. Evidence in $legacyData"
+                Add-Launch $legacyUnit 'reload' $false $false '-guspringvisitlegacy'
             }
             continue
         }
