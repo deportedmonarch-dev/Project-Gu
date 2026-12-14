@@ -6,16 +6,18 @@ The register marks these items **[C?]**. The **Needed by** column shows which ch
 
 **Amendment 1 (2026-12-14).** The independent review answered or narrowed several questions by citing chapters. Those answers are marked **[C·R n]**: accepted as the working basis, but not yet checked against the chapter text by me. An attempt to read the cited chapters online returned no text. New questions CR40–CR48 are at the end.
 
+**Q3 check (2026-12-14).** For the owner's breakthrough decision, Chapters 91, 92, 148, 152 and 273 were read in an unofficial online translation by a fetch agent and paraphrased. Answers from them are marked **[C·V n]**: checked against a translation of the chapter, but not read by me, so a translation error remains possible. Chapter 19 could not be reached. A summary per chapter is in [09 §9.8](09-BALANCE-MODEL.md#98-q3-circumstance-driven-breakthroughs).
+
 ## Fundamental cultivation
 
 | # | Question | Needed by |
 |---|---|---|
-| CR1 | How does a major-realm breakthrough work in canon: what triggers it, what is consumed, what fails, and how often does failure injure or kill? | Chunk 6 |
+| CR1 | How does a major-realm breakthrough work in canon: what triggers it, what is consumed, what fails, and how often does failure injure or kill? **Largely answered [C·V 91, 92]:** a continuous assault of essence cracks the wall; the wall recovers fully after a pause; recovery plus stones must outpace crack repair; Rank 1→2 took four days and three nights for a 44 % C-grade. Still open: how often failure injures or kills, and what lasting damage looks like. | Chunk 6 |
 | CR2 | What happens to remaining lower-rank essence after a major breakthrough? **Answered [C·R 92]:** it remains and mixes with newly generated higher-rank essence. Still open: whether it can nourish the new rank's walls, and at what value. | Chunk 6 |
-| CR3 | Relic Gu: which ranks exist, what exactly do they advance, and how rare are they? | Chunk 6 |
+| CR3 | Relic Gu: which ranks exist, what exactly do they advance, and how rare are they? **Still open:** not mentioned in Chapters 91, 92, 148, 152 or 273. Needed before the Relic Gu family's effect is final. | Chunk 6 |
 | CR4 | **Expanded (Amendment 1):** Can a Gu Master use or refine a Gu above their own rank, and at what cost? Which limits are general and which are specific to a species or method (essence quality, will, attainment, immortal essence)? Does higher-rank essence power lower-rank Gu more cheaply? The design must not assume a universal ban. | Chunk 6 |
 | CR5 | How fast do ordinary Gu Masters typically progress? What ranks are typical for clan elders, leaders and the strongest mortals of a Southern Border clan? **Start with the Gu Yue clan's expectations in Chapter 4** (review), which anchor the [balance model](09-BALANCE-MODEL.md). | Chunk 6 balance |
-| CR6 | Primeval stone absorption: how fast is it, and is there a limit or side effect? | Chunk 6 |
+| CR6 | Primeval stone absorption: how fast is it, and is there a limit or side effect? **Partly answered [C·V 91, 92]:** stones are the driving force of advancement; absorbing them during a breakthrough is very draining and needs experience. Rates still open. | Chunk 6 |
 | CR7 | Does aperture size or essence capacity change with rank, or only essence quality? | Chunk 6 |
 | CR8 | Vital Gu: what exactly makes a Gu "vital", and what happens to the master when it dies? **Partly answered [C·R 106, 494]:** vital Gu receive special protection when a refinement involving them fails. Still open: the exact form of that protection. | Chunk 8 |
 | CR9 | Extreme physiques: the list known before Chapter 838, the doom mechanism, its timing and the known countermeasures. | Later |
@@ -87,7 +89,10 @@ The register marks these items **[C?]**. The **Needed by** column shows which ch
 | CR45 | Luck Path before Chapter 838: how luck is observed, protected, borrowed, taken or lost. | Later |
 | CR46 | Primeval stone value: how much essence one stone restores for a Rank 1 Gu Master, and how prices compare to Gu. | Chunk 6 balance |
 | CR47 | Rank-gap examples: cases where a Gu Master activated or refined a Gu above their rank, and what it cost. Feeds CR4. | Chunk 6 |
-| CR48 | How long canon breakthroughs between ranks take for clan members of each aptitude grade, for the balance model's anchors. Feeds CR5. | Chunk 6 balance |
+| CR48 | How long canon breakthroughs between ranks take for clan members of each aptitude grade, for the balance model's anchors. Feeds CR5. **Partly answered [C·V 91, 92, 148, 273]:** most C-grades reach Rank 2 and very few Rank 3; Rank 1→2 took about four days for a 44 % C-grade with stones; Rank 2→3 took six hours with essence transfer. | Chunk 6 balance |
+| CR49 | **New (Q3 check).** Chapter 19, cited by the owner as an early reference, could not be reached. What does it establish about apertures, aptitude or breakthroughs? | Chunk 6 |
+| CR50 | **New (Q3 check).** How does a Liquor Worm or Four Flavors Liquor Worm "help to break the barrier" (Ch. 91)? Does it refine Peak essence, or act otherwise? Decides Liquor Worm's breakthrough effect. | Chunk 6 |
+| CR51 | **New (Q3 check).** Which Gu, if any, place unusual pressure on an aperture or cause essence leakage, and what does canon say about lasting aperture damage? Needed before any pressure rule (MC2, MC5). | Chunk 6 |
 
 ## Reserved (spoiler-controlled)
 Dream realms and Fate are not researched. They wait for a separate owner deliberation with explicit spoiler consent.

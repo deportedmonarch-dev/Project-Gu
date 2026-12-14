@@ -485,4 +485,391 @@ if (MODE === "q8") {
   P("");
   process.stdout.write(L.join("\n"));
 }
+// =====================================================================================
+// Q3 mode: circumstance-driven breakthroughs (owner decision P4, 2026-12-14), on top of
+// the Q8 pacing decision (P3). Run: node balance-model.js q3 > ../14-Q3-BREAKTHROUGH-RESULTS.md
+//
+// Differences from Q8 mode:
+//  - Aptitude is an actual percentage, drawn per cultivator within the grade band
+//    (D 20-39, C 40-59, B 60-79, A 80-99). Capacity = the percentage; recovery and
+//    stone handling scale with it. No per-grade wall multipliers: limits must emerge.
+//  - Minor stages still accumulate wall nourishment, which is never erased.
+//  - A major breakthrough is an assault on the wall [C·V 91-92]: essence is spent
+//    continuously and cracks the wall; cracks heal while the assault is not outpaced,
+//    and an interrupted assault loses all temporary damage. It succeeds when the
+//    cultivator's burst (sea) plus sustained supply (recovery and stones absorbed during
+//    the assault) breaks the wall before concentration lapses. No generic success roll.
+//  - Ordinary failure (lapse of concentration, premature attempt) wastes essence, stones
+//    and time and causes a day of exhaustion; it never erases nourishment.
+//  - Aids keep their distinct effects: Liquor Worm refines essence (nourishment and
+//    assault potency); Relic Gu skips a minor-stage wall [C?]; Bone Flesh Unity-style
+//    transfer adds a partner's essence to the assault [C·V 273]; Man-Beast Life Burial Gu
+//    forces the Rank 2->3 wall at a permanent aptitude cost [C·V 148, 152]; an
+//    aptitude-raising Gu raises the percentage itself [C·V 91, 273].
+// =====================================================================================
+if (MODE === "q3") {
+  const Q3 = {
+    W1: 55,       // wall integrity at Rank 1 Peak, in current-rank Peak essence; a C-grade with
+                  // at least 55 % can break Rank 1->2 from a full sea [C·V 91]
+    w: 1.4,       // integrity growth per rank [A]
+    H1: 2.0,      // crack recovery per hour at Rank 1; the assault must outpace it [C·V 91; value A]
+    hh: 1.5,      // crack recovery growth per rank [A]
+    sigma: 3.6,   // essence per hour from stones absorbed during an assault at 70 %, scaled by
+                  // aptitude and by skill (0.6 novice -> 1.4 expert); draining, needs experience [C·V 92; value A]
+    // Longest assault a cultivator can sustain is set per profile (tMax, game hours): canon took
+    // four days and three nights [C·V 92], but a RimWorld pawn must eat and sleep, so one long
+    // session of 8-20 game hours stands in for it; preparation (sealed chamber, provisions,
+    // protectors) lengthens it [A].
+    burstHours: 4,          // a breakthrough from a full sea alone [A]
+    afterSea: 0.25,         // sea left after success, mixed lower-rank essence [C·V 92, 273; value A]
+    liquorQ: 0.25,          // Liquor Worm: assault potency of refined essence [C·V 91 "helps break the barrier"; value I]
+    assistBurst: 30, assistRec: 3,   // essence transfer by a partner during the assault [C·V 273; values A]
+    manBeastBurst: 50, manBeastAptLoss: 2,   // Rank 2->3 only [C·V 148, 152; burst A]
+    aptGuPoints: 10,        // aptitude-raising Gu: a rare find, rate per year by profile (aptGu) [C·V 91, 273; values A]
+    nourish: 40, profMax: 0.35, profDays: 120,
+    horizonYears: 20,       // the campaign horizon used for "natural" tendencies
+    peakFind: 20,           // stones from an opportunity while waiting at Peak [A]. A potency bonus was
+                            // tried and rejected: even +5 % erased the C-grade Rank 2->3 barrier.
+  };
+  const BANDS = { D: [20, 39], C: [40, 59], B: [60, 79], A: [80, 99] };
+  const PROF3 = {   // [A]; lapse = chance per assault hour that concentration fails
+    poor:     { hours: 3, stonesPerDay: 0,   bank: 0,   liquor: 0,    relics: 0,   site: 1.0,  lapse: 1 / 40,  tMax: 8,  opps: 0.5, assist: 0,    impatience: 1.0, aptGu: 0 },
+    ordinary: { hours: 4, stonesPerDay: 0.5, bank: 10,  liquor: 0,    relics: 0,   site: 1.0,  lapse: 1 / 80,  tMax: 12, opps: 1,   assist: 0,    impatience: 0.5, aptGu: 0.01 },
+    wealthy:  { hours: 6, stonesPerDay: 3,   bank: 60,  liquor: 0.25, relics: 0.5, site: 1.25, lapse: 1 / 200, tMax: 16, opps: 1.5, assist: 0.25, impatience: 0.2, aptGu: 0.03 },
+    lavish:   { hours: 8, stonesPerDay: 6,   bank: 120, liquor: 0.5,  relics: 1,   site: 1.25, lapse: 1 / 400, tMax: 20, opps: 2,   assist: 0.5,  impatience: 0.1, aptGu: 0.05 },
+  };
+  const recOf = (a) => (a - 10) / 10;                 // 2/4/6/8 at 30/50/70/90 [impl at the midpoints]
+  const yieldOf = (a) => 0.5 + (a - 30) / 80;         // Q8 stone yield, interpolated [A]
+  const wallInt = (r) => Q3.W1 * Math.pow(Q3.w, r - 1);
+  const crackHeal = (r) => Q3.H1 * Math.pow(Q3.hh, r - 1);
+
+  // Plan an assault: hours needed and stones used, or null if it cannot succeed.
+  function plan(r, a, E, q, profFrac, bank, assist, extraBurst, tMax) {
+    const value = BASE.stone * yieldOf(a);
+    const W = wallInt(r), H = crackHeal(r);
+    const burst = E + (assist ? Q3.assistBurst : 0) + extraBurst;
+    const base = recOf(a) + (assist ? Q3.assistRec : 0);
+    const deficit = W - q * burst;
+    if (deficit <= 0) return { t: Q3.burstHours, stones: 0 };
+    let s = Q3.sigma * (a / 70) * (0.6 + 0.8 * profFrac), t = Infinity;
+    for (let i = 0; i < 6; i++) {
+      const net = q * (base + s) - H;
+      if (net <= 0) return null;
+      t = deficit / net;
+      if (s * t / value <= bank + 1e-9) break;
+      s = bank * value / t;                       // not enough stones: absorb what there is
+    }
+    const net = q * (base + s) - H;
+    if (net <= 0) return null;
+    t = deficit / net;
+    if (t > tMax) return null;
+    return { t, stones: Math.ceil(s * t / value) };
+  }
+
+  function runQ3(sc, a0, inv, rand, horizonDays, opt = {}) {
+    let a = a0;
+    const reached = { 2: null, 3: null, 4: null, 5: null, peak5: null };
+    let r = 1, s = 0, wall = 0, E = a / 2, bank = inv.bank, skip = 0;
+    let relicsLeft = inv.relics, cultDays = 0, insight = 0, assistThisRank = rand() < inv.assist;
+    let attempts = 0, lapses = 0, premature = 0, stonesUsed = 0, manBeastUsed = false;
+    const req = (rank, stage) => RANK1_WALL_RAW[stage] * sc.m * (sc.pace || 1) * Math.pow(sc.k, rank - 1);
+    const profFrac = () => (opt.noProficiency ? 0 : Math.min(1, cultDays / Q3.profDays));
+    const liquor = opt.noLiquor ? 0 : inv.liquor;
+    for (let day = 1; day <= horizonDays; day++) {
+      bank += inv.stonesPerDay;
+      if (skip > 0) { skip--; continue; }
+      if (r === 5 && s === 3) { reached.peak5 = day; break; }
+      const cap = a, rec = recOf(a), h = inv.hours;
+      const value = BASE.stone * yieldOf(a), absorbPerHour = BASE.absorb * a / 70;
+
+      if (!opt.noOpps && inv.aptGu && rand() < inv.aptGu / RW_YEAR_DAYS) a = Math.min(99, a + Q3.aptGuPoints);
+      if (!opt.noOpps && inv.opps && rand() < inv.opps / RW_YEAR_DAYS) {
+        if (s === 3) bank += Q3.peakFind;          // at Peak: a find of stones, not a free breakthrough
+        else { wall += 0.5 * req(r, s); while (s < 3 && wall >= req(r, s)) { wall -= req(r, s); s++; } }
+        if (r === 5 && s === 3) { reached.peak5 = day; break; }
+      }
+
+      if (s === 3) {
+        // Peak: fill the sea first.
+        if (E < 0.95 * cap) {
+          const st = Math.min(Math.floor(bank), Math.floor(absorbPerHour * h), Math.max(0, Math.ceil((cap - E - rec * DAY_HOURS) / value)));
+          bank -= st; stonesUsed += st; E = Math.min(cap, E + rec * DAY_HOURS + st * value); cultDays++;
+          continue;
+        }
+        const q = 1 + (liquor > 0 ? Q3.liquorQ : 0) + insight;
+        const assist = assistThisRank && !opt.noAssist;
+        let p = plan(r, a, E, q, profFrac(), bank, assist, 0, inv.tMax);
+        if (!p && opt.manBeast && r === 2 && !manBeastUsed) {
+          manBeastUsed = true; a = Math.max(1, a - Q3.manBeastAptLoss);     // permanent impurity [C·V 152]
+          p = plan(r, a, Math.min(E, a), q, profFrac(), bank, assist, Q3.manBeastBurst, inv.tMax);
+        }
+        if (p) {
+          attempts++;
+          const lapse = 1 - Math.exp(-inv.lapse * p.t);
+          if (rand() >= lapse) {
+            bank -= p.stones; stonesUsed += p.stones;
+            r++; s = 0; wall = 0; E = Q3.afterSea * a; insight = 0;
+            relicsLeft += inv.relics; assistThisRank = rand() < inv.assist;
+            reached[r] = day; skip = Math.ceil(p.t / DAY_HOURS);           // includes a day of exhaustion
+          } else {
+            const u = rand();                                                 // lapse partway: temporary damage lost
+            const st = Math.ceil(p.stones * u); bank -= st; stonesUsed += st; lapses++;
+            E = 0.2 * a; skip = Math.ceil(u * p.t / DAY_HOURS);
+          }
+        } else if (rand() < inv.impatience / RW_YEAR_DAYS) {
+          attempts++; premature++;                                            // premature attempt: wasted, nothing erased
+          const st = Math.min(Math.floor(bank), 5); bank -= st; stonesUsed += st; E = 0.2 * a; skip = 1;
+        } else {
+          cultDays++;                                                         // practise and save while waiting
+        }
+        continue;
+      }
+
+      if (s === 2 && relicsLeft >= 1 && !opt.noRelic) { relicsLeft--; s = 3; wall = 0; continue; }
+
+      const want = Q3.nourish * h;
+      let supply = E + rec * h;
+      const stones = opt.noStones ? 0 : Math.min(Math.floor(bank), Math.floor(absorbPerHour * h), Math.max(0, Math.ceil((want - supply) / value)));
+      bank -= stones; stonesUsed += stones; supply += stones * value;
+      const spend = Math.min(want, supply);
+      E = Math.min(cap, supply - spend);
+      const gain = (1 + liquor) * (opt.noSite ? 1 : inv.site) * (1 + Q3.profMax * profFrac());
+      wall += spend * gain; cultDays++;
+      while (s < 3 && wall >= req(r, s)) { wall -= req(r, s); s++; }
+      E = Math.min(cap, E + rec * (DAY_HOURS - h));
+    }
+    return { reached, attempts, lapses, premature, stonesUsed, aEnd: a };
+  }
+
+  function sim3(sc, band, invName, runs = 400, horizon = 3000, opt = {}, aFixed = null, invOver = null) {
+    const inv = { ...PROF3[invName], ...(invOver || {}) };
+    const rand = rng(777 + band.charCodeAt(0) * 13 + invName.length * 31 + (aFixed || 0));
+    const out = { 2: [], 3: [], 4: [], 5: [], peak5: [], att: 0, lapses: 0, premature: 0, stones: 0, best: [] };
+    const [lo, hi] = BANDS[band];
+    for (let i = 0; i < runs; i++) {
+      const a = aFixed != null ? aFixed : lo + Math.floor(rand() * (hi - lo + 1));
+      const res = runQ3(sc, a, inv, rand, horizon, opt);
+      for (const key of [2, 3, 4, 5, "peak5"]) out[key].push(res.reached[key]);
+      out.att += res.attempts; out.lapses += res.lapses; out.premature += res.premature; out.stones += res.stonesUsed;
+    }
+    return out;
+  }
+  const yrs3 = (arr) => median(arr) / RW_YEAR_DAYS;
+  const H20 = Q3.horizonYears * RW_YEAR_DAYS;
+  const OVER_APT = 40;   // a low C-grade for the barrier scenarios
+  // Share of runs reaching each rank within the campaign horizon.
+  const shareBy = (out, key, days = H20) => out[key].filter((d) => d != null && d <= days).length / out[key].length;
+  const highestDist = (out, days = H20) => {
+    const n = out[2].length, dist = [0, 0, 0, 0, 0, 0];   // index 1..5, 6th = Rank 5 Peak (index 0 unused)
+    for (let i = 0; i < n; i++) {
+      let hi = 1;
+      for (const r of [2, 3, 4, 5]) if (out[r][i] != null && out[r][i] <= days) hi = r;
+      dist[hi] += 1;
+    }
+    return dist.map((x) => x / n);
+  };
+
+  // ---- Calibration of the minor-stage walls to the P3 targets ----
+  const target = { A: Math.sqrt(1 * 2), B: Math.sqrt(2 * 4) };
+  let best = null;
+  for (let m = 1; m <= 12.0001; m += 0.5) {
+    for (let k = 1.6; k <= 4.0001; k += 0.1) {
+      const sc = { m, k };
+      const A = yrs3(sim3(sc, "A", "lavish", 80, 1500).peak5), B = yrs3(sim3(sc, "B", "wealthy", 80, 1500).peak5);
+      if (!isFinite(A) || !isFinite(B)) continue;
+      const err = Math.pow(Math.log(A / target.A), 2) + Math.pow(Math.log(B / target.B), 2);
+      if (!best || err < best.err) best = { m, k: Math.round(k * 100) / 100, err };
+    }
+  }
+  const ACC3 = { m: best.m, k: best.k };
+  let canon = null;
+  for (let pace = 1; pace <= 25.0001; pace += 0.5) {
+    const b = yrs3(sim3({ ...ACC3, pace }, "B", "wealthy", 200, 3000).peak5);
+    const err = isFinite(b) ? Math.abs(Math.log(b / 15)) : 99;
+    if (!canon || err < canon.err) canon = { pace, err, b };
+  }
+  const CANON3 = { ...ACC3, pace: canon.pace };
+
+  // ---- Report ----
+  const L = []; const P = (x = "") => L.push(x);
+  const fmt = (x) => (isFinite(x) ? x.toFixed(1) : ">50");
+  const pctS = (x) => `${Math.round(x * 100)} %`;
+  P("# 14. Q3 breakthrough model results (generated)");
+  P("");
+  P("Generated by `tools/balance-model.js q3`. Do not edit by hand; see [09-BALANCE-MODEL.md §9.8](09-BALANCE-MODEL.md#98-q3-circumstance-driven-breakthroughs) for the method and findings.");
+  P("");
+  P(`Owner decisions: Q8 pacing (P3) and Q3 breakthroughs (P4), 2026-12-14. Aptitude is drawn per cultivator within the grade band (D 20–39 %, C 40–59 %, B 60–79 %, A 80–99 %). Labels: [C·V n] checked against an online translation of Chapter n; [C?] unverified; [I] interpretation; [A] gameplay adaptation.`);
+  P("");
+  P("## Parameters");
+  P("");
+  P("| Parameter | Value | Basis |");
+  P("|---|---|---|");
+  P(`| Wall integrity at Rank 1 Peak | ${Q3.W1} (current-rank Peak essence, aperture percent) | [C·V 91]: a C-grade with at least 55 % can break from a full sea |`);
+  P(`| Integrity growth per rank | ×${Q3.w} (Rank 1→2 … 4→5: ${[1, 2, 3, 4].map((r) => wallInt(r).toFixed(0)).join(", ")}) | [A] |`);
+  P(`| Crack recovery per hour | ${Q3.H1}, ×${Q3.hh} per rank (${[1, 2, 3, 4].map((r) => crackHeal(r).toFixed(1)).join(", ")}) | The assault must outpace it [C·V 91]; values [A] |`);
+  P(`| Stones absorbed during an assault | ${Q3.sigma} essence/h at 70 %, × aptitude/70, × 0.6 (novice) to 1.4 (expert) | Draining, needs experience [C·V 92]; values [A] |`);
+  P(`| Longest sustainable assault (one session) | poor 8, ordinary 12, wealthy 16, lavish 20 game hours | Canon: four days and three nights [C·V 92]; a pawn must eat and sleep, so one session stands in for it [A] |`);
+  P(`| Concentration lapse per assault hour | poor 1/40, ordinary 1/80, wealthy 1/200, lavish 1/400 (sealed chamber, provisions, protectors) | [A] |`);
+  P(`| Sea left after success | ${Q3.afterSea * 100} % (mixed lower-rank essence) | [C·V 92, 273]; value [A] |`);
+  P(`| Liquor Worm | wall nourishment as Q8; assault potency +${Q3.liquorQ * 100} % | Helps break the barrier [C·V 91]; mechanism [I] |`);
+  P(`| Relic Gu | skips the Upper→Peak wall (wealthy every other rank, lavish every rank) | [C?] (CR3) |`);
+  P(`| Essence transfer (Bone Flesh Unity–style) | +${Q3.assistBurst} burst, +${Q3.assistRec}/h; available for ${PROF3.wealthy.assist * 100} % (wealthy) or ${PROF3.lavish.assist * 100} % (lavish) of major breakthroughs | Mechanism [C·V 273]; amounts and availability [A] |`);
+  P(`| Man-Beast Life Burial Gu | Rank 2→3 only: +${Q3.manBeastBurst} burst, aptitude −${Q3.manBeastAptLoss} points permanently | [C·V 148, 152]; burst [A]; scenario only |`);
+  P(`| Aptitude-raising Gu | +${Q3.aptGuPoints} points; found ${PROF3.ordinary.aptGu} (ordinary), ${PROF3.wealthy.aptGu} (wealthy), ${PROF3.lavish.aptGu} (lavish) times a year | [C·V 91, 273]; values [A] |`);
+  P(`| Opportunities | ${PROF3.poor.opps} / ${PROF3.ordinary.opps} / ${PROF3.wealthy.opps} / ${PROF3.lavish.opps} a year by profile: half a standard wall, or ${Q3.peakFind} stones while waiting at Peak | [A] |`);
+  P(`| Minor-stage walls (calibrated) | Rank 1 walls ×${ACC3.m}, k = ${ACC3.k}, nourishment ${Q3.nourish}/h; canon-inspired preset ×${CANON3.pace} | P3 targets |`);
+  P("");
+
+  // Natural limits, analytic.
+  const reachable = (a, q, prof, assist, manBeast, bankLarge = 1e6) => {
+    let r = 1, aa = a;
+    for (; r < 5; r++) {
+      let p = plan(r, aa, aa, q, prof, bankLarge, assist, 0, PROF3.ordinary.tMax);
+      if (!p && manBeast && r === 2) { aa -= Q3.manBeastAptLoss; p = plan(r, aa, aa, q, prof, bankLarge, assist, Q3.manBeastBurst, PROF3.ordinary.tMax); }
+      if (!p) break;
+    }
+    return r;
+  };
+  P("## Highest rank a cultivator can break into, by aptitude (analytic)");
+  P("");
+  P("Highest rank whose major breakthrough is feasible within an ordinary 12-hour session, from a full sea, with ample stones. Minor stages are not a limit here; time is. Columns add one circumstance at a time.");
+  P("");
+  P("| Aptitude | No stones, novice | Stones, novice | Stones, expert | + Liquor Worm | + essence transfer | Stones, novice + Man-Beast |");
+  P("|---:|---:|---:|---:|---:|---:|---:|");
+  for (const a of [20, 25, 30, 35, 40, 44, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99]) {
+    P(`| ${a} % | ${reachable(a, 1, 0, false, false, 0)} | ${reachable(a, 1, 0, false, false)} | ${reachable(a, 1, 1, false, false)} | ${reachable(a, 1 + Q3.liquorQ, 1, false, false)} | ${reachable(a, 1 + Q3.liquorQ, 1, true, false)} | ${reachable(a, 1, 0, false, true)} |`);
+  }
+  P("");
+
+  // Natural tendencies in a campaign.
+  P(`## Natural tendencies: highest rank within ${Q3.horizonYears} RimWorld years (accelerated default)`);
+  P("");
+  P("Share of cultivators whose highest rank after the campaign horizon is each value. Ordinary investment is the natural case; the other rows show what resources change.");
+  P("");
+  P("| Grade | Investment | Rank 1 | Rank 2 | Rank 3 | Rank 4 | Rank 5 | of which Peak |");
+  P("|---|---|---:|---:|---:|---:|---:|---:|");
+  const tend = {};
+  for (const g of ["D", "C", "B", "A"]) {
+    for (const iv of ["poor", "ordinary", "wealthy", "lavish"]) {
+      const o = sim3(ACC3, g, iv, 400, H20);
+      const d = highestDist(o);
+      tend[g + iv] = d;
+      P(`| ${g} | ${iv} | ${pctS(d[1])} | ${pctS(d[2])} | ${pctS(d[3])} | ${pctS(d[4])} | ${pctS(d[5])} | ${pctS(shareBy(o, "peak5"))} |`);
+    }
+  }
+  P("");
+  const modal = (d) => { let bi = 1; for (let i = 1; i <= 5; i++) if (d[i] > d[bi]) bi = i; return bi; };
+
+  // Profiles.
+  const profiles = [["Poorly resourced", "D", "poor"], ["Ordinary", "C", "ordinary"], ["Wealthy", "B", "wealthy"], ["Exceptional", "A", "lavish"]];
+  const profTable = (sc, title) => {
+    P(`## ${title}: profiles (median RimWorld years)`);
+    P("");
+    P("| Profile | Grade | Rank 2 | Rank 3 | Rank 4 | Rank 5 | Rank 5 Peak | Attempts / lapses / premature | Stones used |");
+    P("|---|---|---:|---:|---:|---:|---:|---|---:|");
+    for (const [name, g, iv] of profiles) {
+      const o = sim3(sc, g, iv, 400, 3000), n = o[2].length;
+      P(`| ${name} | ${g} | ${fmt(yrs3(o[2]))} | ${fmt(yrs3(o[3]))} | ${fmt(yrs3(o[4]))} | ${fmt(yrs3(o[5]))} | ${fmt(yrs3(o.peak5))} | ${(o.att / n).toFixed(1)} / ${(o.lapses / n).toFixed(1)} / ${(o.premature / n).toFixed(1)} | ${Math.round(o.stones / n)} |`);
+    }
+    P("");
+  };
+  profTable(ACC3, "Accelerated default");
+  profTable(CANON3, `Canon-inspired preset (×${CANON3.pace})`);
+
+  P("## Aptitude against investment (accelerated default)");
+  P("");
+  P("Median RimWorld years to **Rank 5 Peak** (>50 means most never get there in 50 years).");
+  P("");
+  P("| Grade | Poor | Ordinary | Wealthy | Lavish |");
+  P("|---|---:|---:|---:|---:|");
+  const grid = {};
+  for (const g of ["D", "C", "B", "A"]) {
+    grid[g] = {};
+    const row = ["poor", "ordinary", "wealthy", "lavish"].map((iv) => { const v = yrs3(sim3(ACC3, g, iv, 400, 3000).peak5); grid[g][iv] = v; return fmt(v); });
+    P(`| ${g} | ${row.join(" | ")} |`);
+  }
+  P("");
+
+  // Overcoming natural limits: a C-grade at 45 %.
+  P(`## Overcoming natural limits: a ${OVER_APT} % C-grade with ordinary means`);
+  P("");
+  P(`Share reaching each rank within ${Q3.horizonYears} years, one circumstance added at a time.`);
+  P("");
+  P("| Circumstance | Rank 3 | Rank 4 | Rank 5 |");
+  P("|---|---:|---:|---:|");
+  const over = [
+    ["Ordinary means only", {}, null, OVER_APT],
+    ["+ sealed chamber, provisions and protectors (wealthy preparation)", {}, { lapse: PROF3.wealthy.lapse, tMax: PROF3.wealthy.tMax }, OVER_APT],
+    ["+ Liquor Worm", {}, { liquor: 0.25 }, OVER_APT],
+    ["+ essence transfer at every major breakthrough", {}, { assist: 1 }, OVER_APT],
+    ["+ Man-Beast Life Burial Gu (Rank 2→3)", { manBeast: true }, null, OVER_APT],
+    ["+ aptitude-raising Gu found early (+10 points)", {}, null, OVER_APT + 10],
+    ["+ wealthy means (stones, chamber, aids)", {}, { ...PROF3.wealthy }, OVER_APT],
+  ];
+  const overRes = {};
+  for (const [label, opt, iv, aF] of over) {
+    const o = sim3(ACC3, "C", "ordinary", 400, H20, opt, aF, iv);
+    overRes[label] = o;
+    P(`| ${label} | ${pctS(shareBy(o, 3))} | ${pctS(shareBy(o, 4))} | ${pctS(shareBy(o, 5))} |`);
+  }
+  P("");
+
+  // Criteria.
+  const bW = yrs3(sim3(ACC3, "B", "wealthy", 400, 3000).peak5);
+  const aL = yrs3(sim3(ACC3, "A", "lavish", 400, 3000).peak5);
+  const without = (opt, over2) => yrs3(sim3(ACC3, "B", "wealthy", 400, 3000, opt, null, over2).peak5) / bW;
+  const effects = {
+    stones: without({ noStones: true }, { stonesPerDay: 0, bank: 0 }),
+    "Liquor Worm": without({ noLiquor: true }),
+    "Relic Gu": without({ noRelic: true }),
+    "spring site": without({ noSite: true }),
+    proficiency: without({ noProficiency: true }),
+    opportunities: without({ noOpps: true }),
+  };
+  const base3 = shareBy(overRes["Ordinary means only"], 3);
+  const lift3 = (label) => shareBy(overRes[label], 3) - base3;
+  const barrierLifts = {
+    preparation: lift3("+ sealed chamber, provisions and protectors (wealthy preparation)"),
+    "Liquor Worm": lift3("+ Liquor Worm"),
+    "essence transfer": lift3("+ essence transfer at every major breakthrough"),
+    "Man-Beast": lift3("+ Man-Beast Life Burial Gu (Rank 2→3)"),
+    "aptitude Gu": lift3("+ aptitude-raising Gu found early (+10 points)"),
+  };
+  const passive = without({ noStones: true, noLiquor: true, noRelic: true, noSite: true, noAssist: true, noOpps: true }, { stonesPerDay: 0, bank: 0, lapse: PROF3.poor.lapse });
+  const ordMod = { D: modal(tend.Dordinary), C: modal(tend.Cordinary), B: modal(tend.Bordinary), A: modal(tend.Aordinary) };
+  const aPeakOrd = shareBy(sim3(ACC3, "A", "ordinary", 400, H20), "peak5");
+  const lavishLift = ["D", "C", "B"].every((g) => modal(tend[g + "lavish"]) > ordMod[g]);
+  const effOk = Object.values(effects).every((x) => !isFinite(x) || x >= 1.1);
+  const liftOk = Object.values(barrierLifts).every((x) => x >= 0.1);
+  P("## Criteria (P3 pacing, P4 breakthroughs)");
+  P("");
+  P("| Criterion | Result | Met |");
+  P("|---|---|---|");
+  const C = (a, b, ok) => P(`| ${a} | ${b} | ${ok === null ? "by design" : ok ? "yes" : "**no**"} |`);
+  C("P3: exceptional A-grade (lavish) to Rank 5 Peak in about 1–2 years", `${fmt(aL)} y`, aL >= 0.9 && aL <= 2.2);
+  C("P3: wealthy B-grade to Rank 5 Peak in about 2–4 years", `${fmt(bW)} y`, bW >= 1.8 && bW <= 4.4);
+  C(`P4: natural tendencies at ordinary investment within ${Q3.horizonYears} years (most common highest rank): D 1–2, C 2–3, B 4, A 5`, `D ${ordMod.D}, C ${ordMod.C}, B ${ordMod.B}, A ${ordMod.A}`, ordMod.D <= 2 && ordMod.C >= 2 && ordMod.C <= 3 && ordMod.B === 4 && ordMod.A === 5);
+  C("P4: an A-grade has the potential to reach Rank 5 Peak with ordinary means", `${pctS(aPeakOrd)} within ${Q3.horizonYears} years`, aPeakOrd >= 0.25);
+  C("P4: tendencies, not ceilings: lavish means lift the most common highest rank of D, C and B", `D ${modal(tend.Dlavish)}, C ${modal(tend.Clavish)}, B ${modal(tend.Blavish)}`, lavishLift);
+  C(`P4: preparation, aids, assistance, specialized methods and opportunities each let more ${OVER_APT} % C-grades pass the Rank 2→3 barrier (at least +10 points)`, `base ${pctS(base3)}; ` + Object.entries(barrierLifts).map(([k2, v]) => `${k2} +${Math.round(v * 100)}`).join(", "), liftOk);
+  C("P4: ordinary failure never erases accumulated nourishment", "Failures waste essence, stones and time; walls are untouched", null);
+  C("P3: resources and aids influence pace (removing one slows a wealthy B-grade by at least 10 %, or stops it)", Object.entries(effects).map(([k2, v]) => `${k2} ${isFinite(v) ? v.toFixed(2) + "×" : "never"}`).join(", "), effOk);
+  C("P3: passive replenishment and repetition alone are insufficient (no stones, aids, preparation or opportunities)", isFinite(passive) ? `${passive.toFixed(1)}× slower` : "never reaches Rank 5 Peak", !isFinite(passive) || passive >= 2);
+  C("P3: player and NPC cultivators follow the same rules", "One rule set for every cultivator", null);
+  P("");
+
+  P("## Custom pacing: one multiplier on every minor-stage wall (median years to Rank 5 Peak)");
+  P("");
+  P("| Pace multiplier | Exceptional A | Wealthy B | Ordinary C | Poorly resourced D |");
+  P("|---:|---:|---:|---:|---:|");
+  for (const pace of [0.5, 1, 2, CANON3.pace]) {
+    const sc = { ...ACC3, pace };
+    const row = profiles.slice().reverse().map(([, g, iv]) => fmt(yrs3(sim3(sc, g, iv, 400, 3000).peak5)));
+    P(`| ${pace === 1 ? "1 (accelerated default)" : pace === CANON3.pace ? `${pace} (canon-inspired)` : pace} | ${row.join(" | ")} |`);
+  }
+  P("");
+  P("Breakthrough barriers do not scale with pace: a slower preset lengthens the minor stages, not the barriers.");
+  process.stdout.write(L.join("\n") + "\n");
+}
+
 module.exports = { run, simulate, rng, INVEST, GRADES, BASE, median };

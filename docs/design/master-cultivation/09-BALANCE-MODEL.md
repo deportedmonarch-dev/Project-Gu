@@ -98,6 +98,8 @@ When Chapter 4 is checked, change the anchors and rerun the script.
 
 ## 9.7 Q8 recalibration: accelerated default pacing
 
+> **Partly superseded by §9.8 (2026-12-14).** The owner's breakthrough decision (MC2) replaces this section's generic success roll, failure wall cost and per-grade wall multipliers with a circumstance-driven assault and continuous aptitude percentages. The pacing targets, presets and principles here still apply. Q8 mode is kept so its results stay reproducible.
+
 **Decision.** The owner approved Q8 on 2026-12-14 ([P3](../../DECISIONS.md#progression)): an accelerated default preset, custom pacing and an optional slower canon-inspired preset. The 37-fold Rank 1 increase from §9.4 is **not** adopted. The same decision made "respect the player's time" a standing principle ([S25](../../DECISIONS.md#strategy-and-process)).
 
 - **Script:** `node balance-model.js q8 > ../13-Q8-RECALIBRATION-RESULTS.md`, about 5 seconds. The default mode still reproduces the Amendment 1 results exactly; this was checked after every change.
@@ -173,3 +175,87 @@ These apply only in Q8 mode, so the Amendment 1 results stay reproducible:
 5. **Pace multipliers are not linear.** Opportunities arrive per year, not per wall. Under slower presets they are worth relatively more, so the canon preset needs ×17 rather than ×5 to reach about 15 years.
 6. **Variance is wider now** (wealthy B: P10–P90 2.5–4.2 years). Breakthrough failures and opportunities make individual careers diverge, which suits a society simulator.
 7. **Still provisional:** stone value, breakthrough odds, aid strengths, opportunity rates, proficiency, the grade-by-rank factors and the thresholds. The decision expects modelling and playtesting before final numbers.
+
+## 9.8 Q3: circumstance-driven breakthroughs
+
+**Decisions.** On 2026-12-14 the owner ratified the breakthrough model and the rest of the mortal cultivation questions ([MC1–MC8](../../DECISIONS.md#mortal-cultivation-chunk-6-ratification)), and asked for a recalculation with the ratified mechanics and realistic cultivation schedules ([P3](../../DECISIONS.md#progression)).
+
+- **Script:** `node balance-model.js q3 > ../14-Q3-BREAKTHROUGH-RESULTS.md`, about 6 seconds.
+- **Results:** [14-Q3-BREAKTHROUGH-RESULTS.md](14-Q3-BREAKTHROUGH-RESULTS.md), generated. The numbers below come from it.
+- **Regression:** the default mode and Q8 mode still reproduce their published results exactly.
+
+### Canon checked for this section
+
+Chapters 91, 92, 148, 152 and 273 were read in an online translation by a fetch agent and paraphrased. I didn't read them myself, and the translation is unofficial; the label is **[C·V n]** ([canon research](07-CANON-RESEARCH.md)). **Chapter 19 could not be reached.**
+
+| Chapter | What it establishes |
+|---|---|
+| 91 | The breakthrough is an assault: essence attacks the crystal wall and cracks form. The attack must be continuous; after a pause of more than about fifteen minutes the wall fully recovers and the attempt restarts. Essence recovery must stay slightly above crack recovery. Stones are "the driving force". A rank-2 push needs at least 55 % essence, so C-grades at 55–59 % can pass from a full sea. Most C-grades reach Rank 2 and very few reach Rank 3; for B and A grades it is "not difficult". A Liquor Worm–type support Gu can help break the barrier. A talent-raising worm exists. |
+| 92 | The Rank 1→2 attempt ran four days and three nights without stopping. Essence fell from about 44 % to 13 %, then the wall broke and was replaced by a new wall. Rank 1 essence stayed mixed with the new Rank 2 essence. Exhaustion followed, and he slept about a day. Absorbing stones while attacking is very draining and needs experience and precise matching. |
+| 148 | For a C-grade, Rank 2→3 by the normal route is "almost an impossible barrier"; in his first life he stayed at Rank 2 Peak for over a century. The Man-Beast Life Burial Gu is specialized for Rank 2→3, with a costly, grim recipe. |
+| 152 | With the Man-Beast Gu, the wall broke after 38 % of the sea was spent. Its black-red essence cannot power Gu, pollutes the walls and lowers aptitude; repeated expulsion reduced the impurity but did not remove it. |
+| 273 | With Bone Flesh Unity Gu, a partner's essence was converted into his own during the Rank 2→3 breakthrough, which took six hours instead of an estimated day or more. More than half of the lower-rank essence remained afterwards. Higher-quality essence is needed to push lower-rank essence up. |
+
+Not found in these chapters: Relic Gu (CR3 stays open), lasting damage from an ordinary failed attempt, essence leakage, and Gu pressure on the aperture.
+
+### Model
+
+All values are [A] unless the source column says otherwise.
+
+| Element | Rule |
+|---|---|
+| Aptitude | A percentage drawn per cultivator within the grade band (D 20–39 %, C 40–59 %, B 60–79 %, A 80–99 %). Capacity equals the percentage; recovery and stone handling scale with it continuously. There are no per-grade multipliers, so limits must emerge. |
+| Minor stages | Accumulated wall nourishment as in Q8; never erased. Calibrated Rank 1 walls ×4 and *k* = 3.5 meet the P3 targets. |
+| Major breakthrough | An assault. Wall integrity is 55 at Rank 1 [C·V 91] and grows ×1.4 per rank. Cracks heal at 2 per hour at Rank 1, growing ×1.5 per rank. Damage comes from the sea (burst) plus recovery and stones absorbed during the assault (sustained), weighted by essence potency. The assault must break the wall within one session. |
+| Session | A RimWorld pawn must eat and sleep, so one session of 8 (poor), 12 (ordinary), 16 (wealthy) or 20 (lavish) game hours stands in for canon's four days. Preparation (sealed chamber, provisions, protectors) lengthens it and lowers the hourly chance of a concentration lapse (1/40 to 1/400). |
+| Failure | A lapse or a premature attempt wastes essence, stones used and time, plus a day of exhaustion [C·V 92]. Walls and nourishment are untouched. |
+| Stones during an assault | Up to 3.6 essence per hour at 70 %, scaled by aptitude and by skill from novice (×0.6) to expert (×1.4), because it is draining and needs experience [C·V 92]. Skill comes from days of cultivation practice. |
+| Aids | Each keeps its own effect. **Liquor Worm:** nourishment as in Q8, plus +25 % assault potency [C·V 91, mechanism I]. **Relic Gu:** skips the Upper→Peak wall [C?]. **Essence transfer** (Bone Flesh Unity–style): +30 burst and +3 per hour [C·V 273]. **Man-Beast Life Burial Gu:** Rank 2→3 only, +50 burst and −2 aptitude points permanently [C·V 152]. **Aptitude-raising Gu:** +10 points, found 0.01 to 0.05 times a year by means [C·V 91, 273]. |
+| Opportunities | 0.5 to 2 a year by means. Each gives half a standard wall, or 20 stones while waiting at Peak. A potency bonus at Peak was tried and rejected: even +5 % erased the C-grade Rank 2→3 barrier. |
+
+### Results
+
+**Natural barriers by aptitude** (analytic, ordinary 12-hour session, ample stones):
+
+| Aptitude | Novice | Expert | + Liquor Worm | + essence transfer |
+|---|---:|---:|---:|---:|
+| 25 % | 1 | 1 | 2 | 4 |
+| 35 % | 1 | 2 | 3 | 4 |
+| 44 % | 2 | 3 | 3 | 5 |
+| 55 % | 3 | 3 | 4 | 5 |
+| 65 % | 3 | 4 | 5 | 5 |
+| 80 % | 4 | 5 | 5 | 5 |
+| 95 % | 5 | 5 | 5 | 5 |
+
+The 44 % row matches canon: a novice C-grade can reach Rank 2 with stones, and Rank 3 needs experience (ch. 91, 148).
+
+**Within a 20-year campaign at ordinary investment,** the most common highest rank is D 2, C 3, B 4 and A 5, exactly the ratified tendencies. Lavish means lift D to 4 and C and B to 5.
+
+**Time to Rank 5 Peak** (median RimWorld years, accelerated default):
+
+| Grade \ investment | Poor | Ordinary | Wealthy | Lavish |
+|---|---:|---:|---:|---:|
+| D | >50 | >50 | >50 | 42.1 |
+| C | >50 | >50 | 26.2 | 2.7 |
+| B | >50 | >50 | **3.1** | 1.6 |
+| A | 14.9 | 5.9 | 2.8 | **1.3** |
+
+**All criteria are met:**
+- **P3 targets:** exceptional A-grade 1.3 years; wealthy B-grade 3.1 years.
+- **Tendencies:** D 2, C 3, B 4, A 5 at ordinary investment, and every A-grade with ordinary means reaches Rank 5 Peak within 20 years.
+- **Overcoming limits:** a 40 % C-grade passes Rank 2→3 in 20 % of cases with ordinary means. Each of these alone raises that to 98–100 %: preparation, a Liquor Worm, essence transfer, the Man-Beast Gu, or an early aptitude-raising Gu.
+- **Pace influences** (wealthy B-grade, one removed at a time): stones 1.37×, Liquor Worm 1.43×, Relic Gu 1.14×, spring site 1.14×, proficiency 1.53×, opportunities 1.63×.
+- **Passive replenishment** with no stones, aids, preparation or opportunities never reaches Rank 5 Peak.
+- **Canon-inspired preset** (walls ×25, the end of the search range): wealthy B-grade 10.9 years, exceptional A-grade 5.7.
+
+### Findings and cautions
+
+1. **Rank 1 walls rise about fourfold, not 37-fold** (Q8 mode had ×7.25). The breakthrough barrier now does part of the pacing work that larger walls did before.
+2. **Aptitude now dominates outcomes far more than in Q8 mode.** A wealthy C-grade takes 26 years to Rank 5 Peak against 3.1 for a wealthy B-grade, and an ordinary B-grade mostly stops at Rank 4. This is what MC2 asks for, but it is a large gap. The levers that narrow it are the aids, assistance and opportunities listed above.
+3. **The barrier is sensitive to anything that boosts assault potency.** That is why a potency opportunity was rejected and why Liquor Worm's assault effect needs an owner decision (see the [implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md#163-decisions-still-needed)). Canon says it "helps"; how it helps at Peak is unknown, and today's Liquor Worm cannot refine Peak essence.
+4. **Proficiency in absorbing stones during an assault is now load-bearing:** it is the main way an unaided cultivator moves up one barrier. This is the first concrete consumer of practical proficiency (P1, P2).
+5. **The session length decides feasibility.** It stands in for canon's multi-day assaults and is an [A] choice. Changing 12 hours changes the barriers. It also makes preparation (provisions, chamber, protectors) matter.
+6. **Poorly resourced cultivators make many premature attempts** (about 49 over 50 years). They cost only essence and time, but the game should explain to the player why an attempt is hopeless (observable gameplay).
+7. **Lower-rank essence** after a breakthrough is modelled as 25 % of the sea with no further effect. Its value against higher-rank walls is still unverified (MC3, CR2).
+8. **The canon-inspired preset can't reach 15 years for a wealthy B-grade within the ×25 range** (10.9 years), because barriers don't scale with pace. Lengthening the session limit or raising barrier values under that preset would be the lever.
+9. **Not modelled:** structural integrity and leakage (beyond Man-Beast's aptitude loss), backlash, regression, death, NPC resource distribution, and the effect of essence-quality selection on abilities. These are design rules in the [register](01-DESIGN-REGISTER.md#i4-breakthroughs-and-cultivation-methods), not calibrated numbers.

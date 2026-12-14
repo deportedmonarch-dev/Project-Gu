@@ -2,6 +2,8 @@
 
 Part of the [Master Cultivation Design Specification](README.md). **Status: PROPOSED for owner and ChatGPT review. Nothing here authorizes implementation.**
 
+**Chunk 6 ratification (2026-12-14).** The owner ratified Q1, Q3–Q8 and Q10 ([MC1–MC8](../../DECISIONS.md#mortal-cultivation-chunk-6-ratification)). Entries I.1–I.4 and V.1 carry a **Ratified** line; the [implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md) and [content catalog](15-CHUNK-6-CONTENT-CATALOG.md) apply them. A new label **[C·V n]** marks canon checked against a translation of Chapter *n* ([canon research](07-CANON-RESEARCH.md)).
+
 **Amendment 1 (2026-12-14)** applied the independent review's canon corrections to I.1, I.3, I.4, I.6, II.4, II.5, III.1, III.3, III.4, III.6, V.1, V.7, VI.8 and VII. Each changed entry says so. The [amendment report](11-AMENDMENT-1.md) lists every change.
 
 ## How to read this register
@@ -62,6 +64,7 @@ Autonomy must stay observable: work happens visibly through pawns and buildings,
 - **Missing:** a `RankStage` generalization of `RankOneStage`; per-rank wall requirements; a breakthrough process; mixed-rank essence after a breakthrough (Q4, amended); rank-scaled recovery.
 - **Pace (Amendment 1):** the per-rank multiplier is **not ratified**. The [balance model](09-BALANCE-MODEL.md) replaces the earlier *k* sketch and shows that pace depends on today's provisional Rank 1 numbers as much as on *k* (Q8, amended).
 - **Pace (decided 2026-12-14, P3):** accelerated default preset, custom settings and an optional slower canon-inspired preset. The [Q8 recalibration](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing) proposes Rank 1 walls ×7.25 and *k* = 2.8, with C/D limits that grow with rank, breakthrough preparation, proficiency and opportunities. All numbers are provisional [A].
+- **Ratified (MC1, P3, 2026-12-14):** Chunk 6 delivers Ranks 1–5 with all four minor stages, all essence ranks and qualities, configurable pacing and an expanded Aperture tab. Recalculated with the ratified breakthroughs ([§9.8](09-BALANCE-MODEL.md#98-q3-circumstance-driven-breakthroughs)): Rank 1 walls ×4 and *k* = 3.5 under the accelerated preset, superseding Q8 mode's ×7.25 and 2.8.
 - **Data:** aperture Hediff (existing keys `guRank`, `guRankOneStage`, `guEssence*`). Migration (amended): read the Rank 1 keys once and write a generalized stock in which every existing balance **keeps its Rank 1 quality**. Nothing is converted or purged, because lower-rank essence legitimately persists beside higher-rank essence [C·R 92]. T3 because it changes save shape.
 - **Depends:** I.3 essence; I.4 breakthroughs.
 - **Native:** hediff stages and the Health tab; psyfocus-style essence gizmo (B31).
@@ -72,6 +75,7 @@ Autonomy must stay observable: work happens visibly through pawns and buildings,
 ### I.2 Aptitude and extreme physiques
 - **Canon [C]:** Aptitude grade (A–D) is the share of the aperture the primeval sea fills. It governs capacity and recovery. There are ten extreme physiques with a full sea. They are rare, powerful and doomed to an early death unless the problem is resolved [C?]. Northern Dark Ice Soul is an early example.
 - **Design:** Keep the accepted grades (D 20–39 % up to A 80–99 %) and recovery 2/4/6/8 per hour [A, PROVISIONAL]. Extreme physiques become a later content chunk with a **visible doom clock** (a hediff with a stage), special passive cultivation and countermeasures [I]. Keep generation off until that chunk (aptitude spec).
+- **Ratified (MC2, 2026-12-14):** aptitude sets increasingly difficult natural barriers, not ceilings: D typically Rank 1–2, C 2–3, B generally capable of Rank 4, A potential to Rank 5 Peak. Barriers come from the **continuous percentage** (capacity, recovery, stone handling), with no letter-grade discontinuities. Canon support: most C-grades reach Rank 2 and very few Rank 3 [C·V 91]; Rank 2→3 is "almost impossible" for a C-grade by the normal route [C·V 148]. Aptitude can be modified (aptitude-raising Gu [C·V 91, 273]; impurities lower it [C·V 152]): the modification API is a hook, not Chunk 6 content.
 - **Reuse:** `guExtremePhysiqueId` is already saved; latent aptitude is on the cultivator record.
 - **Missing:** physique Defs, the doom mechanic, the countermeasures.
 - **Data:** cultivator record and aperture. Already present.
@@ -85,6 +89,10 @@ Autonomy must stay observable: work happens visibly through pawns and buildings,
   - Add **primeval stone absorption** as a short native job that converts stones to essence at the current stage's quality. This gives the stones the springs already produce a real cultivation consumer, and it lets wealthy low-aptitude pawns keep up (aptitude spec constraint).
   - Mortal aperture **Gu capacity** today is 2. Replace it with a rank-and-upkeep policy (Q6).
   - **Mixed-rank essence (Amendment 1).** After a major breakthrough, essence left in the sea stays and mixes with the new rank's essence [C·R 92]. Remaining balances share capacity and stay spendable. Their wall-nourishment value follows their own, lower quality weight [I]. The Aperture tab shows the mixture (Q4, amended). The balance model finds this has almost no effect on pace, because an attempt spends most of the sea; it matters for accounting, presentation and the Q10 rules.
+- **Ratified (MC3, MC4, MC5, 2026-12-14):**
+  - **Mixed quality:** existing essence keeps its rank and quality; new essence follows the new rank and stage; all share capacity; spending preserves higher-quality reserves where practical. Lower-rank essence's effect on higher walls awaits CR2. Canon: more than half of the Rank 2 essence remained after Rank 3 [C·V 273].
+  - **Stones:** physical absorption for recovery, assisted nourishment and, with proficiency, sustained breakthroughs. Manual and autonomous use with per-pawn permissions, budgets and treasury reserve. Stones are consumed and absorption takes time [C·V 91, 92].
+  - **Capacity:** no slot limit; natural constraints and a generous technical cap; no universal weight or pressure penalty.
 - **Reuse:** essence stock in integer billionths; `TrySpendEssence`, `TryUpgradeEssence`; spring stone production and hauling.
 - **Missing:** stone absorption job and its rate (Q5); a capacity policy; rank-qualified quality.
 - **Data:** aperture Hediff.
@@ -103,6 +111,15 @@ Autonomy must stay observable: work happens visibly through pawns and buildings,
   Outcomes are success, failure with a setback, or (owner choice, Q3) injury. **Cultivation methods** are knowledge entries that modify wall nourishment efficiency or recovery. They are physical manuals plus personal study, reusing the B21 pattern. They are not needed in Chunk 6 [A].
 - **Reuse:** Rank 1 advance command; channel jobs; durable refinement process pattern; Moonlight manual book comp.
 - **Missing:** a breakthrough process with save and resume; failure outcomes; Relic Gu species (optional content).
+- **Ratified (MC2, 2026-12-14): circumstance-driven breakthroughs.** This supersedes the readiness, preparation and risk sketch above and the Q3 options.
+  - **Three distinct states:** accumulated wall nourishment (minor stages; never erased by ordinary failure), temporary breakthrough damage (cracks), and aperture structural integrity (lasting damage and leakage).
+  - **The assault [C·V 91, 92]:** a major breakthrough is a continuous assault. Essence from the sea, recovery and stones absorbed during the session cracks the wall; cracks heal unless outpaced, and an interrupted assault loses its temporary damage. It fails through essence exhaustion, insufficient preparation, inadequate essence quality or a lapse of concentration; there is no generic success roll.
+  - **Ordinary failure** wastes essence, stones and time and brings a day of exhaustion [C·V 92].
+  - **Dangerous outcomes:** dangerous circumstances and specialized methods can cause backlash, lasting integrity damage, regression or death. Canon gives no lasting damage for ordinary failure; pressure and leakage are unverified (CR51).
+  - **A RimWorld session [A]:** a pawn must eat and sleep, so one session of about 8–20 game hours stands in for canon's days-long assault. Preparation (sealed chamber, provisions, protectors) lengthens it and steadies concentration.
+  - **Aids keep distinct effects:** Relic Gu advance a minor stage [C?]; Liquor Worm refines essence, and its breakthrough help is open (CR50); essence transfer as with Bone Flesh Unity Gu [C·V 273]; Man-Beast Life Burial Gu forces Rank 2→3 at an aptitude cost [C·V 148, 152].
+  - **Future hooks, not Chunk 6 prerequisites:** soul condition, Wisdom Path, mental interference, exceptional Gu pressure and aptitude modification.
+  - Values: [09 §9.8](09-BALANCE-MODEL.md#98-q3-circumstance-driven-breakthroughs).
 - **Relic Gu strength (Amendment 1).** In the balance model, one Relic Gu per rank that skips the Upper→Peak wall nearly halves a wealthy cultivator's time to Rank 5 Peak (27.3 → 14.7 RimWorld years). If canon confirms a full minor-stage advance (CR3), keep it and control it through rarity and price, not by weakening the effect (Q3, amended).
 - **Tier:** T3 (an interrupted breakthrough must save and resume).
 - **Consumer:** Chunk 6.
@@ -339,6 +356,7 @@ The six qualification dimensions are ratified (PA-3). This domain designs four o
 
 ### V.1 Individual Gu abilities
 - **Status: IMPLEMENTED** for Moonblade (projectile), Liquor Worm (channel), Stone Skin (sustained toggle) and Boar (bodily cultivation). The cast service, channel contract and sustained hediffs are reusable.
+- **Ratified (MC8, 2026-12-14):** refinement, containment and activation are distinct. There is no universal prohibition on higher-rank Gu. Requirements are species- and method-specific: essence quality and quantity, will resistance and proficiency. Higher-quality essence generally makes lower-rank Gu cheaper to operate. No automatic failure penalty for a rank gap. Immortal Gu keep their own activation requirements. The schema is interface I3 in the [plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md#166-interfaces-to-stabilize-before-parallel-work).
 - **Missing:** NPC use of Gu abilities. This is a large gap: hostile cultivators cannot fight with Gu yet.
 - **Gu above or below the user's rank (Amendment 1, Q10 amended):** no universal hard-coded ban on activating or refining a higher-rank Gu. Each species and each refinement method declares its own requirements, such as a minimum essence quality, a cost multiplier by rank gap, a will or control check, an attainment level, or (for immortal Gu) immortal essence [C]. A default applies when a Def declares nothing: a steep surcharge and a higher failure chance per rank of gap [A]. What canon actually allows is CR4 (expanded). Refinement resistance already grows with Gu rank (`GuRefinementRules`).
 - **Native:** verb and projectile system; ability-like gizmos.

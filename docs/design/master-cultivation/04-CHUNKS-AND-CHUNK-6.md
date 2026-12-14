@@ -38,6 +38,8 @@ Later, not sequenced: extreme physiques, lifespan and longevity, luck, Refinemen
 
 ## 4.3 Chunk 6 recommendation: the cultivation ladder
 
+> **Ratified 2026-12-14 (MC1).** The owner approved the cultivation ladder with a wider scope than the table below: aperture integrity, damage and leakage; continuous aptitude barriers; removal of the two-Gu limit; species-specific activation requirements; an initial Relic Gu family; and the essence gizmo. The [implementation plan](16-CHUNK-6-IMPLEMENTATION-PLAN.md) and [content catalog](15-CHUNK-6-CONTENT-CATALOG.md) supersede this table where they differ.
+
 ### Why this chunk
 - It is the **only** missing mortal dependency of ascension (S3 objective 2).
 - Rank feeds refinement limits, Gu use, NPC strength, Gu capacity and ascension. Doing it first stops each later consumer from inventing its own rank rule.
