@@ -64,7 +64,15 @@ public sealed partial class LiveLifecycleChecks
         // Reading: four colonists hold the open manual facing south, north, east and west, and a fifth
         // holds an open Novel facing east, exactly as JobDriver_Reading leaves a carried book.
         var readers = map.mapPawns.FreeColonistsSpawned.Where(pawn => !pawn.Downed && !pawn.Drafted).Take(5).ToList();
-        Check(readers.Count == 5, "Five colonists are available to show the reading poses");
+        // The spring scenario can leave fewer than five free colonists on the home map; the visual stage
+        // is never saved, so generate the missing readers as ordinary player colonists.
+        while (readers.Count < 5)
+        {
+            Pawn extra = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
+            GenSpawn.Spawn(extra, center, map);
+            readers.Add(extra);
+        }
+        Check(readers.Count == 5 && readers.All(r => r.Spawned && r.Map == map), "Five colonists are available to show the reading poses");
         var poses = new[] { (Rot4.South, MoonlightManual), (Rot4.North, MoonlightManual), (Rot4.East, MoonlightManual),
             (Rot4.West, MoonlightManual), (Rot4.East, novel) };
         for (int i = 0; i < readers.Count; i++)
