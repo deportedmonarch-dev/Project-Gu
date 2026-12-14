@@ -4,6 +4,8 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 
 **Amendment 1 (2026-12-14).** Section 3.2a records the independent review's directions. They are **review directions, not ratified decisions**: none is entered in `docs/DECISIONS.md` until the owner confirms it.
 
+**Owner decisions of 2026-12-14.** Q8 (cultivation pacing) is decided as [P3](../../DECISIONS.md#progression), and "respect the player's time" is ratified as standing principle [S25](../../DECISIONS.md#strategy-and-process). Both are in section 3.1. The recalculated model is in [09 §9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing).
+
 ## 3.1 Ratified: binding on this design
 
 | Area | Decision | Consequence for the design |
@@ -14,6 +16,8 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 | Dependencies | D1 five DLCs canonical; D2 mandatory DLCs only with a requirement; D4 Education and VEF optional only | Variant humans may justify Biotech (Q31). Education is integration, never foundation. |
 | Progression | P1 Project GU owns attainment and proficiency; rank, aptitude, proficiency, attainment and research are separate | No universal experience bar. |
 | Progression | P2 attainment only with a concrete consumer | Attainment arrives with Chunk 8 at the earliest. |
+| Progression | **P3 cultivation pacing (Q8), 2026-12-14:** accelerated default, custom settings, optional slower canon-inspired preset; targets A-grade about 1–2 years and wealthy B-grade about 2–4 years to Rank 5 Peak; growing C/D limits without ceilings; aptitude primary; wealth, preparation, proficiency, aids and opportunities meaningful; passive replenishment insufficient; one rule set for player and NPC | Chunk 6 balance follows the [Q8 recalibration](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing). Numbers remain provisional until playtesting. |
+| Principle | **S25 respect the player's time, 2026-12-14:** difficulty from decisions, resources, preparation, risk and competition, not waiting or micromanagement; routine activities autonomous where appropriate | Applies to every chunk: cultivation, refinement, resource production, education, Gu management, immortal environments. See [register](01-DESIGN-REGISTER.md#standing-design-principles). |
 | Society | C1 Society Core owns permission; Project GU owns custody; theft stays possible | Default-allow seams; no institutional system in Project GU. |
 | Activity | PA-1 three work types kept for now; new types need demonstrated need and approval | Refinement and husbandry stay candidates (Q24). |
 | Activity | PA-2 six activity classes; PA-3 six qualification dimensions; PA-5 authority split; PA-6 return policies | Gating via read-only predicates with reasons. |
@@ -42,7 +46,7 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 | S15 | Nourishment balance | Until gameplay testing |
 | Host death | RFC-0005 §6 approved rows | Dying-cultivator destruction curve (15/35/80 %) is preliminary |
 | Blessed Land Roots | RFC-0006 §9 direction | Initial 50 % chance |
-| Twenty-year campaign | Owner direction | Pace of ranks across those years (Q8) |
+| Twenty-year campaign | Owner direction; pacing presets and targets decided (P3) | Calibrated numbers: Rank 1 walls ×7.25, *k* = 2.8, canon preset ×17, and every [A] mechanic in [§9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing) |
 
 ## 3.2a Independent review directions (Amendment 1): provisionally accepted, not yet ratified
 
@@ -53,7 +57,7 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 | Refinement workshop I alongside immortal development is the preferred provisional direction, pending resources and integration planning | Q2 amended; integration plan in [05 §5.2](05-IMMORTAL-DELIVERY-PLAN.md#52-schedule-to-december-31-inference) |
 | Minimum dropped-land continuity stays in immortal development; death must not erase the land or be prevented arbitrarily | Q16 amended; I-1 fallback no longer defers death handling |
 | The ascension calamity and tribulation belong to I-1 and are distinct from recurring tribulations | Q36 added; I-1 scope grows |
-| The per-rank multiplier is not ratified; a mathematical balance model is required | [Balance model](09-BALANCE-MODEL.md); Q8 amended |
+| The per-rank multiplier is not ratified; a mathematical balance model is required | [Balance model](09-BALANCE-MODEL.md); Q8 amended, then **decided by the owner (P3)**: the 37-fold Rank 1 increase is not adopted |
 | Comprehensive future designs for Luck, Wisdom, soul, attainment, education and resource industries are preserved | "Eventual scope" notes in the [register](01-DESIGN-REGISTER.md) |
 | A concrete Gu and resource content catalog precedes Refinement workshop I | Gate C in the [sequence](04-CHUNKS-AND-CHUNK-6.md#42-proposed-sequence) |
 | Canon corrections 1–10 | Applied per the [amendment report](11-AMENDMENT-1.md) |
@@ -71,7 +75,7 @@ Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Rows marked **
 | Q5 | Primeval stone absorption rate and limits | P0 | Chunk 6 |
 | Q6 | Mortal aperture Gu capacity policy | P0 | Chunk 6 |
 | Q7 | Cultivate schedule and autonomy in Chunk 6 | P0 | Chunk 6 |
-| Q8 | Cultivation pace and calibration, including the Rank 1 re-base **(amended)** | P0 | Chunk 6 balance |
+| Q8 | Cultivation pace and calibration, including the Rank 1 re-base **(amended; DECIDED 2026-12-14 as P3)** | P0 | Chunk 6 balance: final numbers by modelling and playtesting |
 | Q9 | Vital Gu timing and refinement-failure protection **(amended)** | P1 | Chunk 8 |
 | Q10 | Gu above one's rank: per-species and per-method requirements, no universal ban **(amended)** | P0 | Chunk 6 rules |
 | Q11 | Ascension preconditions and the qi model | P0 | I-1 |

@@ -32,3 +32,5 @@ node balance-model.js > ../10-BALANCE-MODEL-RESULTS.md
 ```
 
 In Windows PowerShell 5.1, `>` writes UTF-16. Use `cmd /c "node balance-model.js > ..\10-BALANCE-MODEL-RESULTS.md"` or write the output as UTF-8 without a BOM. To change the calibration, edit `TARGETS`, `INVEST` or `BASE` at the top of the script.
+
+**Q8 mode** (owner decision P3, 2026-12-14): `cmd /c "node balance-model.js q8 > ..\13-Q8-RECALIBRATION-RESULTS.md"`, about 5 seconds. It searches the Rank 1 wall multiplier and *k* against the P3 targets, finds the canon-inspired preset multiplier, and checks every P3 requirement. Its extra mechanics (grade-dependent wall growth, proficiency, opportunities, breakthrough preparation and failure cost) are enabled only in this mode, so the default mode still reproduces `10-BALANCE-MODEL-RESULTS.md` exactly. Method and findings: [09 §9.7](../09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing).

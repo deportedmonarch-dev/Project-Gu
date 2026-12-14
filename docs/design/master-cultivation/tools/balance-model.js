@@ -17,6 +17,10 @@ const GRADES = {           // capacity = midpoint of the grade band [impl ranges
   B: { cap: 70, rec: 6 },
   A: { cap: 90, rec: 8 },
 };
+// Aptitude-scaled stone use [A], used only by schemes with `aptitude: true` (Q8 accelerated
+// calibration). A larger, purer sea absorbs stones faster (absorption ∝ capacity) and draws
+// more essence from each stone (yield factor below). Not canon-verified (CR6, CR46).
+const APT_STONE_YIELD = { D: 0.6, C: 0.8, B: 1.0, A: 1.2 };
 const RANK1_WALL_RAW = [24, 40, 56]; // raw units at the stage's own quality: 24/1, 80/2, 224/4 [impl]
 const DAY_HOURS = 24;
 const RW_YEAR_DAYS = 60;
@@ -79,12 +83,28 @@ function rng(seed) {
 // ---------- One run ----------
 function run(scheme, grade, inv, rand, horizonDays) {
   const g = GRADES[grade];
-  const cap = g.cap, rec = g.rec * inv.site;
+  // siteNourish (Q8 schemes): a spring site improves wall nourishment instead of recovery,
+  // because overnight recovery is already capped by the sea's size [A].
+  const cap = g.cap, rec = g.rec * (scheme.siteNourish ? 1 : inv.site);
+  const wallGain = (1 + inv.liquor) * (scheme.siteNourish ? inv.site : 1);
   const reached = { 2: null, 3: null, 4: null, 5: null, peak5: null };
   let r = 1, s = 0, wall = 0, E = cap / 2, bank = inv.bank, strain = 0;
   let relicsLeft = inv.relics, attempts = 0, failures = 0, stonesUsedTotal = 0;
   let essenceLimitedDays = 0, timeLimitedDays = 0;
-  const req = (rank, stage) => RANK1_WALL_RAW[stage] * scheme.m * Math.pow(scheme.k, rank - 1);
+  // Q8 extensions, each off unless the scheme enables it (the Amendment 1 results stay reproducible):
+  //  gradeRank   per-grade growth of wall requirements with rank: lower aptitude meets
+  //              increasingly significant limits, without any absolute ceiling [A];
+  //  proficiency cultivation proficiency from days of practice raises wall efficiency [A];
+  //  opportunities  rare events (finds, special sites, insights) worth half the current wall,
+  //              or a breakthrough bonus at Peak; rate per year comes from the profile [A];
+  //  failRepair  a failed breakthrough damages the walls: this share of the Upper->Peak
+  //              wall must be re-nourished before the next attempt, so preparation matters [A].
+  let cultDays = 0, repairDebt = 0, oppAid = 0, opportunitiesTaken = 0;
+  const gradeRank = scheme.gradeRank ? scheme.gradeRank[grade] : 1;
+  const req = (rank, stage) => RANK1_WALL_RAW[stage] * scheme.m * (scheme.pace || 1) * Math.pow(scheme.k * gradeRank, rank - 1);
+  const prof = () => (scheme.proficiency ? 1 + scheme.proficiency.max * Math.min(1, cultDays / scheme.proficiency.days) : 1);
+  const stoneValue = BASE.stone * (scheme.aptitude ? (scheme.stoneYield || APT_STONE_YIELD)[grade] : 1);
+  const absorbPerHour = BASE.absorb * (scheme.aptitude ? cap / 70 : 1);
 
   for (let day = 1; day <= horizonDays; day++) {
     bank += inv.stonesPerDay;
@@ -94,24 +114,48 @@ function run(scheme, grade, inv, rand, horizonDays) {
 
     if (r === 5 && s === 3) { reached.peak5 = day; break; }
 
+    if (scheme.opportunities && inv.opps && rand() < inv.opps / RW_YEAR_DAYS) {
+      opportunitiesTaken++;
+      if (s === 3) oppAid = 0.15;
+      // Worth half the rank's standard wall (not the grade-inflated one), so slower cultivators
+      // do not gain more per rank simply by waiting longer.
+      else { wall += 0.5 * req(r, s) / Math.pow(gradeRank, r - 1); while (s < 3 && wall >= req(r, s)) { wall -= req(r, s); s++; } }
+      if (r === 5 && s === 3) { reached.peak5 = day; break; }   // an opportunity can complete the last wall
+    }
+
+    if (s === 3 && repairDebt > 0) {
+      // Re-nourish walls damaged by a failed breakthrough.
+      let supply = E + rec * h;
+      const want = scheme.nourish(r) * h;
+      const stones = Math.min(Math.floor(bank), Math.floor(absorbPerHour * h),
+        Math.max(0, Math.ceil((want - supply) / stoneValue)));
+      bank -= stones; stonesUsedTotal += stones; supply += stones * stoneValue;
+      const spend = Math.min(want, supply);
+      repairDebt -= spend * wallGain * prof(); cultDays++;
+      E = Math.min(cap, Math.min(cap, supply - spend) + rec * (DAY_HOURS - h));
+      continue;
+    }
+
     if (s === 3) {
       // At Peak: fill the sea (recovery plus stones), then attempt the breakthrough.
       const need = cap * BASE.btCost;
       let supply = E + rec * h;
-      const stones = Math.min(Math.floor(bank), Math.floor(BASE.absorb * h),
-        Math.max(0, Math.ceil((need - supply) / BASE.stone)));
-      bank -= stones; stonesUsedTotal += stones; supply += stones * BASE.stone;
+      const stones = Math.min(Math.floor(bank), Math.floor(absorbPerHour * h),
+        Math.max(0, Math.ceil((need - supply) / stoneValue)));
+      bank -= stones; stonesUsedTotal += stones; supply += stones * stoneValue;
       if (supply >= need) {
         attempts++;
         const p = Math.min(0.95, Math.max(0.05,
-          BASE.pBase[grade] + inv.aid - BASE.pRank * (r - 1)));
+          (scheme.pBase || BASE.pBase)[grade] + inv.aid + oppAid - (scheme.pRank ?? BASE.pRank) * (r - 1)));
+        oppAid = 0;
         const left = Math.min(cap, supply) - need;
         if (rand() < p) {
-          r++; s = 0; wall = 0; relicsLeft = inv.relics;
+          r++; s = 0; wall = 0; relicsLeft += inv.relics;   // fractional = rarer (e.g. 0.5 = every other rank)
           E = left * BASE.legacy;          // lower-rank essence remains and mixes (review: Ch. 92)
           reached[r] = day;
         } else {
-          failures++; E = left; strain = BASE.strainDays;
+          failures++; E = left; strain = scheme.strainDays ?? BASE.strainDays;
+          if (scheme.failRepair) repairDebt = scheme.failRepair * req(r, 2);
         }
       } else {
         E = Math.min(cap, supply);
@@ -120,23 +164,23 @@ function run(scheme, grade, inv, rand, horizonDays) {
       continue;
     }
 
-    if (s === 2 && relicsLeft > 0) { relicsLeft--; s = 3; wall = 0; continue; }
+    if (s === 2 && relicsLeft >= 1) { relicsLeft--; s = 3; wall = 0; continue; }
 
     // Nourish walls for h hours.
     const rate = scheme.nourish(r);
     const want = rate * h;
     let supply = E + rec * h;
-    const stones = Math.min(Math.floor(bank), Math.floor(BASE.absorb * h),
-      Math.max(0, Math.ceil((want - supply) / BASE.stone)));
-    bank -= stones; stonesUsedTotal += stones; supply += stones * BASE.stone;
+    const stones = Math.min(Math.floor(bank), Math.floor(absorbPerHour * h),
+      Math.max(0, Math.ceil((want - supply) / stoneValue)));
+    bank -= stones; stonesUsedTotal += stones; supply += stones * stoneValue;
     const spend = Math.min(want, supply);
     if (spend < want) essenceLimitedDays++; else timeLimitedDays++;
     E = Math.min(cap, supply - spend);
-    wall += spend * (1 + inv.liquor);
+    wall += spend * wallGain * prof(); cultDays++;
     while (s < 3 && wall >= req(r, s)) { wall -= req(r, s); s++; }
     E = Math.min(cap, E + rec * (DAY_HOURS - h));
   }
-  return { reached, attempts, failures, stonesUsedTotal, essenceLimitedDays, timeLimitedDays };
+  return { reached, attempts, failures, stonesUsedTotal, essenceLimitedDays, timeLimitedDays, opportunitiesTaken };
 }
 
 // ---------- Statistics ----------
@@ -189,7 +233,9 @@ const S3 = {
 };
 SCHEMES.push(S3);
 
-// ---------- Report ----------
+const MODE = process.argv[2] || "a1";
+if (MODE === "a1") {
+// ---------- Report: Amendment 1 schemes (default mode) ----------
 const lines = [];
 const P = (s = "") => lines.push(s);
 P("# 10. Balance model results (generated)");
@@ -272,3 +318,171 @@ for (const [label, baseOv, invOv] of sens) {
 }
 P("");
 process.stdout.write(lines.join("\n"));
+}
+
+
+// =====================================================================================
+// Q8 mode: recalibration to the owner's Q8 decision (P3, 2026-12-14; accelerated default pacing).
+// Run: node balance-model.js q8 > ../13-Q8-RECALIBRATION-RESULTS.md
+// Targets come from the owner's Q8 decision (DECISIONS.md P3, 2026-12-14). They are
+// proposals under deliberation, not ratified values.
+// =====================================================================================
+if (MODE === "q8") {
+  // Q8 adjustments [A], applied only in this mode (the Amendment 1 results stay reproducible):
+  // Relic Gu are rarer for a wealthy clan (one every other rank; lavish backing keeps one per
+  // rank); a spring site gives +25 % wall nourishment; aptitude scales stone yield more steeply.
+  INVEST.wealthy.relics = 0.5;
+  INVEST.wealthy.site = 1.25; INVEST.lavish.site = 1.25;
+  const Q8_STONE_YIELD = { D: 0.5, C: 0.75, B: 1.0, A: 1.25 };
+  // Opportunities per RimWorld year (finds, special sites, insights): reach grows with means [A].
+  INVEST.poor.opps = 0.5; INVEST.ordinary.opps = 1; INVEST.wealthy.opps = 1.5; INVEST.lavish.opps = 2;
+  // Preparation (protectors, a quiet formation, aids, timing) adds to breakthrough success;
+  // unprepared attempts are risky [A].
+  INVEST.poor.aid = 0.05; INVEST.ordinary.aid = 0.10; INVEST.wealthy.aid = 0.20; INVEST.lavish.aid = 0.25;
+  const Q8_FEATURES = {
+    aptitude: true, siteNourish: true, stoneYield: Q8_STONE_YIELD,
+    gradeRank: { D: 1.25, C: 1.15, B: 1.0, A: 1.0 },   // limits grow with rank below B-grade [A]
+    pBase: { D: 0.45, C: 0.55, B: 0.65, A: 0.75 },     // unprepared breakthrough success by grade [A]
+    pRank: 0.07,                                       // success lost per rank above 1 [A]
+    strainDays: 7,                                     // aperture strain after a failure [A]
+    proficiency: { max: 0.35, days: 120 },             // up to +35 % after two years of practice [A]
+    opportunities: true,
+    failRepair: 1.0,                                   // a failure costs the whole Upper->Peak wall: back to Upper in effect [A]
+  };
+  const Q8 = {
+    exceptionalPeak5: [1, 2],   // exceptional A-grade to Rank 5 Peak, RimWorld years
+    wealthyPeak5: [2, 4],       // wealthy B-grade to Rank 5 Peak
+    ordinaryRank2Soft: 0.25,    // [A] my soft anchor: an ordinary C-grade reaches Rank 2 in about a quadrum
+    nourish: 40,                // raw units per Cultivate hour: essence, not hours, limits pace
+  };
+  const mid = (r) => Math.sqrt(r[0] * r[1]);
+  const yrs = (arr) => median(arr) / RW_YEAR_DAYS;
+  const ln = Math.log;
+
+  // Joint search over the Rank 1 wall multiplier m and per-rank multiplier k.
+  let best = null;
+  for (let m = 0.5; m <= 8.0001; m += 0.25) {
+    for (let k = 1.6; k <= 5.0001; k += 0.1) {
+      const sc = { m, k, nourish: () => Q8.nourish, ...Q8_FEATURES };
+      const a = yrs(simulate(sc, "A", "lavish", 30, 1500).out.peak5);
+      const b = yrs(simulate(sc, "B", "wealthy", 30, 1500).out.peak5);
+      const c = yrs(simulate(sc, "C", "ordinary", 30, 400).out[2]);
+      if (!isFinite(a) || !isFinite(b) || !isFinite(c)) continue;
+      const err = ln(a / mid(Q8.exceptionalPeak5)) ** 2 + ln(b / mid(Q8.wealthyPeak5)) ** 2
+        + 0.25 * ln(c / Q8.ordinaryRank2Soft) ** 2;
+      if (!best || err < best.err) best = { m: Math.round(m * 100) / 100, k: Math.round(k * 100) / 100, err };
+    }
+  }
+  const ACC = { id: "Q8-A", label: "Accelerated default", m: best.m, k: best.k, nourish: () => Q8.nourish, ...Q8_FEATURES };
+
+  // Canon-inspired preset: the same rules with one pace multiplier on every wall, chosen
+  // so that a wealthy B-grade reaches Rank 5 Peak in about 15 years (the Amendment 1 anchor).
+  let bestPace = null;
+  for (let pace = 1; pace <= 20.0001; pace += 0.5) {
+    const sc = { ...ACC, pace };
+    const b = yrs(simulate(sc, "B", "wealthy", 400, 3000).out.peak5);   // full run count: the preset is reported at 400 runs
+    const err = Math.abs(ln(b / 15));
+    if (!bestPace || err < bestPace.err) bestPace = { pace, err };
+  }
+  const CANON = { ...ACC, id: "Q8-C", label: "Slower canon-inspired preset", pace: bestPace.pace };
+
+  const L = [];
+  const P = (s = "") => L.push(s);
+  const fmt = (x) => (isFinite(x) ? x.toFixed(1) : ">50");
+  P("# 13. Q8 recalibration results (generated)");
+  P("");
+  P("Generated by `tools/balance-model.js q8`. Do not edit by hand; see [09-BALANCE-MODEL.md §9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing) for the method and findings.");
+  P("");
+  P(`Targets (owner decision P3, 2026-12-14; balance targets, not guaranteed times): exceptional A-grade to Rank 5 Peak in ${Q8.exceptionalPeak5[0]}–${Q8.exceptionalPeak5[1]} RimWorld years; wealthy B-grade in ${Q8.wealthyPeak5[0]}–${Q8.wealthyPeak5[1]}. Soft anchor [A]: ordinary C-grade to Rank 2 in about ${Q8.ordinaryRank2Soft} years. Nourishment ${Q8.nourish} per Cultivate hour. Stone use scales with aptitude (absorption ∝ sea capacity; yield D 0.5, C 0.75, B 1.0, A 1.25 of a stone's base value) [A]. A wealthy clan has a Relic Gu every other rank (lavish backing: every rank) [A]. A spring site gives +25 % wall nourishment [A]. Below B-grade, wall requirements grow faster with rank (C ×1.15, D ×1.25 per rank) [A]. Cultivation proficiency adds up to +35 % efficiency after two years of practice [A]. Opportunities (finds, special sites, insights) arrive 0.5 / 1 / 1.5 / 2 times a year by profile, each worth half the rank's standard wall or a +15 % breakthrough bonus at Peak [A]. Unprepared breakthrough success is D 45 %, C 55 %, B 65 %, A 75 %, minus 7 % per rank above 1; preparation adds 5 / 10 / 20 / 25 % by profile [A]. A failed breakthrough damages the walls (the whole Upper→Peak wall must be re-nourished, in effect a fall back to Upper stage) and strains the aperture for 7 days [A].`);
+  P("");
+  P(`**Calibrated accelerated default:** Rank 1 walls ×${ACC.m}, per-rank multiplier k = ${ACC.k}. **Canon-inspired preset:** the same rules with every wall ×${CANON.pace}.`);
+  P("");
+
+  const profTable = (sc) => {
+    P("| Profile | Grade | Rank 2 | Rank 3 | Rank 4 | Rank 5 | Rank 5 Peak (P10–P90) | Attempts / failures | Stones used |");
+    P("|---|---|---:|---:|---:|---:|---|---|---:|");
+    for (const pf of PROFILES) {
+      const { out, runs, horizon } = simulate(sc, pf.grade, pf.invest);
+      P(`| ${pf.name} | ${pf.grade} | ${pct(out[2], 0.5, horizon)} | ${pct(out[3], 0.5, horizon)} | ${pct(out[4], 0.5, horizon)} | ${pct(out[5], 0.5, horizon)} | ${pct(out.peak5, 0.5, horizon)} (${pct(out.peak5, 0.1, horizon)}–${pct(out.peak5, 0.9, horizon)}) | ${(out.att / runs).toFixed(1)} / ${(out.fail / runs).toFixed(1)} | ${Math.round(out.stones / runs)} |`);
+    }
+    P("");
+  };
+  P("## Accelerated default: profiles (median RimWorld years)"); P(""); profTable(ACC);
+  P("## Canon-inspired preset: profiles (median RimWorld years)"); P(""); profTable(CANON);
+
+  // Aptitude against investment.
+  const grid = {};
+  P("## Aptitude against investment (accelerated default)");
+  P("");
+  P("Median RimWorld years to **Rank 5 Peak**. Rows are aptitude grades; columns are investment levels.");
+  P("");
+  P("| Grade | Poor | Ordinary | Wealthy | Lavish |");
+  P("|---|---:|---:|---:|---:|");
+  for (const gr of ["D", "C", "B", "A"]) {
+    grid[gr] = {};
+    for (const iv of ["poor", "ordinary", "wealthy", "lavish"]) grid[gr][iv] = yrs(simulate(ACC, gr, iv).out.peak5);
+    P(`| ${gr} | ${["poor", "ordinary", "wealthy", "lavish"].map((iv) => fmt(grid[gr][iv])).join(" | ")} |`);
+  }
+  P("");
+
+  // Criteria checks.
+  const unassisted = { ...INVEST.wealthy, stonesPerDay: 0, bank: 0, liquor: 0, relics: 0, site: 1.0, aid: 0, opps: 0 };
+  const withInv = (over, gr) => { const saved = INVEST.wealthy; INVEST.wealthy = { ...saved, ...over }; const y = yrs(simulate(ACC, gr, "wealthy").out.peak5); INVEST.wealthy = saved; return y; };
+  const bWealthy = grid.B.wealthy, aLavish = grid.A.lavish;
+  const talentRatio = grid.D.wealthy / grid.A.wealthy;           // same investment, D vs A
+  const wealthRatio = grid.B.ordinary / grid.B.wealthy;          // same grade, ordinary vs wealthy
+  const passiveRatio = withInv(unassisted, "B") / bWealthy;      // same grade and hours, no stones or aids
+  const aid = (over) => withInv(over, "B") / bWealthy;
+  const hours4 = withInv({ hours: 4 }, "B"), hours10 = withInv({ hours: 10 }, "B");
+  const npcB = yrs(simulate(ACC, "B", "wealthy").out.peak5);
+  const schemeRatio = (sc) => yrs(simulate(sc, "B", "wealthy").out.peak5) / bWealthy;
+  const prepRatio = aid({ aid: 0 }), oppRatio = aid({ opps: 0 }), profRatio = schemeRatio({ ...ACC, proficiency: null });
+  // Time per rank segment at equal (wealthy) investment, relative to B-grade.
+  // Mean per-run time in each rank (Rank 1→2 … 4→5), runs that reached Rank 5 only.
+  const seg = (gr, iv) => {
+    const o = simulate(ACC, gr, iv).out, sums = [0, 0, 0, 0]; let n = 0;
+    for (let i = 0; i < o[5].length; i++) {
+      if (o[5][i] == null) continue;
+      const d = [0, o[2][i], o[3][i], o[4][i], o[5][i]]; n++;
+      for (let j = 0; j < 4; j++) sums[j] += d[j + 1] - d[j];
+    }
+    return sums.map((x) => x / Math.max(1, n));
+  };
+  const segRatioFor = (iv) => { const b = seg("B", iv); return { C: seg("C", iv).map((x, i) => x / b[i]), D: seg("D", iv).map((x, i) => x / b[i]) }; };
+  const segRatios = segRatioFor("wealthy"), segRatiosOrd = segRatioFor("ordinary");
+  // "Rising": no step falls more than 10 % (Monte Carlo noise) and the last rank is at least 20 % above the first.
+  const rising = (a) => a.every((x, i) => i === 0 || x >= 0.9 * a[i - 1]) && a[a.length - 1] >= 1.2 * a[0];
+  const rows = [
+    ["Exceptional A-grade to Rank 5 Peak in 1–2 years", `${fmt(aLavish)} y`, aLavish >= 1 && aLavish <= 2],
+    ["Wealthy B-grade to Rank 5 Peak in 2–4 years", `${fmt(bWealthy)} y`, bWealthy >= 2 && bWealthy <= 4],
+    ["Aptitude is the primary intrinsic determinant: at equal (wealthy) investment, D-grade takes longer than A-grade by more than wealth alone changes a B-grade", `D/A = ${talentRatio.toFixed(1)}×; ordinary/wealthy B = ${wealthRatio.toFixed(1)}×`, talentRatio > wealthRatio],
+    ["Wealth is a significant supplementary advantage (at least 1.5×, less than aptitude)", `${wealthRatio.toFixed(1)}×`, wealthRatio >= 1.5 && wealthRatio < talentRatio],
+    ["Cultivation aids give meaningful acceleration (removing one slows a wealthy B-grade by at least 10 %)", `stones ${aid({ stonesPerDay: 0, bank: 0 }).toFixed(2)}×, Liquor Worm ${aid({ liquor: 0 }).toFixed(2)}×, Relic Gu ${aid({ relics: 0 }).toFixed(2)}×, spring site ${aid({ site: 1.0 }).toFixed(2)}×`, [aid({ stonesPerDay: 0, bank: 0 }), aid({ liquor: 0 }), aid({ relics: 0 }), aid({ site: 1.0 })].every((x) => x >= 1.1)],
+    ["Preparation, proficiency and exceptional opportunities each influence advancement meaningfully (removing one slows a wealthy B-grade by at least 10 %)", `preparation ${prepRatio.toFixed(3)}×, proficiency ${profRatio.toFixed(3)}×, opportunities ${oppRatio.toFixed(3)}×`, prepRatio >= 1.1 && profRatio >= 1.1 && oppRatio >= 1.1],
+    ["Passive replenishment and repetitive cultivation alone are insufficient: the same B-grade with the same hours but no stones, aids, preparation or opportunities is at least 2× slower", `${passiveRatio.toFixed(1)}×`, passiveRatio >= 2],
+    ["C- and D-grade limits grow with rank (mean time per rank relative to a B-grade at equal investment, Ranks 1→2 … 4→5; rising = no step down beyond 10 % noise and the last at least 20 % above the first)", `wealthy: C ${segRatios.C.map((x) => x.toFixed(1)).join(", ")}; D ${segRatios.D.map((x) => x.toFixed(1)).join(", ")}. ordinary: C ${segRatiosOrd.C.map((x) => x.toFixed(1)).join(", ")}; D ${segRatiosOrd.D.map((x) => x.toFixed(1)).join(", ")}`, [segRatios.C, segRatios.D, segRatiosOrd.C, segRatiosOrd.D].every(rising)],
+    ["No absolute rank ceiling: a lavishly backed D-grade still reaches Rank 5 Peak", `${fmt(grid.D.lavish)} y`, isFinite(grid.D.lavish)],
+    ["Respect the player's time: Cultivate hours matter, but do not dominate (4 h vs 10 h within 1.5×)", `${fmt(hours4)} y vs ${fmt(hours10)} y`, hours4 / hours10 <= 1.5],
+    ["NPC progression follows the same rules", `By construction: the model has one rule set for every cultivator (a wealthy B-grade NPC: ${fmt(npcB)} y). This is a design rule, not a test.`, null],
+  ];
+  P("## Criteria from the Q8 decision (P3)");
+  P("");
+  P("| Criterion | Result | Met |");
+  P("|---|---|---|");
+  for (const [c, r, ok] of rows) P(`| ${c} | ${r} | ${ok === null ? "by design" : ok ? "yes" : "**no**"} |`);
+  P("");
+
+  // Custom pacing: one multiplier on every wall.
+  P("## Custom pacing: one multiplier on every wall (median years to Rank 5 Peak)");
+  P("");
+  P("| Pace multiplier | Exceptional A | Wealthy B | Ordinary C | Poorly resourced D |");
+  P("|---:|---:|---:|---:|---:|");
+  for (const pace of [0.5, 1, 2, CANON.pace]) {
+    const sc = { ...ACC, pace };
+    const cells = [["A", "lavish"], ["B", "wealthy"], ["C", "ordinary"], ["D", "poor"]].map(([g, iv]) => fmt(yrs(simulate(sc, g, iv).out.peak5)));
+    P(`| ${pace === 1 ? "1 (accelerated default)" : pace === CANON.pace ? `${pace} (canon-inspired)` : pace} | ${cells.join(" | ")} |`);
+  }
+  P("");
+  process.stdout.write(L.join("\n"));
+}
+module.exports = { run, simulate, rng, INVEST, GRADES, BASE, median };

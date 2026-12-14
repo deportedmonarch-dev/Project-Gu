@@ -66,6 +66,8 @@ Recipe refinement, the knowledge store, proficiency, attainment, Rank 2+ Gu spec
 ### Provisional balance sketch (for Q8): superseded
 
 > **Amendment 1.** This sketch is kept for the record but **superseded** by the [balance model](09-BALANCE-MODEL.md). The per-rank multiplier is not ratified. The model shows that with today's nourishment rate, cultivation is limited by hours, not essence, so stones would not change the pace as claimed below. It also shows that today's Rank 1 numbers reach Rank 2 in about a week of game time.
+>
+> **Q8 decided (2026-12-14, P3).** Chunk 6 balance follows the [Q8 recalibration](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing): Rank 1 walls ×7.25, *k* = 2.8, and an accelerated default with custom and canon-inspired presets. It adds [A] mechanics that Chunk 6 would need to carry: breakthrough preparation and failure cost, cultivation proficiency, opportunities, and grade-dependent wall growth. Proficiency touches the P1 dimension and may need its own small consumer decision.
 
 Today, Rank 1 needs 120 raw units at its own qualities (24 + 40 + 56). If each rank multiplies the raw requirement by *k*, the total from awakening to Rank 5 Peak is 120 × (1 + k + k² + k³ + k⁴) raw units.
 

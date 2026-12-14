@@ -39,5 +39,11 @@ Mechanically functioning systems must produce understandable, observable gamepla
 
 Background computation may be abstracted for efficiency, especially for distant or unloaded environments. Preserve visible gameplay where the player is present. A numerical change alone may be insufficient. Apply this principle to cultivation, ecology, hunting, refinement, resource production, tribulations and future blessed lands. [Owner assignment §9](../ALPHA-6-5B-CORRECTIONS-ASSIGNMENT.md#9-standing-visual-and-gameplay-principle)
 
+## Respect the player's time
+
+Standing quality-of-life principle (S25, 2026-12-14). Respect the player's real-world time. Difficulty should arise from meaningful decisions, resource acquisition, preparation, risks and competition rather than excessive waiting or repetitive micromanagement. Routine activities should become autonomous wherever appropriate, and players should feel rewarded for constructing systems that increasingly operate independently.
+
+This is a cultivation society simulator, not a waiting simulator. Over the in-game years, players should be building clans, raising disciples, developing industries, fighting rivals and exploring, with cultivation progressing meaningfully alongside. The principle extends beyond cultivation to refinement, resource production, education, Gu management and immortal environments, and it works together with observable gameplay: autonomy should remain visible and understandable, not hidden.
+
 ## Visual direction
 Owner prefers vanilla or vanilla-adjacent RimWorld UI and creature sprites. Current aperture interface feels excessively generic/AI-styled. Owner intends to revisit Gu sprite silhouettes/proportions; AI may handle selected crafting ingredient assets and other suitable work. Do not modify owner artwork without approval. Detailed UI/art skills are initial proposed standards pending real screenshots and owner feedback.

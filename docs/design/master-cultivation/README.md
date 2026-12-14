@@ -22,11 +22,14 @@
 | 10 | Canon research questions | [07-CANON-RESEARCH.md](07-CANON-RESEARCH.md) |
 | A1 | **Amendment 1 report** (independent review) | [11-AMENDMENT-1.md](11-AMENDMENT-1.md) |
 | A1 | Cultivation balance model and generated results | [09-BALANCE-MODEL.md](09-BALANCE-MODEL.md) · [10-BALANCE-MODEL-RESULTS.md](10-BALANCE-MODEL-RESULTS.md) · script [`tools/balance-model.js`](tools/balance-model.js) |
+| Q8 | **Q8 recalibration** after the owner's pacing decision (P3): method and findings, generated results | [09 §9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing) · [13-Q8-RECALIBRATION-RESULTS.md](13-Q8-RECALIBRATION-RESULTS.md) (`node balance-model.js q8`) |
 | A1 | Questionnaire Amendment 1 (revised and new questions; the original is preserved) | [12-QUESTIONNAIRE-AMENDMENT-1.md](12-QUESTIONNAIRE-AMENDMENT-1.md) · **editable Word: [OWNER-QUESTIONNAIRE-AMENDMENT-1.docx](OWNER-QUESTIONNAIRE-AMENDMENT-1.docx)** |
 
 The questionnaire's Markdown and Word versions are generated from one source in [`tools/`](tools/). Answer in the Word file. Regenerating would overwrite written answers. **Known defect (found in Amendment 1):** the original questionnaire files show "â€”" where a dash belongs in headings and the title, because `tools/build.js` was saved with a double encoding. The text is otherwise intact. They are left unchanged because they may hold answers. **Encoding-corrected copies** with identical content, proper punctuation and working links are [08-OWNER-QUESTIONNAIRE-CORRECTED.md](08-OWNER-QUESTIONNAIRE-CORRECTED.md) and [OWNER-QUESTIONNAIRE-CORRECTED.docx](OWNER-QUESTIONNAIRE-CORRECTED.docx). The amendment files are clean.
 
 ## Executive summary
+
+**Owner decisions of 2026-12-14.** Q8 is decided ([P3](../../DECISIONS.md#progression)): an accelerated default pacing preset, custom settings and an optional slower canon-inspired preset, targeting about 1–2 years for an exceptional A-grade and 2–4 years for a wealthy B-grade to reach Rank 5 Peak. The recalibrated model meets every requirement with Rank 1 walls ×7.25 and *k* = 2.8 ([§9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing)). "Respect the player's time" is now a project-wide [standing principle](01-DESIGN-REGISTER.md#standing-design-principles) (S25). Priority 0 questions still open: 17 of 18.
 
 **Where the project stands.** The accepted base is strong where the engineering was hardest:
 - Gu identity and custody;

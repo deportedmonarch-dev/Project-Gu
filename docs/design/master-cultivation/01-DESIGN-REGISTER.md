@@ -31,6 +31,26 @@ Decision labels follow the [decision register](../../DECISIONS.md): APPROVED, PR
 
 **Spoiler policy.** I keep to concepts that appear well before roughly Chapter 838. Dream realms and Fate are named in the assignment, so I acknowledge them. I describe none of their later mechanics. Where I'm unsure whether a detail comes before or after the owner's reading point, I leave it out and list a neutral research question instead.
 
+## Standing design principles
+
+Two owner principles apply to every system in this register:
+- **Observable gameplay** ([owner direction](../../agent/OWNER-DIRECTION.md#observable-gameplay), B32);
+- **Respect the player's time** ([S25](../../DECISIONS.md#strategy-and-process), 2026-12-14). Difficulty comes from meaningful decisions, resource acquisition, preparation, risks and competition, not from excessive waiting or repetitive micromanagement. Routine activities become autonomous wherever appropriate, and building systems that run increasingly on their own is rewarded.
+
+How the second applies across this register (design direction [A]; nothing here authorizes implementation):
+
+| Area | Application |
+|---|---|
+| Cultivation (I) | Accelerated default pacing (P3). Cultivate hours matter but never dominate. Progress is gated by stones, aids, preparation and opportunities, not by idle time. The PA-7 Cultivate schedule runs on its own. |
+| Refinement (IV.3, IV.8) | Bills and stations for repeated recipes; personal refinement is reserved for decisions that matter, such as vital Gu or risky methods. |
+| Gu management (IV) | Feeding, storage and propagation keep running through assigned pawns and furniture; the player intervenes on shortages and choices, not daily chores. |
+| Resource production (VI) | Springs, propagation and industry scale through infrastructure the player builds once. |
+| Education (II) | Teaching and manual study run as scheduled activities; the player chooses what is taught and to whom. |
+| Tribulations (VII) | Difficulty lies in preparation and risk, not in long waits for a window. |
+| Blessed lands and immortal environments (VII) | Accelerated time while away and managed production; the player returns for decisions and events. |
+
+Autonomy must stay observable: work happens visibly through pawns and buildings, not as a hidden counter.
+
 ---
 
 ## I. Fundamental cultivation
@@ -41,6 +61,7 @@ Decision labels follow the [decision register](../../DECISIONS.md): APPROVED, PR
 - **Reuse:** `Hediff_Aperture` rank, stage, essence stock and wall nourishment; `GuApertureRankDef` already names all five ranks and their colours; the Aperture tab.
 - **Missing:** a `RankStage` generalization of `RankOneStage`; per-rank wall requirements; a breakthrough process; mixed-rank essence after a breakthrough (Q4, amended); rank-scaled recovery.
 - **Pace (Amendment 1):** the per-rank multiplier is **not ratified**. The [balance model](09-BALANCE-MODEL.md) replaces the earlier *k* sketch and shows that pace depends on today's provisional Rank 1 numbers as much as on *k* (Q8, amended).
+- **Pace (decided 2026-12-14, P3):** accelerated default preset, custom settings and an optional slower canon-inspired preset. The [Q8 recalibration](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing) proposes Rank 1 walls ×7.25 and *k* = 2.8, with C/D limits that grow with rank, breakthrough preparation, proficiency and opportunities. All numbers are provisional [A].
 - **Data:** aperture Hediff (existing keys `guRank`, `guRankOneStage`, `guEssence*`). Migration (amended): read the Rank 1 keys once and write a generalized stock in which every existing balance **keeps its Rank 1 quality**. Nothing is converted or purged, because lower-rank essence legitimately persists beside higher-rank essence [C·R 92]. T3 because it changes save shape.
 - **Depends:** I.3 essence; I.4 breakthroughs.
 - **Native:** hediff stages and the Health tab; psyfocus-style essence gizmo (B31).
