@@ -16,10 +16,11 @@
     <defName>GU_AncestralMoonlightManual</defName>
     <label>ancestral Moonlight manual</label>
     <description>A Gu Yue manual describing how to enrich a spirit spring and nurture the Moon Orchids that host Moonlight Gu. A colonist can study it without consuming it.</description>
-    <!-- Temporary Core book graphics pending approval of dedicated manual artwork. -->
+    <!-- Owner-accepted manual artwork (S23). Draw sizes and shelf altitude match native Core books. -->
     <graphicData>
-      <texPath>Things/Item/Book/Novel/Novel</texPath>
+      <texPath>ProjectGU/Items/MoonlightManual/MoonlightManual</texPath>
       <graphicClass>Graphic_Single</graphicClass>
+      <drawSize>0.8</drawSize>
     </graphicData>
     <statBases>
       <MarketValue>200</MarketValue>
@@ -31,12 +32,14 @@
         <nameMaker>GU_MoonlightManualTitle</nameMaker>
         <descriptionMaker>GU_MoonlightManualDescription</descriptionMaker>
         <openGraphic>
-          <texPath>Things/Item/Book/Novel/Novel_Open</texPath>
+          <texPath>ProjectGU/Items/MoonlightManual/MoonlightManual_Open</texPath>
           <graphicClass>Graphic_Multi</graphicClass>
+          <drawSize>0.7</drawSize>
         </openGraphic>
         <verticalGraphic>
-          <texPath>Things/Item/Book/Novel/Novel_Vertical</texPath>
+          <texPath>ProjectGU/Items/MoonlightManual/MoonlightManual_Vertical</texPath>
           <graphicClass>Graphic_Multi</graphicClass>
+          <addTopAltitudeBias>true</addTopAltitudeBias>
         </verticalGraphic>
         <doers><li Class="ProjectGu.Springs.GuMoonlightManualProperties" /></doers>
       </li>

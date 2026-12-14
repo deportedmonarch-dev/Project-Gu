@@ -22,4 +22,5 @@ Establish visual style from **actual local RimWorld sprites and Defs**, never fr
 - Guides: [furniture-and-fixtures.md](guides/furniture-and-fixtures.md) · [environmental-openings.md](guides/environmental-openings.md) · [books-and-items.md](guides/books-and-items.md) · [materials.md](guides/materials.md)
 - Methods: [raster-painter.md](methods/raster-painter.md) · [svg-and-other.md](methods/svg-and-other.md)
 - Visual examples (Project GU-only): [examples/README.md](examples/README.md)
+- Case study: [structural shape recognition versus numerical similarity](examples/case-study-open-east-structural-shape.md). Read it before matching any native silhouette.
 - Tools: [RimWorldRaster.psm1](tools/RimWorldRaster.psm1) · [Extract-NativeSprites.ps1](tools/Extract-NativeSprites.ps1) · [Test-ExportPng.ps1](tools/Test-ExportPng.ps1) · [New-ComparisonSheet.ps1](tools/New-ComparisonSheet.ps1)

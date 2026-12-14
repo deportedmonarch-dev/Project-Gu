@@ -20,3 +20,7 @@ These sheets contain **Project GU-only artwork** so they stay clean in Git. For 
 - **Spirit Spring Surface Entrances (`bc95bbe → 26275c7`)**:
   - *Artificial (`bc95bbe`)*: Uniform concentric ring shading and a cool-toned wide alpha halo against warm soil.
   - *What fixed it (`26275c7`)*: Asymmetric warm soil shoulders, broken lip highlights, and varied descending stone fractures fading into deep shadow (`Collapsed Earth A` and `Slate Fissure B`), while retiring custom rope sprites in favor of Core `CaveExit_Rope`.
+
+## Case studies
+
+- [Structural shape recognition versus numerical similarity](case-study-open-east-structural-shape.md): the Moonlight Manual `Open_east`. A correction matched native page-area ratios and was still rejected, because the silhouette topology was wrong. Write the silhouette rule in words first, and use metrics only as ranges.

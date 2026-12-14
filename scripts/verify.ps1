@@ -44,6 +44,13 @@ $requiredFiles = @(
     'Textures\ProjectGU\SpringPitEntrance.png',
     'Textures\ProjectGU\SlateFissureEntrance.png',
     'Textures\ProjectGU\StonePassage.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual_Open_south.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual_Open_north.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual_Open_east.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual_Vertical_south.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual_Vertical_north.png',
+    'Textures\ProjectGU\Items\MoonlightManual\MoonlightManual_Vertical_east.png',
     'docs\TEST-PLAN-0.2.0.md',
     'docs\TEST-PLAN-0.2.1.md'
 )
@@ -60,6 +67,12 @@ $orchid = Read-GuXml 'Defs\ThingDefs\GU_MoonOrchidHabitat.xml'
 $grass = Read-GuXml 'Defs\ThingDefs\GU_SpiritFlora.xml'
 $spring = Read-GuXml 'Defs\ThingDefs\GU_SpiritSpring.xml'
 $cavern = Read-GuXml 'Defs\MapGeneration\GU_SpiritSpringCavern.xml'
+$manual = (Read-GuXml 'Defs\ThingDefs\GU_CultivationManual.xml').SelectSingleNode('//ThingDef[defName="GU_AncestralMoonlightManual"]')
+Assert-Gu ($null -ne $manual) 'Moonlight manual definition missing'
+$manualBook = $manual.SelectSingleNode('comps/li[@Class="CompProperties_Book"]')
+Assert-Gu ($manual.graphicData.texPath -eq 'ProjectGU/Items/MoonlightManual/MoonlightManual' -and $manual.graphicData.drawSize -eq '0.8') 'Moonlight manual closed graphic mismatch'
+Assert-Gu ($manualBook.openGraphic.texPath -eq 'ProjectGU/Items/MoonlightManual/MoonlightManual_Open' -and $manualBook.openGraphic.drawSize -eq '0.7') 'Moonlight manual open graphic mismatch'
+Assert-Gu ($manualBook.verticalGraphic.texPath -eq 'ProjectGU/Items/MoonlightManual/MoonlightManual_Vertical' -and $manualBook.verticalGraphic.addTopAltitudeBias -eq 'true') 'Moonlight manual bookshelf graphic mismatch'
 $probe = Read-GuXml 'Defs\MapGeneration\GU_PocketProbe.xml'
 $passages = Read-GuXml 'Defs\ThingDefs\GU_SpringPassages.xml'
 Assert-Gu ($null -ne $orchid.SelectSingleNode('//li[@Class="ProjectGu.Springs.CompProperties_GuSpiritFlora"]')) 'Moon orchid ecology component missing'
