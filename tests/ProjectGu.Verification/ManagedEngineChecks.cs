@@ -21,6 +21,7 @@ internal static class ManagedEngineChecks
         prefs.SetValue(null, RuntimeHelpers.GetUninitializedObject(prefs.FieldType));
         var game = (Game)RuntimeHelpers.GetUninitializedObject(typeof(Game));
         typeof(Game).GetField("maps", PrivateInstance).SetValue(game, new List<Map>());
+        game.components = [];
         Current.Game = game;
         try
         {
@@ -29,6 +30,7 @@ internal static class ManagedEngineChecks
             VerifyOverlappingHabitat(game, restoredFlora);
             UndergroundAddressChecks.Run(game, directory.FullName);
             CultivatorFoundationChecks.Run(game, directory.FullName);
+            CultivationFoundationChecks.CheckScribe(directory.FullName);
             RefinementManagedChecks.Run(directory.FullName);
             CombatManagedChecks.Run(directory.FullName);
             RankOneCultivationChecks.Run();

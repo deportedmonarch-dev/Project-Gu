@@ -1,6 +1,7 @@
 using System.Text.Json;
 using ProjectGu;
 using ProjectGu.Clan;
+using ProjectGu.Cultivation;
 using ProjectGu.Domain;
 using ProjectGu.Jobs;
 using Verse;
@@ -10,7 +11,7 @@ public sealed partial class LiveLifecycleChecks
     private static bool RankOne => GenCommandLine.CommandLineArgPassed("gurankone");
     private static string RankOneStatePath => Path.Combine(GenFilePaths.SaveDataFolderPath, "rank-one-state.json");
     private sealed record RankOneState(string ApertureId, int Aptitude, RankOneStage Stage,
-        double Nourishment, int WorkTicks, double[] Essences);
+        double Nourishment, int WorkTicks, long[] Essences, double PracticeHours, GuCultivationPace Pace);
 
     private static void ExerciseRankOne(Pawn elder, Hediff_Aperture aperture)
     {
@@ -23,13 +24,15 @@ public sealed partial class LiveLifecycleChecks
         OrderRankOneCultivation(elder, "Nourish aperture walls");
         TickUntil(() => aperture.WallNourishment == 1 && aperture.WallWorkTicks >= 87, 500,
             "A paid nourishment pulse and partial next pulse were earned through the native job");
+        Check(aperture.PracticeHours == 0.1, "Exactly one productive pulse added practice to the personal progression store");
         double nourishment = aperture.WallNourishment;
         int work = aperture.WallWorkTicks;
         elder.drafter.Drafted = true;
         TickUntil(() => elder.CurJobDef != JobDriver_GuNourishAperture.NourishJob, 30, "Drafting interrupted nourishment");
         TickUntil(() => false, 300);
         Check(aperture.WallNourishment == nourishment && aperture.WallWorkTicks == work
-            && aperture.Stage == RankOneStage.Initial, "Interrupted cultivation paused both work and debits");
+            && aperture.Stage == RankOneStage.Initial && aperture.PracticeHours == 0.1,
+            "Interrupted cultivation paused work, debits and practice");
         elder.drafter.Drafted = false;
         OrderRankOneCultivation(elder, "Nourish aperture walls");
         AdvanceRankOneStage(elder, aperture, RankOneStage.Middle, 6000);
@@ -45,6 +48,8 @@ public sealed partial class LiveLifecycleChecks
         Check(aperture.EssenceOfQuality(RankOneStage.Initial) > 0 && aperture.EssenceOfQuality(RankOneStage.Middle) > 0
             && aperture.TipStringExtra.Contains("Rank 1 Middle") && aperture.TipStringExtra.Contains("Wall nourishment"),
             "Both qualities and progress are inspectable while the actual stage remains Middle");
+        Check(aperture.TrySpendEssence(1) && aperture.PrimevalEssence.TryDeposit(new(3, GuMinorStage.Upper), IGuEssenceStock.UnitsPerEssence),
+            "Prepared one higher-rank reserve in the disposable fixture's mixed stock");
         SaveRankOne(aperture);
         Report($"Saved an active Middle cultivation job after {aperture.WallNourishment} paid nourishment and {aperture.WallWorkTicks} partial ticks. Stock: {string.Join(", ", ReadEssences(aperture))}.");
         AssertNoErrors("rank-one-new");
@@ -64,6 +69,7 @@ public sealed partial class LiveLifecycleChecks
         OrderRankOneCultivation(elder, "Nourish aperture walls");
         AdvanceRankOneStage(elder, aperture, RankOneStage.Peak, 23000);
         CheckRankOneRecovery(aperture, RankOneStage.Peak);
+        Check(Cultivators.Cultivation.Pacing.TrySetPace(GuCultivationPace.Custom, 180), "Set a custom pace for independent reload");
         SaveRankOne(aperture);
         AssertNoErrors("rank-one-reload");
     }
@@ -76,6 +82,9 @@ public sealed partial class LiveLifecycleChecks
                 || o.Label.StartsWith("Nourish aperture walls", StringComparison.Ordinal))
             && !aperture.TryUpgradeEssence(RankOneStage.Peak, 1),
             "The original aperture persisted at Rank 1 Peak and exposes no further advancement");
+        Check(Cultivators.Cultivation.Pacing.CustomPercent == 180 && aperture.PracticeHours > 0
+            && aperture.PrimevalEssence.UnitsAt(new(3, GuMinorStage.Upper)) == IGuEssenceStock.UnitsPerEssence,
+            "A fresh process preserved custom pacing, earned proficiency and the unchanged higher-rank reserve");
         Report($"Fresh-process Peak reload restored exact qualities: {string.Join(", ", ReadEssences(aperture))}.");
         AssertNoErrors("rank-one-peak");
     }
@@ -85,7 +94,7 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => aperture.CanAdvanceRankOne, ticks, $"Nourishment reached the requirement for {next}");
         Check(aperture.Stage == next - 1 && aperture.WallNourishment == aperture.WallNourishmentRequired,
             $"Only the player's advancement action promotes the actual stage to {next}");
-        double[] before = ReadEssences(aperture);
+        long[] before = ReadEssences(aperture);
         double paid = aperture.WallNourishment;
         OrderRankOneCultivation(pawn, $"Advance to {next}");
         Check(aperture.Stage == next && aperture.Rank == 1 && aperture.WallNourishment == 0
@@ -95,18 +104,19 @@ public sealed partial class LiveLifecycleChecks
 
     private static void CheckRankOneRecovery(Hediff_Aperture aperture, RankOneStage quality)
     {
-        double[] before = ReadEssences(aperture);
-        TickUntil(() => aperture.EssenceOfQuality(quality) > before[(int)quality], 250,
+        long[] before = ReadEssences(aperture);
+        var current = new GuEssenceQuality(1, (GuMinorStage)quality);
+        TickUntil(() => aperture.PrimevalEssence.UnitsAt(current) > before[(int)quality], 250,
             $"Native regeneration produced {quality} essence");
-        before[(int)quality] += aperture.RegenerationPerHour / 10d;
-        Check(ReadEssences(aperture).Zip(before).All(pair => Math.Abs(pair.First - pair.Second) < 0.00000001),
+        before[(int)quality] += (long)aperture.RegenerationPerHour * (IGuEssenceStock.UnitsPerEssence / 10);
+        Check(ReadEssences(aperture).SequenceEqual(before),
             $"Regeneration credited exactly one grade-based increment of {quality} and left older stock unchanged");
     }
 
     private static void FillThroughNaturalRecovery(Hediff_Aperture aperture)
     {
         TickUntil(() => aperture.Essence == aperture.MaxEssence, 35000, "Natural recovery filled the one shared capacity");
-        Check(Math.Abs(ReadEssences(aperture).Sum() - aperture.MaxEssence) < 0.00000001,
+        Check(ReadEssences(aperture).Sum() == (long)aperture.MaxEssence * IGuEssenceStock.UnitsPerEssence,
             "Total across grades equals aptitude capacity");
     }
 
@@ -117,13 +127,13 @@ public sealed partial class LiveLifecycleChecks
         option.action();
     }
 
-    private static double[] ReadEssences(Hediff_Aperture aperture) =>
-        Enum.GetValues<RankOneStage>().Select(aperture.EssenceOfQuality).ToArray();
+    private static long[] ReadEssences(Hediff_Aperture aperture) => Enumerable.Range(0, GuPrimevalStock.QualityCount)
+        .Select(slot => aperture.PrimevalEssence.UnitsAt(GuPrimevalStock.QualityAt(slot))).ToArray();
 
     private static void SaveRankOne(Hediff_Aperture aperture)
     {
         var state = new RankOneState(aperture.ApertureId, aperture.Aptitude, aperture.Stage,
-            aperture.WallNourishment, aperture.WallWorkTicks, ReadEssences(aperture));
+            aperture.WallNourishment, aperture.WallWorkTicks, ReadEssences(aperture), aperture.PracticeHours, Cultivators.CultivationPacing.Pace);
         File.WriteAllText(RankOneStatePath, JsonSerializer.Serialize(state));
         GameDataSaveLoader.SaveGame(SaveName);
     }
@@ -137,8 +147,9 @@ public sealed partial class LiveLifecycleChecks
         var aperture = Apertures(elder).Single();
         Check(aperture.ApertureId == state.ApertureId && aperture.Aptitude == state.Aptitude && aperture.Stage == state.Stage
             && aperture.WallNourishment == state.Nourishment && aperture.WallWorkTicks == state.WorkTicks
-            && ReadEssences(aperture).SequenceEqual(state.Essences),
-            "The same clan aperture reloaded its exact aptitude, stage, wall progress, partial work and essence quantities");
+            && ReadEssences(aperture).SequenceEqual(state.Essences) && aperture.PracticeHours == state.PracticeHours
+            && Cultivators.CultivationPacing.Pace == state.Pace,
+            "The same clan aperture reloaded its exact aptitude, stage, wall, partial work, stored qualities, proficiency and pacing");
         return (elder, aperture);
     }
 }

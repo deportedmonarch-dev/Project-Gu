@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using ProjectGu.Combat;
+using ProjectGu.Cultivation;
 using ProjectGu.Domain;
 using RimWorld;
 using UnityEngine;
@@ -61,6 +62,8 @@ namespace ProjectGu.Interface
             y += 8f;
             DrawActivityAndActions(c, ref y, view);
             y += 8f;
+            DrawProgression(c, ref y, view);
+            y += 8f;
             DrawCultivationChannels(c, ref y, view);
             y += 8f;
             DrawBodilyAttributes(c, ref y, view.Pawn);
@@ -75,15 +78,17 @@ namespace ProjectGu.Interface
             ApertureTabStyle.Line(c, ref y, $"{view.Total:0.##} / {view.Capacity:0} primeval essence  ({Percent(view.Total, view.Capacity)} of the aperture)",
                 ApertureTabStyle.Body);
             int qualities = 0;
-            for (int q = 0; q < PrimevalSeaLayout.Qualities; q++)
+            for (int q = 0; q < view.Amounts.Length; q++)
             {
                 double amount = view.Amounts[q];
+                var quality = GuPrimevalStock.QualityAt(q);
+                if (amount == 0 && quality.Rank != view.Rank) continue;
                 if (amount > 0) qualities++;
                 Rect row = new Rect(c.x, y, c.width, RowHeight - 4f);
-                ApertureTabStyle.Swatch(new Rect(row.x + 2f, row.y + 3f, 14f, 14f), view.RankDef?.StageColor(q) ?? Color.gray);
+                ApertureTabStyle.Swatch(new Rect(row.x + 2f, row.y + 3f, 14f, 14f), view.QualityColors[q]);
                 Color text = amount > 0 ? ApertureTabStyle.Body : ApertureTabStyle.Faint;
-                string label = $"{view.RankDef?.Stage(q)?.label ?? ((RankOneStage)q).ToString()}-quality essence";
-                if (q == view.Stage) label += " (your stage)";
+                string label = view.QualityLabel(q);
+                if (quality.Rank == view.Rank && (int)quality.Stage == view.Stage) label += " (your stage)";
                 ApertureTabStyle.Label(new Rect(row.x + 24f, row.y, row.width - 110f, row.height), label, text);
                 ApertureTabStyle.Label(new Rect(row.xMax - 90f, row.y, 86f, row.height), amount.ToString("0.##"), text, GameFont.Small, TextAnchor.UpperRight);
                 y += RowHeight - 4f;
@@ -101,26 +106,21 @@ namespace ProjectGu.Interface
         private void DrawWalls(Rect c, ref float y, ApertureView view)
         {
             ApertureTabStyle.Line(c, ref y, "Aperture walls", ApertureTabStyle.Heading, GameFont.Medium);
-            if (view.Rank != 1)
-            {
-                ApertureTabStyle.Line(c, ref y, "Cultivation beyond Rank 1 is not yet possible.", ApertureTabStyle.Muted);
-                return;
-            }
             if (view.AtPeak)
             {
                 ApertureTabStyle.Bar(new Rect(c.x, y, c.width, 14f), 1f, view.RankDef?.StageColor(view.Stage) ?? ApertureTabStyle.Accent);
                 y += 18f;
-                ApertureTabStyle.Line(c, ref y, "Rank 1 Peak: the aperture walls hold no further growth at this rank.", ApertureTabStyle.Body);
+                ApertureTabStyle.Line(c, ref y, $"Rank {view.Rank} Peak is the final minor stage of this rank.", ApertureTabStyle.Body);
                 return;
             }
             float fraction = PrimevalSeaLayout.WallArc(view.WallNourishment, view.WallRequired);
             ApertureTabStyle.Bar(new Rect(c.x, y, c.width, 14f), fraction, view.RankDef?.StageColor(view.Stage) ?? ApertureTabStyle.Accent);
             y += 18f;
             string next = view.RankDef?.Stage(view.Stage + 1)?.label ?? ((RankOneStage)(view.Stage + 1)).ToString();
-            ApertureTabStyle.Line(c, ref y, $"{view.WallNourishment:0.##} / {view.WallRequired:0} nourishment toward {next} Stage ({fraction:P0})"
+            ApertureTabStyle.Line(c, ref y, $"{view.WallNourishment:0.##} / {view.WallRequired:0.##} nourishment toward {next} Stage ({fraction:P0})"
                 + (view.CanAdvance ? " — ready to advance" : ""), view.CanAdvance ? ApertureTabStyle.Accent : ApertureTabStyle.Body);
-            ApertureTabStyle.Line(c, ref y, "Nourishing the walls spends the highest-quality essence first. Each unit nourishes by its quality: "
-                + "Initial 1, Middle 2, Upper 4, Peak 8.", ApertureTabStyle.Muted, GameFont.Tiny);
+            ApertureTabStyle.Line(c, ref y, $"Nourishment draws Rank {view.Rank} essence, highest quality first. "
+                + "Each unit gives 1, 2, 4 or 8 nourishment from Initial through Peak.", ApertureTabStyle.Muted, GameFont.Tiny);
         }
 
         private void DrawActivityAndActions(Rect c, ref float y, ApertureView view)
@@ -131,7 +131,7 @@ namespace ProjectGu.Interface
                 ApertureTabStyle.Line(c, ref y, "Read-only: only the cultivator's own player-controlled body can act on this aperture.", ApertureTabStyle.Faint, GameFont.Tiny);
                 return;
             }
-            if (view.Rank != 1 || view.AtPeak) return;
+            if (view.AtPeak || view.WallRequired <= 0) return;
             float half = (c.width - 8f) / 2f;
             var nourish = view.NourishAction;
             var advance = view.AdvanceAction;
@@ -155,6 +155,44 @@ namespace ProjectGu.Interface
                 ApertureTabStyle.Line(c, ref y, "Advancing: " + advance.DisabledReason + ".", ApertureTabStyle.Faint, GameFont.Tiny);
             else if (nourish?.DisabledReason != null && !nourishing)
                 ApertureTabStyle.Line(c, ref y, "Nourishing: " + nourish.DisabledReason + ".", ApertureTabStyle.Faint, GameFont.Tiny);
+        }
+
+        private void DrawProgression(Rect column, ref float y, ApertureView view)
+        {
+            ApertureTabStyle.Line(column, ref y, "Mortal cultivation", ApertureTabStyle.Heading, GameFont.Medium);
+            for (int rank = 1; rank <= GuPrimevalStock.RankCount; rank++)
+            {
+                string stages = rank == view.Rank ? $"{StageLabel(view)} stage" : "Initial · Middle · Upper · Peak";
+                ApertureTabStyle.Line(column, ref y, $"Rank {rank}  {stages}",
+                    rank == view.Rank ? ApertureTabStyle.Accent : ApertureTabStyle.Muted);
+            }
+            ApertureTabStyle.Line(column, ref y, $"Cultivation proficiency  {view.Aperture.PracticeHours:0.0} hours of practice",
+                ApertureTabStyle.Body);
+            if (!view.CanManage || Current.Game?.GetComponent<GuWorldComponent>()?.Cultivation?.Pacing is not { } settings) return;
+
+            string selected = settings.Pace switch
+            {
+                GuCultivationPace.CanonInspired => "Canon-inspired",
+                GuCultivationPace.Custom => $"Custom ({settings.CustomPercent}%)",
+                _ => "Accelerated"
+            };
+            if (Widgets.ButtonText(new Rect(column.x, y, column.width, 28f), $"Cultivation pacing  {selected}"))
+                Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
+                {
+                    new("Accelerated", () => { settings.TrySetPace(GuCultivationPace.Accelerated); View.Invalidate(); }),
+                    new("Canon-inspired", () => { settings.TrySetPace(GuCultivationPace.CanonInspired); View.Invalidate(); }),
+                    new("Custom wall requirement…", () => OpenCustomPace(settings))
+                }));
+            y += 34f;
+        }
+
+        private void OpenCustomPace(GuCultivationPacing settings)
+        {
+            var def = GuCultivationWallDef.Current;
+            if (def == null) return;
+            Find.WindowStack.Add(new Dialog_Slider("Wall nourishment ({0}% of accelerated)", def.customMinimumPercent,
+                def.customMaximumPercent, value => { settings.TrySetPace(GuCultivationPace.Custom, value); View.Invalidate(); },
+                Mathf.Clamp(settings.CustomPercent, def.customMinimumPercent, def.customMaximumPercent)));
         }
 
         private void DrawCultivationChannels(Rect c, ref float y, ApertureView view)
@@ -267,11 +305,12 @@ namespace ProjectGu.Interface
             Rect bar = new Rect(rect.x, rect.y, rect.width, 12f);
             Widgets.DrawBoxSolid(bar, ApertureTabStyle.BarBack);
             float x = bar.x;
-            for (int q = PrimevalSeaLayout.Qualities - 1; q >= 0; q--)
+            double full = Math.Max(view.Capacity, view.Total);
+            for (int q = view.Amounts.Length - 1; q >= 0; q--)
             {
-                if (view.Amounts[q] <= 0 || view.Capacity <= 0) continue;
-                float width = (float)(bar.width * view.Amounts[q] / view.Capacity);
-                Widgets.DrawBoxSolid(new Rect(x, bar.y, Mathf.Max(1f, width), bar.height), view.RankDef?.StageColor(q) ?? Color.gray);
+                if (view.Amounts[q] <= 0 || full <= 0) continue;
+                float width = (float)(bar.width * view.Amounts[q] / full);
+                Widgets.DrawBoxSolid(new Rect(x, bar.y, width, bar.height), view.QualityColors[q]);
                 x += width;
             }
             GUI.color = ApertureTabStyle.PanelEdge;
@@ -285,8 +324,9 @@ namespace ProjectGu.Interface
         private static string CompositionText(ApertureView view)
         {
             var lines = new List<string> { $"Primeval essence {view.Total:0.##} of {view.Capacity:0} shared capacity" };
-            for (int q = 0; q < PrimevalSeaLayout.Qualities; q++)
-                lines.Add($"  {view.RankDef?.Stage(q)?.label ?? ((RankOneStage)q).ToString()} quality: {view.Amounts[q]:0.##}");
+            for (int q = 0; q < view.Amounts.Length; q++)
+                if (view.Amounts[q] > 0 || GuPrimevalStock.QualityAt(q).Rank == view.Rank)
+                    lines.Add($"  {view.QualityLabel(q)}: {view.Amounts[q]:0.##}");
             return string.Join("\n", lines);
         }
 

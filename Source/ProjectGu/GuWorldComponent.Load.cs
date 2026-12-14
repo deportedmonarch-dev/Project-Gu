@@ -76,6 +76,12 @@ namespace ProjectGu
         {
             base.ExposeData();
             Scribe_Values.Look(ref cultivationWorkMigrated, "guCultivationWorkMigrated");
+            Scribe_Deep.Look(ref cultivation, "guCultivationProgression");
+            if (Scribe.mode == LoadSaveMode.PostLoadInit && cultivation == null)
+            {
+                cultivation = new();
+                cultivationPaceNoticePending = true;
+            }
             if (Scribe.mode == LoadSaveMode.Saving)
             {
                 if (!CanSaveCultivators)
@@ -154,6 +160,7 @@ namespace ProjectGu
         {
             componentLoaded = true;
             CompleteLoad();
+            SendCultivationPaceNotice();
         }
 
         public override void StartedNewGame()

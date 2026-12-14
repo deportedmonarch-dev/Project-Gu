@@ -71,7 +71,7 @@ namespace ProjectGu
                 () => Inspect(registry, aperture, occupants)));
 
             // One cultivation option, as before: advancement once the walls are full, otherwise nourishment.
-            var cultivation = aperture.CanAdvanceRankOne
+            var cultivation = aperture.CanAdvanceMinorStage
                 ? GuApertureActions.Advance(host, aperture) : GuApertureActions.Nourish(host, aperture);
             if (cultivation != null) options.Add(GuApertureActions.ToOption(cultivation));
 

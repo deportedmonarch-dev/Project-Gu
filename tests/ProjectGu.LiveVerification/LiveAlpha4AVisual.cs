@@ -2,6 +2,7 @@ using System.Text.Json;
 using ProjectGu;
 using ProjectGu.Clan;
 using ProjectGu.Combat;
+using ProjectGu.Cultivation;
 using ProjectGu.Domain;
 using ProjectGu.Interface;
 using ProjectGu.Presentation;
@@ -183,6 +184,22 @@ public sealed partial class LiveLifecycleChecks
         Find.Selector.ClearSelection();
         animal.Destroy(DestroyMode.Vanish);
         yield return Frames(4);
+
+        SetEssence(aperture, 10f);
+        Prefs.DevMode = true;
+        Check(aperture.TrySetDevelopmentState(new(5, GuMinorStage.Upper)), "Prepared an upper-stage Rank 5 test aperture");
+        Prefs.DevMode = false;
+        Check(aperture.PrimevalEssence.TryDeposit(new(5, GuMinorStage.Upper), 4 * IGuEssenceStock.UnitsPerEssence),
+            "The rendered fixture has essence of its own rank and lower-rank reserves");
+        Find.Selector.Select(disciple, false, false);
+        InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Aperture));
+        tab.Page = ApertureTabPage.Cultivation;
+        tab.View.Invalidate();
+        yield return Frames(10);
+        Check(tab.View.Rank == 5 && tab.View.Stage == (int)GuMinorStage.Upper && tab.View.Amounts[18] == 4
+            && tab.View.Amounts.Take(4).Sum() == 10 && tab.View.WallRequired == 33614,
+            "Native Rank 5 view shows the exact mixed-rank stock and the Def-backed Upper wall");
+        foreach (var wait in Shot("80-rank-five-upper-mixed-stock")) yield return wait;
         Note($"Done: orb compositions {tab.Orb.Compositions}, tab fills {tab.FillCount}, surface row {tab.Orb.LastSurfaceRow:0.#}; stage {aperture.Stage}; "
             + $"essence I {aperture.EssenceOfQuality(RankOneStage.Initial):0.##} M {aperture.EssenceOfQuality(RankOneStage.Middle):0.##} U {aperture.EssenceOfQuality(RankOneStage.Upper):0.##}");
     }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectGu.Cultivation;
 using RimWorld;
 using Verse;
 using Verse.AI;
@@ -15,7 +16,7 @@ namespace ProjectGu.Jobs
         internal static Hediff_Aperture FindCultivatingAperture(Pawn host) =>
             host is { IsColonistPlayerControlled: true, Drafted: false }
             && Current.Game?.GetComponent<GuIndividualRegistry>() is { } registry
-            && registry.TryGetAbilityCaster(host, out _, out var aperture) && aperture.Rank == 1 ? aperture : null;
+            && registry.TryGetAbilityCaster(host, out _, out var aperture) && aperture.Rank is >= 1 and <= GuPrimevalStock.RankCount ? aperture : null;
 
         public override bool TryMakePreToilReservations(bool errorOnFailed) =>
             TryBind() && aperture.CanNourishWalls;
@@ -43,7 +44,7 @@ namespace ProjectGu.Jobs
                     return;
                 }
 
-                if (!aperture.TickWallNourishment())
+                if (!aperture.CanAdvanceMinorStage && !aperture.TickWallNourishment())
                 {
                     Messages.Message("The aperture needs to recover essence. Choose Nourish aperture walls to resume.",
                         new LookTargets(pawn), MessageTypeDefOf.NeutralEvent, false);
@@ -51,8 +52,8 @@ namespace ProjectGu.Jobs
                     return;
                 }
 
-                if (!aperture.CanAdvanceRankOne) return;
-                Messages.Message($"{pawn.LabelShort}'s aperture is ready. Advance to {aperture.Stage + 1} from the Aperture tab or Manage aperture Gu.",
+                if (!aperture.CanAdvanceMinorStage) return;
+                Messages.Message($"{pawn.LabelShort}'s aperture is ready. Advance to {aperture.CultivationState.Stage + 1} from the Aperture tab or Manage aperture Gu.",
                     new LookTargets(pawn), MessageTypeDefOf.PositiveEvent, false);
                 EndJobWith(JobCondition.Succeeded);
             };
