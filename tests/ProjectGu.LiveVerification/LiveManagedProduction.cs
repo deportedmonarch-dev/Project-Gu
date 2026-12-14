@@ -441,6 +441,14 @@ public sealed partial class LiveLifecycleChecks
         var visitor = projection.Map.mapPawns.FreeColonistsSpawned.Single(pawn => pawn.ThingID == snapshot.VisitorId);
         var visits = GuSpringVisits.On(projection.Map);
         var origin = Pits(Home).Single();
+        {
+            // Diagnostic only: name the condition if the immediate post-load return is refused.
+            var to = GuSpringTravel.ReturnOrigin(visitor);
+            Report($"Reload visit: origin={visits.Origin(visitor)} returnOrigin={to} map={visitor.Map} pos={visitor.Position} " +
+                $"job={visitor.CurJob} drafted={visitor.Drafted} mental={visitor.InMentalState} downed={visitor.Downed} " +
+                $"plan={(GuSpringTravel.PlanReturn(visitor) is { } p ? p.targetA.Thing + " reserver=" + visitor.Map.reservationManager.FirstRespectedReserver(p.targetA, visitor) : "null")} " +
+                $"exits={string.Join(",", visitor.Map.listerThings.AllThings.OfType<Building_GuPocketProbeEndpoint>().Select(e => e + "@" + e.Position + " reach=" + visitor.CanReach(e, PathEndMode.Touch, Danger.Deadly) + " reserver=" + visitor.Map.reservationManager.FirstRespectedReserver(e, visitor)))}");
+        }
         Check(visits.Origin(visitor) == origin && GuSpringTravel.PlanReturn(visitor) is { } returnJob
             && GuSpringTravel.TryCross(visitor, returnJob, (Building_GuPocketProbeEndpoint)returnJob.targetA.Thing)
             && visitor.Map == Home && visits.Origin(visitor) == null,

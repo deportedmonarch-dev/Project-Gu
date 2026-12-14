@@ -99,7 +99,9 @@ public sealed partial class LiveLifecycleChecks
             var (facing, def) = poses[i];
             Book book = Make(def);
             GenSpawn.Spawn(book, cell, map);
-            Check(reader.carryTracker.TryStartCarry(book),
+            // A spawned item belongs to the map's container in 1.7; native jobs pick it up with the
+            // counted overload, which splits it off the map into the carry tracker.
+            Check(reader.carryTracker.TryStartCarry(book, 1, reserve: false) == 1 && reader.carryTracker.CarriedThing == book,
                 $"Reader {reader.LabelShort} picks up {def.defName} (carrying {reader.carryTracker.CarriedThing.ToStringSafe()})");
             book.IsOpen = true;
             reader.Rotation = facing;
