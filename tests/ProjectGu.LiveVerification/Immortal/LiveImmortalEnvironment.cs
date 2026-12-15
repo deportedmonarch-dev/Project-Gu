@@ -84,6 +84,9 @@ public sealed partial class LiveLifecycleChecks
             && land.Address == inside.Tile && land.Address != home.Tile
             && Find.WorldObjects.AllWorldObjects.OfType<GuImmortalPlacedSite>().Count() == 1,
             "Placement has one world marker and preserves the hidden map address, even on replay.");
+        // The haul above drops its cargo beside the first inside endpoint, so the earlier arrival cell may now
+        // hold steel; choose a currently clear inside cell (the game correctly refuses an occupied one).
+        arrival = Near(inside, inside.Center, 8);
         RequireTransfer(transfers.OpenEntrance(new("placed-open"), land.Id, owner, Entrance(PlacedRoute)));
         var placed = land.Routes.Single();
         Order(owner, placed.Outside, "Enter blessed land", job: false);
