@@ -43,7 +43,9 @@ param(
     # The engine's full file log (Logs\Player.log) has no per-instance location: it always goes to the shared user data
     # folder. Test processes run with -NoFileLog so no instance writes outside its own folder; standard output is captured.
     # This switch, for sequential runs only, keeps the file log and copies it into each stage's evidence.
-    [switch]$CaptureFileLog
+    [switch]$CaptureFileLog,
+    # On a stage timeout, record bounded local stall evidence (threads, CPU, small minidump) before the kill.
+    [switch]$StallDiagnostics
 )
 $ErrorActionPreference = 'Stop'
 $allowedCultivatorFixtures = @('aperture-conflicts', 'legacy-evidence', 'duplicate-identities',
@@ -175,6 +177,52 @@ if ($profiles -contains 'V1Migration' -and !$V1Saves) { Write-Warning 'V1Migrati
 # removed only when its lock is free AND no process runs from its folder, which also covers the gaps between stages.
 $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $denyRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles'
+# Opt-in (-StallDiagnostics): before a timed-out game process is killed, record bounded local evidence in the unit's
+# own save-data folder: CPU progress over 5 s, every thread's state and wait reason, and a small minidump
+# (thread and module information, no full memory). Nothing leaves the machine.
+function Get-TextureCacheListing($Unit) {
+    $cache = Join-Path $Unit.SaveData 'TextureCache'
+    if (!(Test-Path -LiteralPath $cache)) { return @('TextureCache: absent') }
+    @(Get-ChildItem -LiteralPath $cache -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | ForEach-Object {
+        '{0:HH:mm:ss.fff} {1,10} {2}' -f $_.LastWriteTime, $_.Length, $_.FullName.Substring($cache.Length + 1) })
+}
+function Save-StallDiagnostics($Unit, $Step) {
+    try {
+        $process = $Unit.Process
+        $base = Join-Path $Unit.SaveData ("stall-" + $Step.Stage)
+        $first = Get-Process -Id $process.Id -ErrorAction Stop
+        $cpu1 = $first.TotalProcessorTime; $threads1 = @{}
+        foreach ($thread in $first.Threads) { try { $threads1[$thread.Id] = $thread.TotalProcessorTime } catch { } }
+        Start-Sleep -Seconds 5
+        $second = Get-Process -Id $process.Id -ErrorAction Stop
+        $lines = [Collections.Generic.List[string]]::new()
+        $lines.Add("Stage $($Step.Stage); pid $($second.Id); CPU over 5 s: $([math]::Round(($second.TotalProcessorTime - $cpu1).TotalMilliseconds)) ms; working set $([math]::Round($second.WorkingSet64 / 1MB)) MB; handles $($second.HandleCount); threads $($second.Threads.Count); responding $($second.Responding)")
+        $rows = foreach ($thread in $second.Threads) {
+            try {
+                $delta = if ($threads1.ContainsKey($thread.Id)) { ($thread.TotalProcessorTime - $threads1[$thread.Id]).TotalMilliseconds } else { -1 }
+                $wait = if ($thread.ThreadState -eq 'Wait') { $thread.WaitReason } else { '' }
+                [pscustomobject]@{ Id = $thread.Id; DeltaMs = [math]::Round($delta); TotalMs = [math]::Round($thread.TotalProcessorTime.TotalMilliseconds); State = $thread.ThreadState; Wait = $wait; Start = $thread.StartTime }
+            } catch { }
+        }
+        foreach ($row in ($rows | Sort-Object DeltaMs, TotalMs -Descending | Select-Object -First 60)) {
+            $lines.Add(("thread {0,6}  +{1,6} ms  total {2,8} ms  {3,-12} {4,-18} started {5:HH:mm:ss}" -f $row.Id, $row.DeltaMs, $row.TotalMs, $row.State, $row.Wait, $row.Start))
+        }
+        $lines.Add('TextureCache at stall:'); foreach ($entry in (Get-TextureCacheListing $Unit)) { $lines.Add('  ' + $entry) }
+        [IO.File]::WriteAllLines("$base.txt", $lines)
+        if (-not ('ProjectGu.StallDump' -as [type])) {
+            Add-Type -Namespace ProjectGu -Name StallDump -MemberDefinition @'
+[DllImport("dbghelp.dll", SetLastError = true)]
+public static extern bool MiniDumpWriteDump(IntPtr process, uint processId, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exception, IntPtr user, IntPtr callback);
+'@
+        }
+        $stream = [IO.File]::Create("$base.dmp")
+        try {
+            # MiniDumpWithThreadInfo (0x1000) | MiniDumpWithUnloadedModules (0x20); stacks and modules only.
+            $ok = [ProjectGu.StallDump]::MiniDumpWriteDump($second.Handle, [uint32]$second.Id, $stream.SafeFileHandle, [uint32]0x1020, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)
+        } finally { $stream.Dispose() }
+        Add-Content -LiteralPath "$base.txt" -Value "minidump written: $ok ($([math]::Round((Get-Item "$base.dmp").Length / 1MB, 1)) MB)"
+    } catch { try { Add-Content -LiteralPath (Join-Path $Unit.SaveData "stall-$($Step.Stage).txt") -Value "diagnostics failed: $($_.Exception.Message)" } catch { } }
+}
 function New-ReadOnlyRule {
     # Explicit rights only: icacls 'W' also denies SYNCHRONIZE, which blocks reading and execution.
     [Security.AccessControl.FileSystemAccessRule]::new($userSid, $denyRights, 'ContainerInherit, ObjectInherit', 'None', 'Deny')
@@ -1164,6 +1212,7 @@ for ($i = 0; $i -lt $Parallel; $i++) { $slotsFree.Enqueue($i) }
 $active = New-Object System.Collections.Generic.List[object]
 
 function Start-Launch($Unit, $Step) {
+    if ($StallDiagnostics) { [IO.File]::WriteAllLines((Join-Path $Unit.SaveData "cache-at-launch-$($Step.Stage).txt"), [string[]](Get-TextureCacheListing $Unit)) }
     $game = $games[[math]::Min($Unit.Slot, $games.Count - 1)]
     if ($Step.Stage -eq 'visual' -and $Unit.Name -in @('SpringCultivation', 'ManagedProduction')) {
         # Waylith defaults to fullscreen even when Start-Process uses a normal window style.
@@ -1420,6 +1469,7 @@ try {
                     $step = $unit.Steps[$unit.Index]
                     if ($unit.Process.HasExited) { Complete-Launch $unit $step '' }
                     elseif ($unit.Timer.Elapsed.TotalSeconds -gt $StageTimeoutSeconds) {
+                        if ($StallDiagnostics) { Save-StallDiagnostics $unit $step }
                         try { $unit.Process.Kill(); [void]$unit.Process.WaitForExit(15000) } catch { }
                         Complete-Launch $unit $step "RimWorld timed out after $StageTimeoutSeconds s in stage $($step.Stage). See $($unit.SaveData)"
                     }

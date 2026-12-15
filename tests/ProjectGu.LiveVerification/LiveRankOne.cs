@@ -77,11 +77,18 @@ public sealed partial class LiveLifecycleChecks
     private static void VerifyRankOnePeak()
     {
         var (elder, aperture) = LoadRankOne();
+        // Ratified master design (S30) and deliverable C: Rank 1 Peak has no further minor stage or essence
+        // quality, and the onward route is the Rank 2 breakthrough, which first needs rank-wall nourishment.
+        // (The superseded Rank 1 document ended progression at Peak.)
+        var options = GuApertureGizmos.BuildOptions(elder).ToList();
         Check(aperture is { Stage: RankOneStage.Peak, Rank: 1, WallNourishment: 0 } && !aperture.CanAdvanceRankOne
-            && !GuApertureGizmos.BuildOptions(elder).Any(o => o.Label.StartsWith("Advance to", StringComparison.Ordinal)
-                || o.Label.StartsWith("Nourish aperture walls", StringComparison.Ordinal))
+            && !options.Any(o => o.Label.StartsWith("Advance to", StringComparison.Ordinal))
             && !aperture.TryUpgradeEssence(RankOneStage.Peak, 1),
-            "The original aperture persisted at Rank 1 Peak and exposes no further advancement");
+            "The original aperture persisted at Rank 1 Peak with no further minor stage or essence quality");
+        Check(aperture.WallNourishmentRequired > 0
+            && options.Any(o => o.Label.StartsWith("Nourish aperture walls", StringComparison.Ordinal))
+            && aperture.BreakthroughRefusal()?.StartsWith("Nourish the rank wall", StringComparison.Ordinal) == true,
+            "Rank 1 Peak offers rank-wall nourishment toward the Rank 2 breakthrough, which is refused until nourished");
         Check(Cultivators.Cultivation.Pacing.CustomPercent == 180 && aperture.PracticeHours > 0
             && aperture.PrimevalEssence.UnitsAt(new(3, GuMinorStage.Upper)) == IGuEssenceStock.UnitsPerEssence,
             "A fresh process preserved custom pacing, earned proficiency and the unchanged higher-rank reserve");

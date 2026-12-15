@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <!-- Provisional model v2 point. See 09 §9.10 for the unresolved calibration cliff. -->
+  <!-- Provisional M1 point (09 §9.11, owner-approved 2026-12-15): w 1.2, H1 3.1; W1, hh and sigma unchanged.
+       Not yet applied: minor-wall refit (×8.5, k 1.6) and per-attempt variation (separate decisions). -->
   <ProjectGu.Cultivation.GuBreakthroughDef>
     <defName>GU_MortalBreakthrough</defName>
     <wallAtRankOne>55</wallAtRankOne>
-    <wallGrowth>1.3</wallGrowth>
-    <repairAtRankOne>2.7</repairAtRankOne>
+    <wallGrowth>1.2</wallGrowth>
+    <repairAtRankOne>3.1</repairAtRankOne>
     <repairGrowth>1.5</repairGrowth>
     <stoneEssencePerHour>3.6</stoneEssencePerHour>
   </ProjectGu.Cultivation.GuBreakthroughDef>
