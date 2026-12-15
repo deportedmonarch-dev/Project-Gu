@@ -14,6 +14,7 @@ param(
     [switch]$SpringCultivationVisual,
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
+    [string]$MortalBreakthroughReplayData = '',
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -531,12 +532,26 @@ Measure-Phase 'planning' {
             $data = Join-Path $testRoot $name
             New-ProfileConfig $data $name
             $unit = New-Unit $name $data "PASS $name assault, fresh-process reload, needs, outcome and visual evidence in $data"
-            Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
-            Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6breakthrough=exercise'
+            if ($MortalBreakthroughReplayData) {
+                New-Item -ItemType Directory -Path (Join-Path $data 'Saves') | Out-Null
+                foreach ($relative in @('Saves/autostart.rws', 'breakthrough.json')) {
+                    $source = Join-Path $MortalBreakthroughReplayData $relative
+                    $copy = Join-Path $data $relative
+                    $hash = (Get-FileHash -LiteralPath $source).Hash
+                    Copy-Item -LiteralPath $source -Destination $copy -ErrorAction Stop
+                    if ((Get-FileHash -LiteralPath $copy).Hash -ne $hash) { throw "Breakthrough replay copy mismatch: $relative" }
+                    Write-Output "Verified breakthrough replay file $relative ($hash)"
+                }
+            } else {
+                Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
+                Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6breakthrough=exercise'
+            }
             Add-Launch $unit 'reload' $false $false '-guclanstart -guc6breakthrough=reload'
             Add-Launch $unit 'visual' $false $true '-guclanstart -guc6breakthrough=visual'
             Add-Launch $unit 'consequences' $false $false '-guclanstart -guc6breakthrough=consequences'
-            & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore -WithBreakthroughChecks
+            if (!$MortalBreakthroughReplayData) {
+                & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore -WithBreakthroughChecks
+            }
             continue
         }
         if ($name -eq 'CultivatorMigration') {

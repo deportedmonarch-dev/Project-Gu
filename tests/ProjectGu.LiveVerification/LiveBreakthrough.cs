@@ -116,6 +116,7 @@ public sealed partial class LiveLifecycleChecks
         InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Aperture));
         TickUntil(() => aperture.Breakthrough.Value.Progress > evidence.Session.Progress + 2, 1250, "Cracks continue to spread after reload");
         TickUntil(() => pawn.IsHashIntervalTick(85), 90, "Capture a visible assault pulse and its progress bar");
+        yield return Frames(8);
         foreach (var wait in Shot("01-assault-and-cracks")) yield return wait;
 
         var meal = ThingMaker.MakeThing(ThingDefOf.MealSimple);
@@ -123,6 +124,8 @@ public sealed partial class LiveLifecycleChecks
         pawn.needs.food.CurLevelPercentage = 0.17f;
         TickUntil(() => pawn.CurJobDef == JobDefOf.Ingest && aperture.Breakthrough is { Status: GuCultivationSessionStatus.Paused, Reason: "hunger" },
             2000, "The assault yields to the pawn's native eating job");
+        foreach (var wait in StepTicks(30)) yield return wait;
+        Check(pawn.CurJobDef == JobDefOf.Ingest, "Eating remains visible after the assault bar fades");
         double cracks = aperture.Breakthrough.Value.Progress;
         foreach (var wait in Shot("02-paused-to-eat")) yield return wait;
         TickUntil(() => aperture.Breakthrough is { Status: GuCultivationSessionStatus.Active }, 3000, "The pawn resumes after eating");
@@ -130,9 +133,11 @@ public sealed partial class LiveLifecycleChecks
             "The same attempt resumes with repaired cracks");
         Find.CameraDriver.SetRootPosAndSize(pawn.DrawPos, 14f);
         TickUntil(() => pawn.IsHashIntervalTick(85), 90, "Capture the resumed assault pulse");
+        yield return Frames(8);
         foreach (var wait in Shot("03-return-to-assault")) yield return wait;
         TickUntil(() => aperture.Breakthrough is { Status: GuCultivationSessionStatus.Resolved }, 18000, "The resumed assault resolves");
         Check(aperture.Breakthrough is { Outcome: GuCultivationSessionOutcome.Succeeded }, "The nourished wall shatters after the pause");
+        yield return Frames(8);
         foreach (var wait in Shot("04-wall-shattered")) yield return wait;
         AssertNoErrors("breakthrough-visual");
     }
