@@ -75,6 +75,18 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
 | 14 | **Digital Shade Gu** | 2 | Information | `[C·V 156, 157]` | Recipe archive & borrowable knowledge (`I17`) | Station / Jade-plate `[A]` | Poor (clan archive tool `[C·V 156]`) |
 | 15 | **Revert Gu** | 2 | Refinement | `[C·V 113]` | Reverse refinement (Rank 2 → Rank 1s) | Station / Rare `[A]` | Poor (utility tool `[I]`) |
 
+### 3.1 Unified Moon Gu Feeding Schedule (`C1`)
+
+Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monotonically by Rank (`4/d` → `5–6/d` → `9/d`), grounding `[C·V 156]` ("larger amounts") until **Blood Moon Gu** exits the petal economy (`[C·V 157]`).
+
+| Gu Species (Rank) | Meal & Interval | Daily Rate | Starvation Thresholds | Dietary Trade-Off & Economic Note |
+|---|---|---|---|---|
+| **Moonlight Gu** (R1) `[impl]` | `2× GU_MoonOrchidPetals` / `0.5` d (`[impl]`, `[C·V 4]`) | `4` petals/d | `maxDays: 2`, `impair: 1d`, `term: 4d` `[impl]` | Low baseline draw; `0.5d` interval; petals wilt in days `[C·V 156]` (slowed in `GU_FeedingPillar` `[impl]`). |
+| **Moonscar Gu** (R2) | `5× GU_MoonOrchidPetals` / `1.0` d (`[A]`, `[C·V 156]`) | `5` petals/d *(was: 3/d; C1)* | `maxDays: 4`, `impair: 3d`, `term: 12d` `[A]` | `1.25×` R1 daily draw (`5/d`); lighter than `Moonglow` while trading `3×` burst for `20m` range (`[C·V 106, 156]`). |
+| **Moonglow Gu** (R2) | `6× GU_MoonOrchidPetals` / `1.0` d (`[A]`, `[C·V 156]`) | `6` petals/d *(was: 4/d; C1)* | `maxDays: 4`, `impair: 3d`, `term: 12d` `[A]` | `1.5×` R1 daily draw (`6/d`, matches `[C·V 156]` "larger amounts"); rapid petal spoilage favors `GU_FeedingPillar` or advancing to `Blood Moon`. |
+| **Golden / Frost / Illusory Moon Gu** (R3) | `9× GU_MoonOrchidPetals` / `1.0` d (`[A]`, `[C·V 156]`) | `9` petals/d | `maxDays: 5`, `impair: 3d`, `term: 15d` `[A]` | `2.25×` R1 draw; heavy petal sink requiring scaled `GU_CultivatedMoonOrchidSpring` gardens (`[C·V 156]`). |
+| **Blood Moon Gu** (R3) | Wild beast blood (`1` meal / `7` d `[A]`, `[C·V 157]`) | `0` petals/d | Wild blood / butcher feed `[C·V 157]` | **Dietary pivot:** Drops Moon Orchid petals & `B4` founding lock; trades for wild blood + periodic bleed (`1/3` power `[C·V 157]`). |
+
 ---
 
 ## 4. Full Gu Specifications (`11 §7` + `S27` Fields)
@@ -102,7 +114,7 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
 
 ### 4.2 Moonglow Gu (`GU_MoonglowGu`)
 - **Rank, Path & Canon:** Rank 2, Moon Path (`[C·V 106, 156, 157]`).
-- **Diet & Feeding:** `[C·V 156]` Moon Orchid petals (`GU_MoonOrchidPetals`), in **larger amounts** than Rank 1 (`[C·V 156]`). `[A]` `4× GU_MoonOrchidPetals` per meal every `1.0` day (`maxDays: 4`, `impairAfterStarvingDays: 3`, `terminalAfterStarvingDays: 12` `[A]`; note `[C·V 156]` confirms petals wilt within a few days, making feeding pillars or steady orchid harvests essential!).
+- **Diet & Feeding:** `[C·V 156]` Moon Orchid petals (`GU_MoonOrchidPetals`), in **larger amounts** than Rank 1 (`[C·V 156]`). `[A]` **`6× GU_MoonOrchidPetals` per meal every `1.0` day (`6/day`**, `maxDays: 4`, `impairAfterStarvingDays: 3`, `terminalAfterStarvingDays: 12` `[A]`, matching §3.1; was: `4/day`; C1; note `[C·V 156]` confirms petals wilt within a few days, making feeding pillars or steady orchid harvests essential!).
 - **Abilities & Users:** Fires a water-blue crescent moonblade with **3× the attack power** of `GU_MoonlightGu` at `10 m` range (`[C·V 106]`). Used by Rank 2–3 Moon Path fighters and clan elders (`[C·V 106, 157]`).
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 106]`):* **`1× GU_MoonlightGu` + `2× GU_LittleLightGu` + Primeval Stones** (`~60–100` stones `[A]`).
@@ -123,7 +135,7 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
 
 ### 4.3 Moonscar Gu (`GU_MoonscarGu`)
 - **Rank, Path & Canon:** Rank 2, Moon Path (`[C·V 106, 156]`; note Ch. 106 calls the ingredient *Stone Scar Gu* and Ch. 156 calls it *Scar Rock Gu*, producing *Moon Scar / Moonscar Gu*).
-- **Diet & Feeding:** `[I]` Moon Orchid petals (`GU_MoonOrchidPetals`, `[C·V 156]` notes Moon Path variants consume petals). `[A]` `3× GU_MoonOrchidPetals` every `1.0` day (slightly lighter than `Moonglow Gu` `[A]`).
+- **Diet & Feeding:** `[I]` Moon Orchid petals (`GU_MoonOrchidPetals`, `[C·V 156]` notes Moon Path variants consume petals in larger amounts at Rank 2). `[A]` **`5× GU_MoonOrchidPetals` every `1.0` day (`5/day`**, `maxDays: 4`, `impairAfterStarvingDays: 3`, `terminalAfterStarvingDays: 12` `[A]`, matching §3.1 — lighter than `Moonglow Gu` `[A]`; was: `3/day`; C1).
 - **Abilities & Users:** Fires a moonblade with **equal power to `GU_MoonlightGu`**, but **doubles the range to `20 m`** (`[C·V 106, 156]`). Preferred by Rank 2 skirmishers, hunters, and defensive wall shooters (`[I]`).
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 106, 156]`):* **`1× GU_MoonlightGu` + `1× Scar Rock Gu`** + Primeval Stones (`~50–80` stones `[A]`).
@@ -186,7 +198,7 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
 
 ### 4.6 White Jade Gu (`GU_WhiteJadeGu`)
 - **Rank, Path & Canon:** Rank 2, Earth / Strength Path (`[C·V 64, 99, 100, 105, 155]`).
-- **Diet & Feeding:** `[C·V 100]` Consumes **`8 liang` of jade rocks every `20` days** (note: `4×` the 10-day Jade rate of `Jade Skin Gu` — more expensive overall than `Jade Skin + White Boar` combined, `[C·V 100]`, but **eliminates pork feeding completely** `[C·V 100]`!). `[A]` `8× Jade` every `20` days (`maxDays: 20` `[A]`).
+- **Diet & Feeding:** `[C·V 100]` Consumes **`8 liang` of jade rocks every `20` days** (**`4×` per meal** vs `Jade Skin Gu`'s `2 liang`, but **`2×` per day** — `8/20d = 0.4/d` vs `2/10d = 0.2/d` — under `[C·V 100]`'s cited intervals, while **eliminating pork feeding completely** `[C·V 100]`; was: `4×` the 10-day Jade rate; C2). `[A]` `8× Jade` every `20` days (`maxDays: 20` `[A]`).
 - **Abilities & Users:** Emits a thinner but **>2× stronger white-jade protective light** (`[C·V 100]`), withstanding >30 stone monkeys simultaneously (`[C·V 100]`) and nullifying bare-fist Rank 2 strikes (`[C·V 100]`). Continuous essence drain scales with incoming hit intensity (`[C·V 100]`). Used by Rank 2–3 front-line fighters (`[C·V 100]`).
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 99]`):* **`1× GU_WhiteBoarGu` + `1× Jade Skin Gu` + Primeval Stones** (`~80–120` stones `[A]`).
@@ -201,7 +213,7 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
 - **S27 Functional Significance:**
   - *Why valued:* Signature Rank 2 tank Gu (`[C·V 100]`), solves `White Boar Gu`'s burdensome 100-pork/boar-corpse feeding treadmill once bodily strength is finished (`[C·V 100]`), and is the stepping stone to Rank 3 **Sky Canopy Gu** (`[C·V 155]`).
   - *Advantages:* >2× defense (`[C·V 100]`); keeps prior White Boar strength (`[C·V 100]`); long 20-day feeding interval ideal for caravans (`[C·V 100]`); wild boar hunting directly yields the `+20%` tusk catalyst (`[C·V 99]`)!
-  - *Costs:* Loses future White Boar bodily cultivation if used before finishing; quadruples Jade consumption (`[C·V 100]`).
+  - *Costs:* Loses future White Boar bodily cultivation if used before finishing; raises Jade upkeep to **`4×` per meal (`8` vs `2 liang`) and `2×` per day (`0.4/d` vs `0.2/d`)** relative to `Jade Skin Gu` (`[C·V 100]`; was: quadruples Jade consumption; C2).
   - *Connections:* `GU_WhiteBoarGu`, `Jade Skin Gu`, `Sky Canopy Gu`, `Revert Gu`, hunting/wild boar tusks, `Jade` economy.
 
 ---

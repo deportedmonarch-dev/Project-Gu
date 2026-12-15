@@ -19,6 +19,18 @@ Gate C catalog of **47 resources, botanical crops, minerals, beasts/derivatives,
 | 7 | **Natural Stone Chunks** (`ChunkSandstone`..`Marble`) | `[impl]` | Mineral / Rock | Mining, quarrying, surface gathering (`GU_SurfaceRocky`) | Mortal miners / haulers | `GU_StoneSkinGu`, `Scar Rock Gu` `[A]`, `Revert Gu` `[A]` | Non-perishable (`[impl]`) | Ubiquitous (`GU_SurfaceRocky` hills/mountains) |
 | 8 | **Native Beer** (`Beer`) | `[impl]`, `C6-D2` | Processed beverage | Native RimWorld `Brewery` | Mortal brewers (`C6-D2`) | `GU_LiquorWorm` (`2d/meal` poor sub `[impl]`), `GU_AlcoholSoakedLure`, colonists | Non-perishable (`[impl]`) | Ubiquitous fallback alcohol (`C6-D2`) |
 
+### 1.1 Unified Moon Gu Feeding Schedule (`C1`)
+
+Identical to `01 §3.1` and `05 §1.3` — exact Moon Orchid petal (`GU_MoonOrchidPetals`) quantities, intervals, and dietary trade-offs per Moon lineage species:
+
+| Gu Species (Rank) | Meal & Interval | Daily Rate | Starvation Thresholds | Dietary Trade-Off & Economic Note |
+|---|---|---|---|---|
+| **Moonlight Gu** (R1) `[impl]` | `2× GU_MoonOrchidPetals` / `0.5` d (`[impl]`, `[C·V 4]`) | `4` petals/d | `maxDays: 2`, `impair: 1d`, `term: 4d` `[impl]` | Low baseline draw; `0.5d` interval; petals wilt in days `[C·V 156]` (slowed in `GU_FeedingPillar` `[impl]`). |
+| **Moonscar Gu** (R2) | `5× GU_MoonOrchidPetals` / `1.0` d (`[A]`, `[C·V 156]`) | `5` petals/d *(was: 3/d in `01`/`05`; C1)* | `maxDays: 4`, `impair: 3d`, `term: 12d` `[A]` | `1.25×` R1 daily draw (`5/d`); lighter than `Moonglow` while trading `3×` burst for `20m` range (`[C·V 106, 156]`). |
+| **Moonglow Gu** (R2) | `6× GU_MoonOrchidPetals` / `1.0` d (`[A]`, `[C·V 156]`) | `6` petals/d *(was: 4/d in `01`/`05`; C1)* | `maxDays: 4`, `impair: 3d`, `term: 12d` `[A]` | `1.5×` R1 daily draw (`6/d`, matches `[C·V 156]` "larger amounts"); rapid petal spoilage favors `GU_FeedingPillar` or advancing to `Blood Moon`. |
+| **Golden / Frost / Illusory Moon Gu** (R3) | `9× GU_MoonOrchidPetals` / `1.0` d (`[A]`, `[C·V 156]`) | `9` petals/d | `maxDays: 5`, `impair: 3d`, `term: 15d` `[A]` | `2.25×` R1 draw; heavy petal sink requiring scaled `GU_CultivatedMoonOrchidSpring` gardens (`[C·V 156]`). |
+| **Blood Moon Gu** (R3) | Wild beast blood (`1` meal / `7` d `[A]`, `[C·V 157]`) | `0` petals/d | Wild blood / butcher feed `[C·V 157]` | **Dietary pivot:** Drops Moon Orchid petals & `B4` founding lock; trades for wild blood + periodic bleed (`1/3` power `[C·V 157]`). |
+
 **S27 Summary (1–8):** These form Project GU's existing economic floor: springs mint currency (`Primeval Stone`) and sustain `Moon Orchid` habitats, but Moon Orchid petals spoil rapidly (`[C·V 156]`) and Boar Gu pork drains hunting/husbandry labor (`[C·V 64]`), motivating both `GU_FeedingPillar` preservation and Chunk 8's shift toward non-perishable or less labor-intensive alternatives.
 
 ---
