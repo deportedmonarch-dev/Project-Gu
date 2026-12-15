@@ -1,0 +1,218 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using HarmonyLib;
+using ProjectGu.Underground;
+using RimWorld;
+using RimWorld.Planet;
+using Verse;
+
+namespace ProjectGu.Immortal
+{
+    public sealed partial class GuImmortalEnvironments : GameComponent, IGuImmortalEnvironments
+    {
+        private const int DefaultAllowance = 2;
+        private readonly Dictionary<GuImmortalEnvironmentId, GuImmortalEnvironmentRecord> byId = new();
+        private readonly Dictionary<string, GuImmortalEnvironmentRecord> byOwner = new(StringComparer.Ordinal);
+        private readonly GuImmortalAddressAllocator addresses = new();
+        private List<GuImmortalEnvironmentRecord> records = new();
+        private int loadedAllowance = DefaultAllowance;
+        private bool generating;
+
+        public GuImmortalEnvironments(Game game) { }
+
+        internal static GuImmortalEnvironments Instance => Current.Game?.GetComponent<GuImmortalEnvironments>();
+        internal IReadOnlyList<GuImmortalEnvironmentRecord> Records => records;
+        internal int LoadedAllowance
+        {
+            get => loadedAllowance;
+            set => loadedAllowance = Math.Clamp(value, 1, sbyte.MaxValue - 1);
+        }
+
+        public event Action<GuImmortalEnvironmentChange> Changed;
+
+        public IGuImmortalEnvironment Find(GuImmortalEnvironmentId environment) => byId.GetValueOrDefault(environment);
+        public IGuImmortalEnvironment FindOwnedBy(Pawn owner) => owner == null ? null : byOwner.GetValueOrDefault(owner.GetUniqueLoadID());
+        internal GuImmortalEnvironmentRecord Record(GuImmortalEnvironmentId id) => byId.GetValueOrDefault(id);
+
+        public bool TryCreate(Pawn owner, GuImmortalFormation formation, out IGuImmortalEnvironment environment, out string reason)
+        {
+            environment = null;
+            if (!UnityData.IsInMainThread || generating || LongEventHandler.AnyEventNowOrWaiting)
+            {
+                reason = "Wait until RimWorld finishes the current operation.";
+                return false;
+            }
+            if (!GuImmortalOwnerRetention.Installed || !GuUndergroundLifecycleGuards.Installed)
+            {
+                reason = "Blessed land lifecycle protections are unavailable.";
+                return false;
+            }
+            if (owner == null || owner.Dead || owner.Discarded || !owner.RaceProps.Humanlike || FindOwnedBy(owner) != null)
+            {
+                reason = "Choose a living humanlike pawn without a blessed land.";
+                return false;
+            }
+            if (!Enum.IsDefined(formation.Grade) || !double.IsFinite(formation.Condition) || formation.Condition is < 0 or > 1
+                || !double.IsFinite(formation.TimeRatio) || formation.TimeRatio <= 0)
+            {
+                reason = "Blessed land formation requires a valid grade, condition and positive time ratio.";
+                return false;
+            }
+
+            var id = new GuImmortalEnvironmentId(Guid.NewGuid().ToString("N"));
+            var record = new GuImmortalEnvironmentRecord(id, owner, formation, GenTicks.TicksGame);
+            records.Add(record);
+            byId.Add(id, record);
+            byOwner.Add(record.OwnerId, record);
+            KeepExistingWorldPawn(owner);
+            Materialize(record, out _);
+            environment = record;
+            reason = null;
+            Publish(new GuImmortalEnvironmentChange(id, GuImmortalEnvironmentChangeKind.Created));
+            return true;
+        }
+
+        internal bool TryMaterialize(GuImmortalEnvironmentRecord record, out string reason)
+        {
+            if (!Materialize(record, out reason)) return false;
+            Publish(new GuImmortalEnvironmentChange(record.Id, GuImmortalEnvironmentChangeKind.RepresentationChanged));
+            return true;
+        }
+
+        private bool Materialize(GuImmortalEnvironmentRecord record, out string reason)
+        {
+            if (!UnityData.IsInMainThread || generating || LongEventHandler.AnyEventNowOrWaiting
+                || record.Materializing || record.Representation != GuImmortalRepresentation.Abstract || record.Parent?.HasMap == true)
+            {
+                reason = "This land is unavailable for materialization.";
+                return false;
+            }
+            if (Verse.Find.Maps.Count(map => map.Parent?.def.defName == "GU_ImmortalLandParent") >= loadedAllowance
+                || Verse.Find.Maps.Count >= sbyte.MaxValue)
+            {
+                reason = "Every loaded blessed land slot is occupied. Physical access requires a free slot.";
+                return false;
+            }
+
+            generating = true;
+            record.Materializing = true;
+            try
+            {
+                if (!addresses.TryClaim(record.Id, out _, out reason)) return false;
+                if (!addresses.TryGetParent(record.Id, out var parent, out _) || parent.HasMap)
+                {
+                    reason = "The land's address is already bound to a physical map.";
+                    return false;
+                }
+                record.Parent = parent;
+                parent.SetFaction(record.Owner?.Faction);
+                var map = GenStep_GuImmortalLand.GenerateLand(parent, record.Seed);
+                GuImmortalMaterialization.ApplyCredits(map, record.Ledger);
+                record.CompleteMaterialization(GenTicks.TicksGame);
+                reason = null;
+                return true;
+            }
+            catch (Exception error)
+            {
+                reason = "Blessed land generation failed. The abstract record and its credits were retained.";
+                Log.Error($"[Project GU] {reason} {error}");
+                if (record.Parent?.Map is { } map && !map.mapPawns.AllPawns.Any())
+                    GuUndergroundLifecycleGuards.CleanupRejectedLevel(record.Parent);
+                if (record.Parent?.Destroyed == true) record.Parent = null;
+                return false;
+            }
+            finally
+            {
+                record.Materializing = false;
+                generating = false;
+            }
+        }
+
+        private void Publish(GuImmortalEnvironmentChange change)
+        {
+            if (Changed is not { } handlers) return;
+            foreach (Action<GuImmortalEnvironmentChange> handler in handlers.GetInvocationList())
+            {
+                try { handler(change); }
+                catch (Exception error) { Log.Error($"[Project GU] Blessed land event subscriber failed. {error}"); }
+            }
+        }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            Scribe_Collections.Look(ref records, "guImmortalRecords", LookMode.Deep);
+            Scribe_Values.Look(ref loadedAllowance, "guImmortalLoadedAllowance", DefaultAllowance);
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                records ??= new();
+                LoadedAllowance = loadedAllowance;
+                RebuildIndex();
+            }
+        }
+
+        private void RebuildIndex()
+        {
+            byId.Clear();
+            byOwner.Clear();
+            foreach (var record in records)
+            {
+                if (record == null || string.IsNullOrEmpty(record.Id.Value) || !byId.TryAdd(record.Id, record))
+                    continue;
+                if (!string.IsNullOrEmpty(record.OwnerId)) byOwner.TryAdd(record.OwnerId, record);
+            }
+        }
+
+        public override void FinalizeInit()
+        {
+            if (records.Count == 0) return;
+            var missing = new HashSet<string>(byOwner.Where(pair => pair.Value.Owner?.GetUniqueLoadID() != pair.Key)
+                .Select(pair => pair.Key), StringComparer.Ordinal);
+            if (missing.Count != 0)
+            {
+                foreach (var pawn in PawnsFinder.AllMapsWorldAndTemporary_AliveOrDead)
+                {
+                    string id = pawn.GetUniqueLoadID();
+                    if (missing.Remove(id)) byOwner[id].OwnerPawn = pawn;
+                    if (missing.Count == 0) break;
+                }
+            }
+            foreach (var record in byId.Values)
+            {
+                if (record.Owner?.GetUniqueLoadID() == record.OwnerId) KeepExistingWorldPawn(record.Owner);
+                else record.OwnerPawn = null;
+                if (record.Materializing && record.Parent?.HasMap != true) record.Materializing = false;
+                if (record.Parent != null && (!addresses.TryGetParent(record.Id, out var parent, out _) || parent != record.Parent
+                    || (record.Representation == GuImmortalRepresentation.Loaded && record.LiveMap == null)))
+                    Log.Warning($"[Project GU] Blessed land {record.Id.Value} has an unresolved native map binding.");
+            }
+        }
+
+        private static void KeepExistingWorldPawn(Pawn pawn)
+        {
+            if (pawn != null && Verse.Find.WorldPawns.Contains(pawn)) Verse.Find.WorldPawns.ForcefullyKeptPawns.Add(pawn);
+        }
+    }
+
+    [StaticConstructorOnStartup]
+    internal static class GuImmortalOwnerRetention
+    {
+        internal static bool Installed { get; }
+
+        static GuImmortalOwnerRetention()
+        {
+            var target = AccessTools.DeclaredMethod(typeof(WorldPawns), nameof(WorldPawns.PassToWorld));
+            new Harmony("projectgu.livingcultivation.immortalowners").Patch(target,
+                prefix: new HarmonyMethod(typeof(GuImmortalOwnerRetention), nameof(KeepOwner)));
+            Installed = true;
+        }
+
+        private static void KeepOwner(Pawn pawn, ref PawnDiscardDecideMode discardMode)
+        {
+            if (discardMode == PawnDiscardDecideMode.Decide && pawn is { Discarded: false }
+                && GuImmortalEnvironments.Instance?.FindOwnedBy(pawn) != null)
+                discardMode = PawnDiscardDecideMode.KeepForever;
+        }
+    }
+}

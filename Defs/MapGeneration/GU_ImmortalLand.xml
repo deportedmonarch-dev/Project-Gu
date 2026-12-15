@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <MapGeneratorDef>
+    <defName>GU_ImmortalLand</defName>
+    <label>blessed land</label>
+    <disableCallAid>true</disableCallAid>
+    <ignoreAreaRevealedLetter>true</ignoreAreaRevealedLetter>
+    <genSteps>
+      <li>GU_ImmortalLandTerrain</li>
+    </genSteps>
+  </MapGeneratorDef>
+  <GenStepDef>
+    <defName>GU_ImmortalLandTerrain</defName>
+    <order>210</order>
+    <genStep Class="ProjectGu.Immortal.GenStep_GuImmortalLand" />
+  </GenStepDef>
+</Defs>

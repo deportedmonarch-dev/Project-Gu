@@ -1,0 +1,136 @@
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using ProjectGu.Underground;
+using RimWorld.Planet;
+using Verse;
+
+namespace ProjectGu.Immortal
+{
+    internal sealed partial class GuImmortalEnvironmentRecord : IGuImmortalEnvironment, IExposable
+    {
+        private string id;
+        private int seed;
+        private GuImmortalGrade grade;
+        private double condition;
+        private double timeRatio;
+        private double internalTicks;
+        private int outsideTick;
+        private GuImmortalRepresentation representation = GuImmortalRepresentation.Abstract;
+        private GuImmortalLedger ledger = new();
+        private Dictionary<string, long> daoMarks = new();
+        private ReadOnlyDictionary<string, long> daoView;
+
+        internal string OwnerId;
+        internal Pawn OwnerPawn;
+        internal GuUndergroundLevelParent Parent;
+        internal bool Materializing;
+
+        public GuImmortalEnvironmentRecord() { }
+
+        internal GuImmortalEnvironmentRecord(GuImmortalEnvironmentId id, Pawn owner, GuImmortalFormation formation, int now)
+        {
+            this.id = id.Value;
+            OwnerPawn = owner;
+            OwnerId = owner.GetUniqueLoadID();
+            seed = formation.Seed;
+            grade = formation.Grade;
+            condition = formation.Condition;
+            timeRatio = formation.TimeRatio;
+            outsideTick = now;
+        }
+
+        public GuImmortalEnvironmentId Id => new(id);
+        public Pawn Owner => OwnerPawn;
+        public int Seed => seed;
+        public GuImmortalGrade Grade => grade;
+        public double Condition => condition;
+        public GuImmortalClock Clock => new(timeRatio, internalTicks, outsideTick);
+        public IGuImmortalLedger Ledger => ledger;
+        public IReadOnlyDictionary<string, long> DaoMarks => daoView ??= new(daoMarks);
+        public GuImmortalRepresentation Representation => representation;
+        public PlanetTile? Address => Parent?.Tile;
+        public GuImmortalPlacement Placement => ReadPlacement();
+        public IReadOnlyList<GuImmortalEntrance> OpenEntrances => ReadEntrances();
+        internal Map LiveMap => !Materializing && representation == GuImmortalRepresentation.Loaded && Parent is { Spawned: true }
+            ? Parent.Map : null;
+
+        internal void CompleteMaterialization(int now)
+        {
+            internalTicks += Math.Max(0L, (long)now - outsideTick) * timeRatio;
+            outsideTick = now;
+            representation = GuImmortalRepresentation.Loaded;
+            Materializing = false;
+        }
+
+        public void ExposeData()
+        {
+            Scribe_Values.Look(ref id, "guImmortalId");
+            Scribe_Values.Look(ref OwnerId, "guImmortalOwnerId");
+            Scribe_References.Look(ref OwnerPawn, "guImmortalOwner", saveDestroyedThings: true);
+            Scribe_Values.Look(ref seed, "guImmortalSeed");
+            Scribe_Values.Look(ref grade, "guImmortalGrade");
+            Scribe_Values.Look(ref condition, "guImmortalCondition", 1);
+            Scribe_Values.Look(ref timeRatio, "guImmortalTimeRatio", 1);
+            Scribe_Values.Look(ref internalTicks, "guImmortalInternalTicks");
+            Scribe_Values.Look(ref outsideTick, "guImmortalOutsideTick");
+            Scribe_Values.Look(ref representation, "guImmortalRepresentation", GuImmortalRepresentation.Abstract);
+            Scribe_Deep.Look(ref ledger, "guImmortalLedger");
+            Scribe_Collections.Look(ref daoMarks, "guImmortalDaoMarks", LookMode.Value, LookMode.Value);
+            Scribe_References.Look(ref Parent, "guImmortalParent");
+            Scribe_Values.Look(ref Materializing, "guImmortalMaterializing");
+            ExposePlacement();
+            if (Scribe.mode == LoadSaveMode.PostLoadInit)
+            {
+                ledger ??= new();
+                daoMarks ??= new();
+                daoView = null;
+            }
+        }
+
+        private GuImmortalPlacement ReadPlacement() => new(GuImmortalPlacementKind.Carried, null);
+        private IReadOnlyList<GuImmortalEntrance> ReadEntrances() => Array.Empty<GuImmortalEntrance>();
+        partial void ExposePlacement();
+    }
+
+    internal sealed class GuImmortalLedger : IGuImmortalLedger, IExposable
+    {
+        private Dictionary<string, long> resources = new();
+        private List<Structure> structures = new();
+        private ReadOnlyDictionary<string, long> resourceView;
+
+        public GuImmortalLedger() { }
+
+        public IReadOnlyDictionary<string, long> ResourceCredits => resourceView ??= new(resources);
+        public IReadOnlyList<GuImmortalStructureCredit> StructureCredits => structures.ConvertAll(row => row.Credit).AsReadOnly();
+
+        public void ExposeData()
+        {
+            Scribe_Collections.Look(ref resources, "guImmortalResourceCredits", LookMode.Value, LookMode.Value);
+            Scribe_Collections.Look(ref structures, "guImmortalStructureCredits", LookMode.Deep);
+            if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
+            resources ??= new();
+            structures ??= new();
+            resourceView = null;
+        }
+
+        private sealed class Structure : IExposable
+        {
+            private string defName;
+            private string stuffDefName;
+            private IntVec3 cell;
+            private Rot4 rotation;
+
+            public Structure() { }
+            internal GuImmortalStructureCredit Credit => new(defName, cell, rotation, stuffDefName);
+
+            public void ExposeData()
+            {
+                Scribe_Values.Look(ref defName, "guImmortalStructureDef");
+                Scribe_Values.Look(ref stuffDefName, "guImmortalStructureStuff");
+                Scribe_Values.Look(ref cell, "guImmortalStructureCell");
+                Scribe_Values.Look(ref rotation, "guImmortalStructureRotation");
+            }
+        }
+    }
+}

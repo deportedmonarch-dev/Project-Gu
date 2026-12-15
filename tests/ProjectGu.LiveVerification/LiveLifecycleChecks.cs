@@ -169,6 +169,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         Action run = pending;
         pending = null;
         StageTiming.Record("playing");
+        if (TryRunImmortalFoundation()) return;
         run();
     }
 
