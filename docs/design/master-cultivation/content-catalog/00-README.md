@@ -1,6 +1,6 @@
 # 00. Project GU Master Cultivation Content Catalog (Gate C)
 
-**Status: accepted with amendments (S33, 2026-12-14); read [08-AMENDMENTS](08-AMENDMENTS.md) first.**
+**Status: accepted; owner amendments O1–O6 & C1–C8 applied ([08-AMENDMENTS](08-AMENDMENTS.md)).**
 
 Planning document for **Q40 (Expanded A, [S29](../../../DECISIONS.md#strategy-and-process))**: Gate C before Refinement Workshop I (Chunk 8). **Research and documentation only; no code, Defs, textures, or implementation are authorized here.**
 
@@ -18,7 +18,7 @@ Planning document for **Q40 (Expanded A, [S29](../../../DECISIONS.md#strategy-an
 | [05-FEEDING-ECONOMY-MATRIX.md](05-FEEDING-ECONOMY-MATRIX.md) | **Feeding supply chains, economic dependencies, chokepoints, and feedback loops** |
 | [06-ART-REQUIREMENTS.md](06-ART-REQUIREMENTS.md) | **Artwork audit** against `Textures/ProjectGU/` (reusable assets, code tints, lean Chunk 8 new sprite list) |
 | [07-RECOMMENDATIONS.md](07-RECOMMENDATIONS.md) | **Wave 0–3 implementation recommendations** tied to interfaces `I1`–`I18` and existing systems |
-| [08-AMENDMENTS.md](08-AMENDMENTS.md) | **Owner amendments (S33): decisions O1–O6, corrections C1–C8 (pending), Chunk 8 delivery groups. Takes precedence over 01–07.** |
+| [08-AMENDMENTS.md](08-AMENDMENTS.md) | **Owner amendments (S33): decisions O1–O6, corrections C1–C8 (applied), C6 removal list, Chunk 8 delivery groups. Takes precedence over 01–07.** |
 | [SOURCES.md](SOURCES.md) | **54 directly verified chapters (all ≤ 838)** with URLs, secondary discovery sources, and time log |
 
 ---
@@ -48,11 +48,11 @@ Planning document for **Q40 (Expanded A, [S29](../../../DECISIONS.md#strategy-an
    - *Moonlight lineage* burns **rapidly spoiling Moon Orchid petals** (`[C·V 156]`), making `GU_FeedingPillar` preservation essential until Rank 3 **Blood Moon Gu** pivots to wild blood (`[C·V 157]`).
    - *White Boar → White Jade* lets a cultivator keep permanent bodily strength while **dropping pork upkeep for 20-day Jade** (`[C·V 100]`), and turns wild boar hunting into a `+20%` fusion tusk catalyst (`[C·V 99]`).
    - *Liquor Worm → Four Flavors* turns native colony brewing (`C6-D2`) and regional scarcity (`Bitter Shell Wine` `[C·V 105, 111]`) into Rank 2 progression speed (`I16`).
-   - *Nine Leaf Vitality Grass* converts free `water + sunlight` and spare Rank 2 essence into `50`-stone healing consumables (`[C·V 106]`).
+   - *Nine Leaf Vitality Grass* enters initially only from scarce sources (clan vaults `[C·V 106]`, rare trade/auctions, inheritance/quests; `self-replication & generic leaf crafting [A-deferred]/[R]`, `C3`), converting ambient sunlight/water + spare Rank 2 essence into `50`-stone healing consumables (`[C·V 106]`).
 3. **`GU_FeedingPillar` filter is the main Wave 0 blocker (`S16`):** `Defs/ThingDefs/GU_FeedingFurniture.xml` hardcodes 8 ThingDefs; deriving allowed feeds from `GuSpeciesDef.feeding` unblocks every new Chunk 8 diet cleanly (`07`).
 4. **High art reuse keeps Chunk 8 lean (`06`):** Recolouring `StoneSkinGu` (flat oval series `[C·V 62]`), `Moonblade` FX, `LiquorWorm` FX, and `WillEnforcement` FX reduces Chunk 8's required new art to **~14–16 sprites** (or ~18–26 without tint reuse).
 5. **Key canon questions resolved (`07-CANON-RESEARCH.md`):**
-   - `CR8` (vital Gu protection): vital Gu **never dies** on refinement failure (`[C·V 106, 494]`), surviving injured (`~3d` recovery `[C·V 106]`).
+   - `CR8` (vital Gu protection, `Q9`): during failed **applicable** refinement, a living cultivator's vital Gu **retains persistent `GuRecord` identity** and survives injured (`~3d` recovery `[C·V 106]`) with meaningful backlash, rather than blanket immunity outside refinement (`C4`). Failure penalties for stones/materials/ingredients depend on the refinement method (`Q20`, `04 §3`).
    - `CR12` (recipe transmission): `Digital Shade Gu` (`[C·V 156]`), `East Window Gu` (`[C·V 490]`), jade plates, and manuals/steles (`[C·V 548]`).
    - `CR14–CR16` (fusion, reverse refinement, failures): verified across Ch. `99, 105, 106, 113, 121, 155, 156, 157, 326, 831`.
    - `CR49` (Ch. 19): directly read (`ch19` covers Gu refinement counterattack, vital-Gu definition, and rank-mismatch hazard).

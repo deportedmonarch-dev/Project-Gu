@@ -119,7 +119,7 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 106]`):* **`1× GU_MoonlightGu` + `2× GU_LittleLightGu` + Primeval Stones** (`~60–100` stones `[A]`).
   - *Method:* Personal Consciousness Fusion (`[C·V 106]`).
-  - *Failure outcome (`[C·V 106]`):* Stones consumed; **if `Moonlight Gu` is the vital Gu, it never dies** (injured, `3`-day recovery `[C·V 106]`); each non-vital Gu (`Little Light Gu`, or non-vital `Moonlight Gu`) independently risks injury (`3`-day recovery) or permanent death/dissipation (`[C·V 106]`).
+  - *Failure outcome (`[C·V 106]`, `C4` Personal Fusion / `Q9`):* Active stones consumed; **if `Moonlight Gu` is the vital Gu, it survives injured** (`Q9` applicable refinement protection, `3`-day recovery `[C·V 106]`); each non-vital Gu (`Little Light Gu`, or non-vital `Moonlight Gu`) independently risks injury (`3`-day recovery) or permanent death/dissipation (`[C·V 106]`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible if evolved from a vital `Moonlight Gu` (`[C·V 106]`). Rank 1 cultivator faces heavy essence cost + will-resistance check (`[A]`, `MC8`); Rank 2 activates normally; Rank 3 activates cheaply (`MC8`).
 - **Wild Sources & Habitat:** `[I]` Artificial fusion species (`[C·V 157]` notes the Moonlight line is a clan-engineered lineage); not wild-spawning (`[I]`).
 - **Managed Production:** `[A]` Refined by cultivators from `Moonlight Gu` (produced via `5B` Moon Orchid habitats) + `Little Light Gu`.
@@ -160,8 +160,8 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Abilities & Users:** `[A]` Minor Earth/Moon support: hardens scarred tissue or reduces cut/bleed severity slightly (`[A]`, grounded in name/Moonscar pairing; canon only states it as the Moonscar Gu ingredient `[C·V 106, 156]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Ingredients not stated in Ch. 106 or 156.
-  - *Proposed `[A]` Recipe (Station):* `2× Stone Chunks + 1× GU_MoonOrchidPetals + 20 Primeval Stones` (`[A]`, `GU_RefinementWorkbench`).
-  - *Failure outcome:* Materials and stones lost `[A]`.
+  - *Proposed `[A]` Recipe (Station):* `2× Stone Chunks + 1× GU_MoonOrchidPetals + 20 Primeval Stones` (`[A]`, planned `Refinement Workbench`).
+  - *Failure outcome (`C4` Station method):* Active cauldron charge lost (`queued bills intact`; `C4`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`); Rank 1 standard (`MC8`).
 - **Wild Sources & Habitat:** `[A]` Rocky terrain (`GU_SurfaceRocky` alongside `GU_StoneSkinGu` `[impl]`) and rock seeps (`GU_NaturalStoneSpring`).
 - **Managed Production:** `[A]` Wild capture/hunting on rocky maps or workshop refinement.
@@ -181,8 +181,8 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Abilities & Users:** Surrounds the cultivator's body with a **jade-green defensive glow**; significantly stronger and **more essence-efficient** than `Bronze Skin Gu` and `Stone Skin Gu` (`[C·V 63]`), capable of withstanding up to ~16 simultaneous stone-monkey attacks (`[C·V 100]`). Continuous essence drain scales with incoming attack intensity (`[C·V 100]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Canon shows it as a rare natural/traded Rank 1 species (`[C·V 62, 63]`), without a stated Rank 1 recipe.
-  - *Proposed `[A]` Recipe (Station / Upgrade):* **`1× GU_StoneSkinGu` + `15× Jade` + `40 Primeval Stones`** (`[A]`, `GU_RefinementWorkbench` — gives `GU_StoneSkinGu` `[impl]` a direct upgrade path!).
-  - *Failure outcome:* Stones and Jade lost; `Stone Skin Gu` injured (`3` days) or destroyed if non-vital (`[A]`).
+  - *Proposed `[A]` Recipe (Station / Upgrade):* **`1× GU_StoneSkinGu` + `15× Jade` + `40 Primeval Stones`** (`[A]`, planned `Refinement Workbench` — gives `GU_StoneSkinGu` `[impl]` a direct upgrade path!).
+  - *Failure outcome (`C4` Station method):* Active cauldron stones and Jade lost (`queued bills intact`; `C4`); `GU_StoneSkinGu` injured (`3` days) or destroyed if non-vital (`Q9` if vital; `[A]`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`). Rank 1 activates natively; Rank 2+ activates cheaper (`MC8`).
 - **Wild Sources & Habitat:** `[I]` Very rare in rocky/jade-veined hills (`GU_SurfaceRocky` rare encounter `[A]`; absent from ordinary clan storage rooms `[C·V 62]`).
 - **Managed Production:** `[A]` Refined from `GU_StoneSkinGu` + `Jade` or bought from elite caravans/clan elders (`[C·V 62, 63]`).
@@ -267,8 +267,8 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Abilities & Users:** Single-use healing Gu (`[C·V 106, 112]`) usable by any Rank 1+ cultivator (or applied by a medic `[A]`) to rapidly seal wounds and restore blood loss (`[I]`, equivalent to high-potency herbal/industrial heal `[A]`).
 - **Refinement Recipe & Method:**
   - *Canon Production (`[C·V 106]`):* Harvested exclusively from `Nine Leaf Vitality Grass` (`20%` Rank 2 essence + ~1.3h work per leaf `[C·V 106, 112]`).
-  - *Deferred Fallback Recipe (`[A-deferred]` / `[R]`; was: Optional `[A]` Fallback Recipe; C3):* `3× Healroot + 25 Primeval Stones` at `GU_RefinementWorkbench` (`[A-deferred]`, kept as a deferred note only — disabled initially so `Nine Leaf Vitality Grass` retains exclusive `Vitality Leaf` supply `[C·V 106]`, `C3`).
-  - *Failure outcome:* Materials/stones wasted `[A]`.
+  - *Deferred Fallback Recipe (`[A-deferred]` / `[R]`; was: Optional `[A]` Fallback Recipe; C3):* `3× Healroot + 25 Primeval Stones` at planned `Refinement Workbench` (`[A-deferred]`, kept as a deferred note only — disabled initially so `Nine Leaf Vitality Grass` retains exclusive `Vitality Leaf` supply `[C·V 106]`, `C3`).
+  - *Failure outcome (`C4` Station method):* Active cauldron charge wasted if ever enabled (`[A-deferred]`).
 - **Vital-Gu & Rank-Gap (`MC8`):** **Not** vital-Gu eligible (expendable single-use Gu `[C·V 494]`). Usable by Rank 1+ with minimal essence (`[I]`).
 - **Wild Sources & Habitat:** Produced by `Nine Leaf Vitality Grass` (`[C·V 106]`), not wild-spawning independently.
 - **Managed Production:** Harvested directly from `Nine Leaf Vitality Grass` (`[C·V 106]`).
