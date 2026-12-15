@@ -72,7 +72,8 @@ namespace ProjectGu.Jobs
         public override void ExposeData()
         {
             base.ExposeData();
-            if (ForBreakthrough) Scribe_Values.Look(ref breakthroughAttemptId, "guCultivationStoneJobAttempt");
+            // The native job tracker binds job only after loading this driver.
+            Scribe_Values.Look(ref breakthroughAttemptId, "guCultivationStoneJobAttempt");
         }
 
         private void FindSeatOrSpot()
