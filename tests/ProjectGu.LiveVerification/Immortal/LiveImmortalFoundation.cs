@@ -144,7 +144,8 @@ public sealed partial class LiveLifecycleChecks
         var expected = caverns.ToDictionary(row => (string)row.Element("guLevelId"), row => (string)row.Element("tile"));
         var actual = Find.WorldObjects.MapParents.OfType<GuUndergroundLevelParent>()
             .ToDictionary(parent => parent.LevelId, parent => parent.Tile.ToString());
-        Check(expected.Count == actual.Count && expected.All(pair => actual.GetValueOrDefault(pair.Key) == pair.Value),
+        Check(expected.Count > 0 && expected.Count == actual.Count
+            && expected.All(pair => actual.GetValueOrDefault(pair.Key) == pair.Value),
             "Every legacy cavern remains at its original saved address.");
         Check(!Log.Messages.Any(message => message.type == LogMessageType.Error && message.text.Contains("guImmortal", StringComparison.OrdinalIgnoreCase)),
             "The new component introduces no load errors in old saves.");

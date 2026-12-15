@@ -1,4 +1,21 @@
-# Track B handoff: immortal environment (written by Claude at wind-down, 2026-12-14)
+# Track B handoff: immortal environment
+
+## B1 foundation verification (2026-12-14, Track B)
+
+The I-1a foundation passed the contract check and both T3 native campaigns on RimWorld Waylith 1.7.5028 rev893. Each campaign used the native lock, one profile, `-Parallel 1`, and all five DLCs. The legacy case also used SocietyCore to match the archive.
+
+| Check | Result | Local evidence |
+| --- | --- | --- |
+| I-1a contract check | Managed verification and live fixture build exit 0 | `~/.projectgu/logs/track-b-2026-12-14-231633-i1a-foundation-managed.log`, `track-b-2026-12-14-231633-i1a-foundation-fixture-build.log` in the same directory |
+| Managed address bytes | Original native Scribe values `0,1`, `1,1`, `2,1`; managed and fixture builds exit 0 | `~/.projectgu/logs/track-b-2026-12-14-232148-i1a-address-bytes-managed.log`, `track-b-2026-12-14-232148-i1a-address-bytes-fixture-build.log` in the same directory |
+| Generation and fresh-process reload | Exit 0 in two processes. The underground and immortal tiles were disjoint before and after load. The census preserved both loaded lands, the abstract land, their owners (including one off-map and one deceased), terrain, and steel. | `~/.projectgu/logs/track-b-2026-12-14-231850-i1a-native.log`, `tests/obj/Priority0-598cc320498a43c2a0672187b3eca56c` |
+| Archived legacy load | Exit 0. The loaded component was empty with allowance two. The existing cavern retained its exact `0,2` address. The archive remained unchanged at manifest SHA-256 `76E1C137AFB8234D645D450F4D0CFD48408B7ABB9CA0000E94C6A608F7B63BEB`. | `~/.projectgu/logs/track-b-2026-12-14-232101-i1a-legacy-native.log`, `tests/obj/Priority0-035228c29a214795bd433343dc558b16/source-save-hashes.json` |
+
+Address-layer diff against `production/base`: the original underground resolver delegates to an overload taking a `PlanetLayerDef`, with the same `GU_UndergroundAddresses` lookup. The new `GU_ImmortalAddresses` Def uses the shared layer type in its own native layer. Underground tile allocation, layer registration, Scribe fields and the underground Def are unchanged. Review with `git diff production/base...HEAD -- Source/ProjectGu/Underground/GuUndergroundAddressLayer.cs Defs/PlanetLayerDefs`.
+
+Next B1 milestone is I-1e per file 25.4, including entrance travel with goods, placement and retraction, location census, abstract admission refusal, the two-land cost measurement and S32 screenshots. No gameplay acceptance yet.
+
+## Previous wind-down (2026-12-14, Claude)
 
 Codex usage ran out before Track B reached B1. Claude committed the uncommitted work as found, unchanged, so nothing is lost. **Not natively verified.**
 
@@ -17,7 +34,7 @@ Codex usage ran out before Track B reached B1. Claude committed the uncommitted 
 4. Old saves load with an empty component.
 5. Report the address-layer diff at B1.
 
-## Next steps
+## Next steps at the previous wind-down
 1. Run `tests/obj/track-b-contract-check.ps1 -Phase 'I-1a foundation' -LogStem i1a-foundation` (untracked local helper; recreate if `tests/obj` was cleaned).
 2. Native `ImmortalFoundation` under the native lock, `-Parallel 1`, all five DLCs; then the legacy-save case. Prefer the hash-checked copy path used by Track A's `prepare-cultivation-foundation-fixtures.ps1` over the `PROJECTGU_IMMORTAL_OLD_SAVES` folder copy.
 3. Commit, then report B1 to Claude.

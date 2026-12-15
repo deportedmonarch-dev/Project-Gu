@@ -14,6 +14,7 @@ param(
     [switch]$SpringCultivationVisual,
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
+    [switch]$ImmortalFoundationLegacy,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -99,6 +100,15 @@ if ($CultivationWorkHistoricalSave) {
     $CultivationWorkHistoricalSave = (Resolve-Path -LiteralPath $CultivationWorkHistoricalSave).Path
 }
 if ($SocietyCore -and $Parallel -ne 1) { throw 'SocietyCore verification requires -Parallel 1.' }
+if ($profiles -contains 'ImmortalFoundation') {
+    if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw 'ImmortalFoundation must run alone with -Parallel 1.' }
+    if (@('royalty', 'ideology', 'biotech', 'anomaly', 'odyssey' | Where-Object { $_ -notin $Expansions }).Count) {
+        throw 'ImmortalFoundation requires all five DLCs.'
+    }
+}
+if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' -or !$SocietyCore)) {
+    throw 'ImmortalFoundationLegacy requires -Profile ImmortalFoundation and -SocietyCore.'
+}
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
 }
@@ -325,6 +335,18 @@ $campaignStartLocal = Get-Date
 try {
 Measure-Phase 'sourcePreflight' {
     $expected = @{}
+    $script:immortalLegacySource = $null
+    if ($ImmortalFoundationLegacy) {
+        $archive = Join-Path $env:USERPROFILE '.projectgu/fixtures/c6-migration'
+        $fixture = 'legacy-665312bd-SpringVisitLegacySave.rws'
+        $pattern = '^([A-Fa-f0-9]{64})  ' + [regex]::Escape($fixture) + '  '
+        $rows = @(Select-String -LiteralPath (Join-Path $archive 'SHA256-MANIFEST.txt') -Pattern $pattern)
+        if ($rows.Count -ne 1) { throw "Expected exactly one SHA-256 manifest row for $fixture." }
+        $source = Get-Item -LiteralPath (Join-Path $archive $fixture)
+        if (!$source.IsReadOnly) { throw "The archived immortal migration fixture must be read-only: $fixture" }
+        $script:immortalLegacySource = $source.FullName
+        $expected.Add($immortalLegacySource, $rows[0].Matches[0].Groups[1].Value)
+    }
     if ($V1Manifest) {
         $manifestPath = (Resolve-Path -LiteralPath $V1Manifest).Path
         foreach ($line in Get-Content -LiteralPath $manifestPath) {
@@ -351,7 +373,7 @@ Measure-Phase 'sourcePreflight' {
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
-          $SpringVisitLegacySave, $CultivationWorkHistoricalSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -361,7 +383,7 @@ Measure-Phase 'sourcePreflight' {
             Expected = $expected[$path]; Unchanged = $null; Error = $null }
         $sourceSaves.Add($path, $entry)
         $entry.Before = (Get-FileHash -InputStream $handle).Hash
-        if ($entry.Expected -and $entry.Before -ne $entry.Expected) { throw "V1 source hash does not match the manifest: $path" }
+        if ($entry.Expected -and $entry.Before -ne $entry.Expected) { throw "Source hash does not match the manifest: $path" }
     }
     if ($sourceSaves.Count) { Write-SourceSaveEvidence }
 }
@@ -933,15 +955,19 @@ Measure-Phase 'planning' {
         }
         New-ProfileConfig $saveData $name
         if ($name -eq 'ImmortalFoundation') {
-            if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw "$name must run alone with -Parallel 1." }
-            $unit = New-Unit $name $saveData "PASS $name generation and fresh-process reload. Evidence in $saveData"
-            Add-Launch $unit 'foundation' $true $Rendered.IsPresent '-guclanstart -guimmortalfoundation=prepare'
-            Add-Launch $unit 'foundation-reload' $false $Rendered.IsPresent '-guclanstart -guimmortalfoundation=reload'
-            if ($env:PROJECTGU_IMMORTAL_OLD_SAVES) {
-                foreach ($source in Get-ChildItem -LiteralPath $env:PROJECTGU_IMMORTAL_OLD_SAVES -Filter '*.rws' -File) {
-                    Add-Action $unit 'Copy' @{ From = $source.FullName; To = (Join-Path $saveData 'Saves/autostart.rws') }
-                    Add-Launch $unit $source.BaseName $false $false '-guimmortalfoundation=legacy'
-                }
+            if ($ImmortalFoundationLegacy) {
+                $saveFolder = Join-Path $saveData 'Saves'
+                New-Item -ItemType Directory -Path $saveFolder | Out-Null
+                $inputCopy = Join-Path $saveData 'immortal-legacy-input.rws'
+                Copy-CheckedSave $immortalLegacySource $inputCopy
+                ([IO.FileInfo]$inputCopy).IsReadOnly = $true
+                Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
+                $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
+                Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+            } else {
+                $unit = New-Unit $name $saveData "PASS $name generation and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'foundation' $true $Rendered.IsPresent '-guclanstart -guimmortalfoundation=prepare'
+                Add-Launch $unit 'foundation-reload' $false $Rendered.IsPresent '-guclanstart -guimmortalfoundation=reload'
             }
             continue
         }

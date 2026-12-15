@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Xml.Linq;
 using ProjectGu.Immortal;
 using ProjectGu.Underground;
 using RimWorld;
@@ -100,6 +101,11 @@ internal static class UndergroundAddressChecks
             Scribe_Collections.Look(ref mapInfo, "mapInfo", LookMode.Deep);
             Scribe_Deep.Look(ref site, "site");
             Scribe.saver.FinalizeSaving();
+
+            var savedAddresses = XDocument.Load(path).Root.Element("parents").Elements("li")
+                .Select(parent => (string)parent.Element("tile"));
+            Check(savedAddresses.SequenceEqual(new[] { "0,1", "1,1", "2,1" }, StringComparer.Ordinal),
+                "Native Scribe writes the original underground addresses byte for byte with the immortal pool registered");
 
             GuUndergroundAddressLayer restored = null;
             List<GuUndergroundLevelParent> restoredParents = null;
