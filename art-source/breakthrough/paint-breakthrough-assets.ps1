@@ -5,7 +5,8 @@
 #   3. Pawn-side effects (assault aura, instability overlay, breakthrough burst, 128x128)
 # All outputs are neutral grayscale + straight alpha for runtime tinting.
 param(
-    [string]$OutDir = (Join-Path $PSScriptRoot 'export')
+    [string]$OutDir = (Join-Path $PSScriptRoot 'export'),
+    [string[]]$Only = @()
 )
 
 $ErrorActionPreference = 'Stop'
@@ -533,25 +534,43 @@ namespace BreakthroughPainter {
         }
 
         public static void RenderBreakthroughBurst(float[] R, float[] G, float[] B, float[] A, int W, int H) {
-            // 128x128 (256x256 supersampled): expanding shock-ring + soft rays + outer motes, grayscale
+            // 128x128 (256x256 supersampled): sharp asymmetric shock front + 12 radiant outward rays + flying shards, grayscale
             float cx = (W - 1) * 0.5f;
             float cy = (H - 1) * 0.5f;
             float halfW = W * 0.5f;
             float halfH = H * 0.5f;
+            float twoPi = (float)(2.0 * Math.PI);
 
-            // 10 crisp outward motes near shock crest
-            var motes = new List<Shard>();
+            // 12 asymmetric outward breakthrough rays (alternating long primary & shorter secondary)
+            int rayCount = 12;
+            float[] rayDirX = new float[rayCount];
+            float[] rayDirY = new float[rayCount];
+            float[] rayLen  = new float[rayCount];
+            float[] rayW    = new float[rayCount];
+            float[] rayStr  = new float[rayCount];
+            for (int i = 0; i < rayCount; i++) {
+                bool primary = (i % 2 == 0);
+                float a = i * twoPi / rayCount + (Hash1(i, 141) - 0.5f) * 0.16f;
+                rayDirX[i] = (float)Math.Sin(a);
+                rayDirY[i] = -(float)Math.Cos(a);
+                rayLen[i]  = primary ? (0.86f + Hash1(i, 149) * 0.08f) : (0.72f + Hash1(i, 151) * 0.08f);
+                rayW[i]    = primary ? 0.036f : 0.025f;
+                rayStr[i]  = primary ? 0.96f : 0.72f;
+            }
+
+            // 10 crisp outward crystal/essence shards flying past the shock front in the ray gaps
+            var shards = new List<Shard>();
             for (int i = 0; i < 10; i++) {
-                float a = (float)(i * 2.0 * Math.PI / 10.0) + (Hash1(i, 121) - 0.5f) * 0.25f;
-                float rr = 0.80f + (Hash1(i, 127) - 0.5f) * 0.12f;
-                motes.Add(new Shard {
+                float a = (i + 0.5f) * twoPi / 10.0f + (Hash1(i, 121) - 0.5f) * 0.22f;
+                float rr = 0.71f + (Hash1(i, 127) - 0.35f) * 0.18f;
+                shards.Add(new Shard {
                     Cx = rr * (float)Math.Sin(a),
                     Cy = -rr * (float)Math.Cos(a),
-                    Angle = a,
-                    Len = 0.056f + Hash1(i, 131) * 0.024f,
-                    HalfW = 0.014f + Hash1(i, 137) * 0.007f,
-                    Alpha = 0.90f,
-                    Lum = 252f
+                    Angle = a + (Hash1(i, 139) - 0.5f) * 0.18f,
+                    Len = 0.068f + Hash1(i, 131) * 0.030f,
+                    HalfW = 0.019f + Hash1(i, 137) * 0.008f,
+                    Alpha = 1.0f,
+                    Lum = 254f
                 });
             }
 
@@ -562,45 +581,60 @@ namespace BreakthroughPainter {
                     float r = (float)Math.Sqrt(u * u + v * v);
                     if (r > 0.960f) continue;
 
-                    float edgeFade = 1f - MathUtil.Smoothstep(0.880f, 0.960f, r);
-                    float ang = (float)Math.Atan2(u, -v);
-                    float n = MathUtil.Fbm(u * 5.5f + 2.7f, v * 5.5f - 1.9f, 707);
+                    float edgeFade = 1f - MathUtil.Smoothstep(0.890f, 0.960f, r);
+                    float n = MathUtil.Fbm(u * 6.0f + 2.7f, v * 6.0f - 1.9f, 707);
 
-                    // Clean expanding RimWorld shock ring (no geometric inner spoked wheel)
-                    float rRing = r + (n - 0.5f) * 0.028f;
-                    float shockCore = (float)Math.Exp(-Math.Pow((rRing - 0.72f) / 0.048f, 2));
-                    float shockBloom = (float)Math.Exp(-Math.Pow((rRing - 0.72f) / 0.155f, 2)) * 0.62f;
+                    // Crisp asymmetric shockwave front at r = 0.56 (sharp leading edge, soft trailing wake)
+                    float rFront = 0.56f + (n - 0.5f) * 0.024f;
+                    float dFront = r - rFront;
+                    float sigmaFront = dFront > 0f ? 0.022f : 0.072f;
+                    float shockFront = (float)Math.Exp(-(dFront * dFront) / (sigmaFront * sigmaFront));
+                    float shockHalo  = (float)Math.Exp(-(dFront * dFront) / 0.016f) * 0.36f;
 
-                    // Soft outward-feathered breakthrough rays radiating across the shock crest
-                    float r1 = 0.5f + 0.5f * (float)Math.Sin(ang * 11f + n * 2.8f);
-                    float r2 = 0.5f + 0.5f * (float)Math.Cos(ang * 6f - n * 2.0f);
-                    float rays = (float)Math.Pow(r1 * 0.60f + r2 * 0.40f, 3.0f);
-                    float rayMask = MathUtil.Smoothstep(0.42f, 0.72f, r) * (1f - MathUtil.Smoothstep(0.75f, 0.95f, r));
+                    // Explicit tapered outward breakthrough rays (clearly protrude outside the shock front)
+                    float rayVal = 0f;
+                    if (r > 0.30f) {
+                        for (int i = 0; i < rayCount; i++) {
+                            float proj = u * rayDirX[i] + v * rayDirY[i];
+                            if (proj <= 0.30f || proj >= rayLen[i]) continue;
+                            float perp = Math.Abs(u * (-rayDirY[i]) + v * rayDirX[i]);
+                            float tRay = (proj - 0.30f) / (rayLen[i] - 0.30f);
+                            float wHere = rayW[i] * (1f - 0.80f * tRay);
+                            if (perp > wHere * 3.0f) continue;
+                            float spine = (float)Math.Exp(-(perp * perp) / (wHere * wHere));
+                            float bloom = (float)Math.Exp(-(perp * perp) / (wHere * wHere * 4.5f)) * 0.38f;
+                            float env = MathUtil.Smoothstep(0.30f, 0.48f, proj) * (1f - MathUtil.Smoothstep(rayLen[i] * 0.70f, rayLen[i], proj));
+                            float rv = (spine + bloom) * env * rayStr[i];
+                            if (rv > rayVal) rayVal = rv;
+                        }
+                    }
 
-                    // Soft central breakthrough glow (translucent so pawn remains legible)
-                    float centerMist = (float)Math.Exp(-r * r / 0.18f) * 0.36f;
+                    // Subtle central glow (kept quiet so pawn body/face stays legible)
+                    float centerMist = (float)Math.Exp(-r * r / 0.14f) * 0.24f;
 
-                    float alpha = shockCore * 1.02f + shockBloom + rays * rayMask * 0.52f + centerMist;
+                    float alpha = Math.Max(shockFront + shockHalo, rayVal) + centerMist * (1f - 0.4f * shockFront);
 
-                    // Outward crystal motes
-                    for (int m = 0; m < motes.Count; m++) {
-                        var sh = motes[m];
+                    // Flying outward shards
+                    for (int m = 0; m < shards.Count; m++) {
+                        var sh = shards[m];
                         float dx = u - sh.Cx;
                         float dy = v - sh.Cy;
-                        if (Math.Abs(dx) > 0.10f || Math.Abs(dy) > 0.10f) continue;
+                        if (Math.Abs(dx) > 0.14f || Math.Abs(dy) > 0.14f) continue;
                         float cs = (float)Math.Cos(sh.Angle);
                         float sn = (float)Math.Sin(sh.Angle);
                         float lx = dx * cs + dy * sn;
                         float ly = -dx * sn + dy * cs;
-                        float dm = (lx / sh.Len) * (lx / sh.Len) + (ly / sh.HalfW) * (ly / sh.HalfW);
-                        if (dm < 2.2f) {
-                            alpha = Math.Max(alpha, (float)Math.Exp(-dm * 1.8f) * sh.Alpha);
+                        // Radial dart/diamond profile
+                        float dShard = Math.Abs(lx) / sh.Len + Math.Abs(ly) / sh.HalfW - 1.0f;
+                        if (dShard < 0.35f) {
+                            float sa = (dShard < -0.25f ? 1.0f : (1f - MathUtil.Smoothstep(-0.25f, 0.32f, dShard))) * sh.Alpha;
+                            alpha = Math.Max(alpha, sa);
                         }
                     }
 
                     alpha = MathUtil.Clamp01(alpha * edgeFade);
                     if (alpha > 0.002f) {
-                        float lum = MathUtil.Lerp(224f, 255f, MathUtil.Clamp01(shockCore + 0.3f * rays));
+                        float lum = MathUtil.Lerp(226f, 255f, MathUtil.Clamp01(shockFront * 0.7f + rayVal * 0.6f));
                         BlendPixel(R, G, B, A, W, H, x, y, lum, lum, lum, alpha);
                     }
                 }
@@ -613,6 +647,7 @@ namespace BreakthroughPainter {
 }
 
 function Export-Asset([string]$fileName, [int]$size, [scriptblock]$draw) {
+    if ($Only.Count -gt 0 -and ($Only -notcontains $fileName)) { return }
     $canvas = New-RimRasterCanvas -Width $size -Height $size -Supersample 2
     & $draw $canvas
     $path = Join-Path $OutDir $fileName
@@ -640,4 +675,4 @@ Export-Asset 'PawnFx_BreakthroughBurst.png' 128 { param($c) [BreakthroughPainter
 # Technical verification via Test-ExportPng.ps1
 $testPng = Join-Path $repoRoot '.agents\skills\vanilla-art\tools\Test-ExportPng.ps1'
 $manifest = Join-Path $OutDir 'export-manifest.csv'
-& $testPng -Path $OutDir -MinMargin 1 -ManifestCsv $manifest
+& $testPng -Path $OutDir -MinMargin 1 -CheckCoolFringe -ManifestCsv $manifest

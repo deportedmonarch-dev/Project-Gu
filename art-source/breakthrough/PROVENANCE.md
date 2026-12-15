@@ -16,7 +16,7 @@ Delivered out of Git to `%USERPROFILE%\.projectgu\art-library\breakthrough\asset
 | Orb shatter dissipate | Follow-up fading echo | `256 × 256` | `ApertureWall_Shatter_03_Dissipate.png` | `7EEBD71F383473A297A5B41EC0420A8A88CBA76C486B2DB5CBFDECD15FBD2666` |
 | Pawn assault aura | Essence-assault ground ring | `128 × 128` | `PawnFx_AssaultAura.png` | `51AA16D26012669245C3C89D47CA5BF83F48E09A30636CE96801BD982CF43B9C` |
 | Pawn instability overlay | High-cracks peripheral jitter | `128 × 128` | `PawnFx_InstabilityOverlay.png` | `154696CFC72F1057969CE5DD0A21814F4CBA5E45ABDF17319B97685EB4074D18` |
-| Pawn breakthrough burst | Breakthrough shockwave mote | `128 × 128` | `PawnFx_BreakthroughBurst.png` | `05300A4C7D8E4C02D3D04E6FD120972FBD40642564CB56114D5251B314280828` |
+| Pawn breakthrough burst | Breakthrough shockwave mote | `128 × 128` | `PawnFx_BreakthroughBurst.png` | `3CDAB0C73185F20BDBFBD8C4FD1E72B38EB8AF8BA91F5BF5FBC0C6DBFC87BEDD` |
 
 - **No image generation used:** All sprites were authored reproducibly in `paint-breakthrough-assets.ps1` using `2×` supersampled float RGBA buffers via `RimWorldRaster.psm1`.
 - **Legacy inspection:** `Textures/ProjectGU/UI/Aperture/Cracks.png` was inspected and rejected for crossing the primeval sea, spilling outside the shell, and lacking stage progression or mineral bevel contrast.
