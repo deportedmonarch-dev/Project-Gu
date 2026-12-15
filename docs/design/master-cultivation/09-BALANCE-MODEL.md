@@ -375,3 +375,32 @@ Reproduce the best point and the transition grid with `node cultivation-model-v2
 ### Status for implementation
 
 The values above are **not adopted**. Track A builds the ladder, the store and the sessions with data-driven values (file 16) and does not wait for M1. Final breakthrough tuning waits for the M1 continuation and the owner targets as written.
+
+## 9.11 M1: continuous feasibility (2026-12-14)
+
+`tools/cultivation-model-v2.js` gains opt-in options; with none of them, report [24](24-MODEL-V2-RESULTS.md) reproduces exactly (only the run-time line differs).
+- `--form vc,vr,pq`: per attempt, concentration in [1−vc, 1+vc] scales the damage poured; hourly crack repair varies in [1−vr, 1+vr]; a cultivator attempts when the session would succeed at concentration quantile pq (a good day). Draws are keyed by (cultivator, rank, attempt), so paired scenarios keep the same luck per attempt and the ledgers still close. Runs used vc 0.15, vr 0.2, pq 0.75 [A].
+- `--yield impl`: the stone yield Track A implemented (0.3 + aptitude/100). It changed no result in these grids.
+- `--ws`, `--h1s`: grid overrides.
+
+**Deterministic (w 1.3):** the cliff lies between H1 2.75 and 2.80: the Rank 2→3 pass rate of 40 % C-grades on ordinary means jumps from 100 % to 18 %, and the wealthy B-grade from 3.3 to 4.5 years.
+
+**Continuous:** the barrier now tightens gradually. At w 1.3 the base pass rate is 100 % up to H1 3.0, then 70, 40 and 19 % at 3.1, 3.2 and 3.3, while the wealthy B-grade goes 3.7, 6.1, 12.6, 18.6 years.
+
+| w | H1 | Walls | Criteria | A-lavish (y) | B-wealthy (y) | Rank 2→3 base pass | Lifts (preparation / transfer / Man-Beast / aptitude Gu) |
+|---:|---:|---|---:|---:|---:|---:|---|
+| 1.2 | 3.05 | ×9, k 1.6 | 7/9 | 1.4 | 3.3 | 84 % | +16 / +16 / −10 / +16 |
+| **1.2** | **3.1** | ×8.5, k 1.6 | **7/9** | 1.4 | **3.6** | **77 %** | +24 / +24 / −6 / +24 |
+| 1.2 | 3.15 | ×8, k 1.6 | 6/9 | 1.3 | 4.4 (edge) | 67 % | +33 / +33 / −1 / +33 |
+| 1.2 | 3.2 | ×8, k 1.6 | 6/9 | 1.3 | 4.5 | 54 % | +47 / +47 / +8 / +47 |
+| 1.25 | 3.05 | ×8, k 1.6 | 7/9 | 1.3 | 3.6 | 82 % | +18 / +18 / −16 / +18 |
+| 1.15 | 3.1–3.2 | ×8–9.5 | 5/9 | 1.4 | 2.9–3.1 | 61–81 % | tendencies break (B reaches Rank 5) |
+
+**Findings.**
+1. Continuous feasibility removes the cliff: circumstances now shift probabilities, as intended.
+2. Best provisional point: **w 1.2, H1 3.1, hh 1.5, σ 3.6** (walls ×8.5, k 1.6). It meets the P3 pace targets, tendencies and lavish lifts, with a mild Rank 2→3 barrier (23 % of 40 % C-grades held back on ordinary means; preparation, essence transfer and aptitude Gu each lift +24 points).
+3. Two criteria still fail, neither by coefficient: (a) the **Man-Beast** lift is negative because its permanent aptitude loss hurts later attempts; Man-Beast Life Burial is deferred (O4), so this waits for its own design; (b) **opportunities and aptitude Gu** stay below the 1.10× effect criterion: their content is too weak, a content question for later chunks.
+4. The barrier-versus-pace trade-off is now continuous, not a cliff: a stronger barrier (54 % pass at H1 3.2) costs the wealthy B-grade about 4.5 years, just outside the 4.4 tolerance. Where to sit on that curve is an owner choice if the default is not acceptable in play. **No target was relaxed and no coefficient forced.**
+5. The form parameters are themselves [A]; deliverable C should implement per-attempt concentration and hourly repair variation as Def data so play-testing can tune them.
+
+Reproduce: `node cultivation-model-v2.js --coef w=1.2,H1=3.1 --refit --fine --ws 1.15,1.2,1.25 --h1s 3.05,3.1,3.15,3.2 --form 0.15,0.2,0.75` (about 3 minutes).

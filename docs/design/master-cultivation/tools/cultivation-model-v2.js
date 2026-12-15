@@ -91,8 +91,18 @@ function cohort(grade, n, seed = 20261214) {
   });
 }
 
+// ---------- M1 options (default off, so report 24 reproduces exactly) ----------
+// --form vc,vr,pq  continuous feasibility: per-attempt concentration in [1-vc, 1+vc] scales the
+//                  damage poured; hourly crack repair varies in [1-vr, 1+vr]; a cultivator attempts
+//                  when the session would succeed at concentration quantile pq (a "good day").
+//                  Draws come from a stream keyed by (cultivator, rank, attempt), so paired
+//                  scenarios see the same luck for the same attempt.
+// --yield impl     stone yield as implemented in Track A (0.3 + aptitude/100) instead of v2's.
+const argOf = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
+const FORM = (() => { const v = argOf("--form"); if (!v) return null; const [vc, vr, pq] = v.split(",").map(Number); return { vc, vr, pq }; })();
+const YIELD_IMPL = argOf("--yield") === "impl";
 const recOf = (a) => (a - 10) / 10;
-const yieldOf = (a) => 0.5 + (a - 30) / 80;
+const yieldOf = YIELD_IMPL ? (a) => 0.3 + a / 100 : (a) => 0.5 + (a - 30) / 80;
 const wallInt = (c, r) => c.W1 * Math.pow(c.w, r - 1);
 const repair = (c, r) => c.H1 * Math.pow(c.hh, r - 1);
 const EPS = 1e-6;
@@ -101,7 +111,8 @@ const EPS = 1e-6;
 // Pure: returns what would happen. rand = null gives the cultivator's own expectation
 // (no lapses), used to judge whether an attempt is worth making.
 function session(c, x, rand) {
-  const W = wallInt(c, x.r), H = repair(c, x.r), cap = x.a, rec = recOf(x.a);
+  const W = wallInt(c, x.r), H0 = repair(c, x.r), cap = x.a, rec = recOf(x.a);
+  const conc = x.conc == null ? 1 : x.conc, formRand = x.formRand || null;
   const value = STONE * yieldOf(x.a);
   const sRate = x.noStoneUse ? 0 : c.sigma * (x.a / 70) * (0.6 + 0.8 * x.prof);
   let sea = x.E, extra = x.extraBurst, bank = x.bank, damage = 0;
@@ -109,6 +120,7 @@ function session(c, x, rand) {
   let pauseLeft = 0, hourOfDay = 0, dayStartDamage = 0;
   const pourCap = cap / FIXED.burstHours;
   for (let hour = 0; hour < FIXED.sessionMaxDays * DAY; hour++) {
+    const H = formRand ? H0 * (1 + FORM.vr * (2 * formRand() - 1)) : H0;   // drawn every hour: fixed schedule
     const awake = hourOfDay < x.awake && pauseLeft === 0;
     if (awake && rand && rand() < x.lapse) { lapses++; pauseLeft = FIXED.interruptPauseHours; }
     if (awake && pauseLeft === 0) {
@@ -122,7 +134,7 @@ function session(c, x, rand) {
       let pour = Math.min(sea + extra, pourCap + inflow);
       const fromExtra = Math.min(extra, pour); extra -= fromExtra; sea -= pour - fromExtra;
       poured += pour;
-      damage = Math.max(0, damage + x.q * pour - H);
+      damage = Math.max(0, damage + x.q * conc * pour - H);
       if (damage >= W) return { success: true, hours: hour + 1, poured, stonesUsed, overflow, recovered, assistIn, lapses, awakeHours, E: sea, bank, dissipated: extra };
     } else {
       if (pauseLeft > 0) pauseLeft--;
@@ -190,6 +202,9 @@ function runOne(c, sc, inv, person, horizon, opt = {}) {
       }
       const base = { r, a, E, bank, prof: prof(), q: 1, assist: assistThisRank, extraBurst: assistThisRank ? FIXED.assistBurst : 0,
                      awake: inv.awake, lapse: inv.lapse, noStoneUse };
+      const attemptNo = (out.attempts[r] || 0) + 1;
+      const fr = FORM ? lcg(mix(person.seed, person.i, 1000 + 100 * r + attemptNo)) : null;
+      if (FORM) { base.conc = 1 + FORM.vc * (2 * FORM.pq - 1); }
       let x = base, plan = session(COEFS(c), x, null);
       if (!plan.success && opt.manBeast && r === 2 && !manBeastUsed) {
         const a2 = a - FIXED.manBeastAptLoss;
@@ -204,7 +219,7 @@ function runOne(c, sc, inv, person, horizon, opt = {}) {
       if (plan.success || premature) {
         if (premature) out.premature++;
         out.attempts[r] = (out.attempts[r] || 0) + 1;
-        const res = session(COEFS(c), x, st.intr);
+        const res = session(COEFS(c), FORM ? { ...x, conc: 1 + FORM.vc * (2 * fr() - 1), formRand: fr } : x, st.intr);
         // apply the session's flows
         bank = res.bank; L.sAssault += res.stonesUsed; L.eStone += res.stonesUsed * STONE * yieldOf(x.a);
         L.eRec += res.recovered; L.eAssist += res.assistIn + (x.assist ? FIXED.assistBurst : 0);
@@ -452,6 +467,9 @@ function main() {
     const rows = [];
     const fine = process.argv.includes("--fine");               // the transition between H1 2.6 and 3.2
     const ws = fine ? [1.3, 1.4] : [1.3, 1.4, 1.5], hhs = fine ? [1.5] : [1.5, 1.7], h1s = fine ? [2.7, 2.8, 2.9, 3.0, 3.1] : [2.0, 2.6, 3.2];
+    // M1: --ws and --h1s override the grid (comma lists); default grids unchanged.
+    if (argOf("--ws")) ws.splice(0, ws.length, ...argOf("--ws").split(",").map(Number));
+    if (argOf("--h1s")) h1s.splice(0, h1s.length, ...argOf("--h1s").split(",").map(Number));
     for (const w of ws) for (const hh of hhs) for (const H1 of h1s) {
       const cc = { ...COEF, w, hh, H1 }, s3 = calibrate(cc, 60);
       if (!s3) { rows.push({ w, sigma: hh, H1, none: true }); continue; }
