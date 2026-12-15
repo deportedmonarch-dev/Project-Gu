@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -15,6 +15,8 @@ param(
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
     [string]$MortalBreakthroughReplayData = '',
+    [switch]$ImmortalFoundationLegacy,
+    [switch]$ImmortalFoundationEnvironment,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -102,6 +104,18 @@ if ($CultivationWorkHistoricalSave) {
     $CultivationWorkHistoricalSave = (Resolve-Path -LiteralPath $CultivationWorkHistoricalSave).Path
 }
 if ($SocietyCore -and $Parallel -ne 1) { throw 'SocietyCore verification requires -Parallel 1.' }
+if ($profiles -contains 'ImmortalFoundation') {
+    if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw 'ImmortalFoundation must run alone with -Parallel 1.' }
+    if (@('royalty', 'ideology', 'biotech', 'anomaly', 'odyssey' | Where-Object { $_ -notin $Expansions }).Count) {
+        throw 'ImmortalFoundation requires all five DLCs.'
+    }
+}
+if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' -or !$SocietyCore)) {
+    throw 'ImmortalFoundationLegacy requires -Profile ImmortalFoundation and -SocietyCore.'
+}
+if ($ImmortalFoundationEnvironment -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy)) {
+    throw 'ImmortalFoundationEnvironment requires its own ImmortalFoundation run.'
+}
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
 }
@@ -374,6 +388,18 @@ $campaignStartLocal = Get-Date
 try {
 Measure-Phase 'sourcePreflight' {
     $expected = @{}
+    $script:immortalLegacySource = $null
+    if ($ImmortalFoundationLegacy) {
+        $archive = Join-Path $env:USERPROFILE '.projectgu/fixtures/c6-migration'
+        $fixture = 'legacy-665312bd-SpringVisitLegacySave.rws'
+        $pattern = '^([A-Fa-f0-9]{64})  ' + [regex]::Escape($fixture) + '  '
+        $rows = @(Select-String -LiteralPath (Join-Path $archive 'SHA256-MANIFEST.txt') -Pattern $pattern)
+        if ($rows.Count -ne 1) { throw "Expected exactly one SHA-256 manifest row for $fixture." }
+        $source = Get-Item -LiteralPath (Join-Path $archive $fixture)
+        if (!$source.IsReadOnly) { throw "The archived immortal migration fixture must be read-only: $fixture" }
+        $script:immortalLegacySource = $source.FullName
+        $expected.Add($immortalLegacySource, $rows[0].Matches[0].Groups[1].Value)
+    }
     if ($V1Manifest) {
         $manifestPath = (Resolve-Path -LiteralPath $V1Manifest).Path
         foreach ($line in Get-Content -LiteralPath $manifestPath) {
@@ -400,7 +426,7 @@ Measure-Phase 'sourcePreflight' {
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
-          $SpringVisitLegacySave, $CultivationWorkHistoricalSave) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource) + @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -410,7 +436,7 @@ Measure-Phase 'sourcePreflight' {
             Expected = $expected[$path]; Unchanged = $null; Error = $null }
         $sourceSaves.Add($path, $entry)
         $entry.Before = (Get-FileHash -InputStream $handle).Hash
-        if ($entry.Expected -and $entry.Before -ne $entry.Expected) { throw "V1 source hash does not match the manifest: $path" }
+        if ($entry.Expected -and $entry.Before -ne $entry.Expected) { throw "Source hash does not match the manifest: $path" }
     }
     if ($sourceSaves.Count) { Write-SourceSaveEvidence }
 }
@@ -1042,6 +1068,30 @@ Measure-Phase 'planning' {
             continue
         }
         New-ProfileConfig $saveData $name
+        if ($name -eq 'ImmortalFoundation') {
+            if ($ImmortalFoundationLegacy) {
+                $saveFolder = Join-Path $saveData 'Saves'
+                New-Item -ItemType Directory -Path $saveFolder | Out-Null
+                $inputCopy = Join-Path $saveData 'immortal-legacy-input.rws'
+                Copy-CheckedSave $immortalLegacySource $inputCopy
+                ([IO.FileInfo]$inputCopy).IsReadOnly = $true
+                Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
+                $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
+                Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+            } elseif ($ImmortalFoundationEnvironment) {
+                $unit = New-Unit $name $saveData "PASS $name entrances, transfers, placement and retraction. Evidence in $saveData"
+                Add-Launch $unit 'environment' $true $false '-guclanstart -guimmortalfoundation=environment'
+                Add-Launch $unit 'environment-reload' $false $false '-guclanstart -guimmortalfoundation=environment-reload'
+                if ($Rendered) { Add-Launch $unit 'environment-visual' $false $true '-guclanstart -guimmortalfoundation=environment-visual' }
+                Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/immortal-retracted.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                Add-Launch $unit 'environment-retracted' $false $false '-guclanstart -guimmortalfoundation=environment-retracted'
+            } else {
+                $unit = New-Unit $name $saveData "PASS $name generation and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'foundation' $true $Rendered.IsPresent '-guclanstart -guimmortalfoundation=prepare'
+                Add-Launch $unit 'foundation-reload' $false $Rendered.IsPresent '-guclanstart -guimmortalfoundation=reload'
+            }
+            continue
+        }
         # Immortal feasibility uses one serialized, disposable campaign.
         if ($name -in @('ImmortalGate', 'ImmortalGatePerf')) {
             if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw "$name must run alone with -Parallel 1." }

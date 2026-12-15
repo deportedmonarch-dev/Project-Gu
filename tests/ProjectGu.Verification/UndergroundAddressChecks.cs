@@ -1,5 +1,7 @@
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Xml.Linq;
+using ProjectGu.Immortal;
 using ProjectGu.Underground;
 using RimWorld;
 using RimWorld.Planet;
@@ -60,6 +62,32 @@ internal static class UndergroundAddressChecks
                 "Native address and identity lookups agree");
         }
 
+        var originalNext = layer.AvailableAddress();
+        var immortalDef = new PlanetLayerDef
+        {
+            defName = "GU_ImmortalAddresses", layerType = typeof(GuUndergroundAddressLayer),
+            tileType = typeof(GuUndergroundAddressTile)
+        };
+        typeof(PlanetLayerDef).GetField("defaultBiome", Fields).SetValue(immortalDef, biome);
+        DefDatabase<PlanetLayerDef>.Add(immortalDef);
+        var immortal = GuUndergroundAddressLayer.Register(world.grid, immortalDef);
+        Check(GuUndergroundAddressLayer.Resolve(world.grid, false) == layer && originalNext.tileId == 3
+            && layer.AvailableAddress() == originalNext && parents.Select((parent, index) => parent.Tile == layer.PlanetTileForID(index)).All(same => same),
+            "Registering the immortal pool preserves the original underground resolver, existing addresses and allocation order");
+        Check(GuUndergroundAddressLayer.Resolve(world.grid, immortalDef, false) == immortal && immortal.AvailableAddress().tileId == 0
+            && !immortal.Owns(parents[0].Tile), "A dedicated immortal pool cannot allocate a bound underground address");
+        var blocked = new GuUndergroundLevelParent
+        {
+            def = parentDef, ID = 299, LevelId = GuImmortalAddressAllocator.LevelId(new GuImmortalEnvironmentId("fixture"))
+        };
+        typeof(WorldObject).GetField("tile", Fields).SetValue(blocked, originalNext);
+        world.worldObjects.AllWorldObjects.Add(blocked);
+        world.worldObjects.MapParents.Add(blocked);
+        Check(layer.AvailableAddress().tileId == 4, "The underground allocator skips a tile occupied by an immortal claim");
+        typeof(WorldObject).GetField("tile", Fields).SetValue(blocked, immortal.PlanetTileForID(0));
+        Check(layer.AvailableAddress() == originalNext && immortal.AvailableAddress().tileId == 1,
+            "The immortal allocator skips an occupied native parent site regardless of which system owns it");
+
         string path = Path.Combine(directory, "underground-address-fixture.xml");
         var site = MakeSite(parents);
         VerifyRouteLoss(site);
@@ -73,6 +101,11 @@ internal static class UndergroundAddressChecks
             Scribe_Collections.Look(ref mapInfo, "mapInfo", LookMode.Deep);
             Scribe_Deep.Look(ref site, "site");
             Scribe.saver.FinalizeSaving();
+
+            var savedAddresses = XDocument.Load(path).Root.Element("parents").Elements("li")
+                .Select(parent => (string)parent.Element("tile"));
+            Check(savedAddresses.SequenceEqual(new[] { "0,1", "1,1", "2,1" }, StringComparer.Ordinal),
+                "Native Scribe writes the original underground addresses byte for byte with the immortal pool registered");
 
             GuUndergroundAddressLayer restored = null;
             List<GuUndergroundLevelParent> restoredParents = null;

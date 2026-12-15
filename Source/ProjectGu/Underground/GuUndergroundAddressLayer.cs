@@ -22,9 +22,11 @@ namespace ProjectGu.Underground
         public override bool CanReachLayer => false;
         public override AcceptanceReport CanSelectLayer() => false;
 
-        internal static GuUndergroundAddressLayer Resolve(WorldGrid grid, bool create)
+        internal static GuUndergroundAddressLayer Resolve(WorldGrid grid, bool create) =>
+            Resolve(grid, DefDatabase<PlanetLayerDef>.GetNamed("GU_UndergroundAddresses"), create);
+
+        internal static GuUndergroundAddressLayer Resolve(WorldGrid grid, PlanetLayerDef def, bool create)
         {
-            var def = DefDatabase<PlanetLayerDef>.GetNamed("GU_UndergroundAddresses");
             var matches = grid.PlanetLayers.Values.Where(layer => layer.Def == def).Take(2).ToArray();
             if (matches.Length == 1 && matches[0] is GuUndergroundAddressLayer restored && restored.IsReady)
                 return restored;
