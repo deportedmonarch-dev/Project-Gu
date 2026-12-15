@@ -79,3 +79,9 @@ Results (logs in `~/.projectgu/logs`, local only):
 - RankOne on `bed4b14`: new, reload, peak PASS (`claude-c1-bed4b14-20261215-012909-RankOne-native.log`); mod DLL SHA-256 `965EDF56037C28A1545CD897788577492800A453E44D2611B08A8870B719208F` (not packaged).
 
 Still open for C1: breakthrough native verification with the M1 point and the prefs fix; crack imagery integration (assets on `art/breakthrough-assets` `57b2c3e`, awaiting owner review); minor-wall refit and per-attempt variation decisions.
+
+### C1 verification (owner-authorized campaign, 2026-12-15 01:38)
+
+Full MortalBreakthrough campaign on `d6998bf` with a frozen payload (179 files, manifest `tests/obj/c1-campaign-payload-d6998bf.sha256`, verified before launch; ProjectGu.dll SHA-256 `0EB13E7C890D5800449087BA7FF8575520695F5DDE51FAF1E6FB8CFCE9E775BD`): PASS for all five units — MortalBreakthrough (bootstrap, exercise, reload, visual, consequences) and migration + fresh-process reload of the legacy SpringVisit, NewArrivals21, NewArrivals18 and GU-A6-S2 saves. Log: `claude-c1-d6998bf-20261215-013845-MortalBreakthrough-campaign-native.log`.
+
+Disproven hypothesis retained for the record: orphaned texture-cache `.zip.lock` files were first blamed for the stall; a lock-cleanup remedy still stalled and passing runs keep such locks, so it was reverted. Evidence and diagnosis: `~/.projectgu/evidence/stall-diagnosis-20261215/DIAGNOSIS.md` (local only).
