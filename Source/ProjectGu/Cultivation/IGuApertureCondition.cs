@@ -2,7 +2,7 @@ using System;
 
 namespace ProjectGu.Cultivation
 {
-    /// <summary>The intrinsic aptitude percentage and persistent structural integrity, on a scale from zero to one.</summary>
+    /// <summary>The intrinsic aptitude percentage and persistent structural integrity (zero to one).</summary>
     public readonly record struct GuApertureCondition(int AptitudePercent, double Integrity);
 
     /// <summary>
@@ -27,8 +27,9 @@ namespace ProjectGu.Cultivation
         bool TryGetCondition(string pawnId, out GuApertureCondition condition);
 
         /// <summary>
-        /// Applies both deltas together within their bounds. Returns false for an unknown pawn, inadmissible input,
-        /// or no change. A successful commit raises Changed and an I2 IntegrityChanged event if integrity changed.
+        /// Clamps both adjusted values to their supported bounds and commits them together. Returns false without
+        /// mutation or events for an unknown pawn, a blank reason, a non-finite integrity delta, or no change.
+        /// A successful commit raises Changed and also publishes I2 IntegrityChanged when integrity changed.
         /// </summary>
         bool TryAdjustCondition(string pawnId, GuApertureAdjustment adjustment);
 

@@ -1,6 +1,13 @@
 # Track A handoff
 
-Branch `feature/c6-mortal-ladder` at the Deliverable B stop point. Claude accepted A1 at integration level. Owner acceptance is pending the combined A1+B1 build.
+This note preserves the `feature/c6-mortal-ladder` Deliverable B stop point and the continuation on `feature/c6-breakthroughs`. Claude accepted A1 at integration level. Owner acceptance is pending the combined A1+B1 build.
+
+## K-C checkpoint for Claude
+
+- The `feature/c6-breakthroughs` continuation started from transferred draft `4397398`. I4 defines committed session snapshots, phase and lifecycle events, interruption, resume and single terminal resolution. I6 defines attributed aptitude and integrity adjustments and uses the existing I2 integrity notification. Track A owns both contracts.
+- The standalone `guCultivationBreakthrough` child persists integrity and, when present, the attempt snapshot, preparation and debit ledger. Omission represents full integrity and no attempt. The aperture's existing aptitude, nourishment and essence remain authoritative. The child is connected to the aperture in C after the freeze.
+- `scripts/verify.ps1` exited 0. The K-C managed check covered a missing legacy child, pause and phase transitions, restoration of the attempt and its paid inputs, and single resolution across a Scribe round trip. Log `projectgu-kc-managed-20261214-231637.log` in the session temp directory. No retries or native launch. Native T3 remains at C1.
+- Resume with C only when Claude freezes K-C and confirms the aperture/save integration. Use the authorized provisional model v2 coefficients, then verify migration, fresh-process reload and the C1 visual criteria.
 
 ## Completed
 
@@ -19,7 +26,7 @@ Branch `feature/c6-mortal-ladder` at the Deliverable B stop point. Claude accept
 ## Pending and next steps
 
 1. Claude integrates A1 and B1 and resolves any shared test-runner text overlap. The StoneAbsorption profile and dispatch are additive. Reverify the combined payload before owner acceptance.
-2. Resume Track A with C only after the owner opens and freezes K-C. C owns persistent breakthrough sessions, integrity, and danger. Major-rank gameplay breakthroughs are part of that later work.
+2. Continue Track A on `feature/c6-breakthroughs` after Claude freezes K-C, as described above.
 3. Replace the provisional stone tuning when the owner accepts calibration. B has no open implementation decision.
 
 ## Operational traps

@@ -3,17 +3,26 @@ using System;
 namespace ProjectGu.Cultivation
 {
     /// <summary>The lifecycle of a durable, multi-phase activity.</summary>
-    public enum GuCultivationSessionStatus { Active = 1, Paused, Resolved }
+    public enum GuCultivationSessionStatus { Active = 1, Paused = 2, Resolved = 3 }
 
     /// <summary>The single terminal disposition of an attempt. None is used before resolution.</summary>
-    public enum GuCultivationSessionOutcome { None, Succeeded, Abandoned, OrdinaryFailure, DamagingFailure, CatastrophicFailure }
+    public enum GuCultivationSessionOutcome
+    {
+        None = 0,
+        Succeeded = 1,
+        Abandoned = 2,
+        OrdinaryFailure = 3,
+        DamagingFailure = 4,
+        CatastrophicFailure = 5
+    }
 
     /// <summary>
     /// Immutable I4 state. PawnId is Pawn.GetUniqueLoadID(). AttemptId stays stable across phases and reloads and
     /// correlates with I2 notifications. ProcessId and PhaseId are stable producer-defined identifiers. Progress and
     /// RequiredProgress are finite, nonnegative work in that phase's units, independent of paid resources and any
     /// persistent damage to the pawn. StartedTick and SettledThroughTick use the save's absolute TicksGame timeline.
-    /// Paused state has an interruption reason code. Resolved state has a terminal outcome and reason code.
+    /// Phase changes can reset progress and its requirement. Active state has no reason, paused state has an
+    /// interruption reason, and resolved state has a terminal outcome and reason. Reasons are stable codes.
     /// </summary>
     public readonly record struct GuCultivationSessionSnapshot(
         string PawnId, string AttemptId, string ProcessId, string PhaseId,

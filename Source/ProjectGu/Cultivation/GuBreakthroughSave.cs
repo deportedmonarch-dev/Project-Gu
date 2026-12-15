@@ -1,3 +1,4 @@
+using System;
 using Verse;
 
 namespace ProjectGu.Cultivation
@@ -8,15 +9,19 @@ namespace ProjectGu.Cultivation
     /// </summary>
     internal sealed class GuBreakthroughSave : IExposable
     {
+        internal const string ScribeKey = "guCultivationBreakthrough";
         internal const int CurrentVersion = 1;
-        internal int Version = CurrentVersion;
         internal double Integrity = 1;
         internal GuBreakthroughAttemptSave Attempt;
 
         public void ExposeData()
         {
-            Scribe_Values.Look(ref Version, "guCultivationBreakthroughSchema", forceSave: true);
+            int version = CurrentVersion;
+            Scribe_Values.Look(ref version, "guCultivationBreakthroughSchema", forceSave: true);
             Scribe_Values.Look(ref Integrity, "guCultivationApertureIntegrity", 1);
+            if (Scribe.mode == LoadSaveMode.LoadingVars && (version != CurrentVersion
+                || !double.IsFinite(Integrity) || Integrity is < 0 or > 1))
+                throw new InvalidOperationException("Invalid breakthrough save schema or aperture integrity.");
             Scribe_Deep.Look(ref Attempt, "guCultivationBreakthroughAttempt");
         }
     }
