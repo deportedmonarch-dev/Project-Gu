@@ -58,3 +58,24 @@ This note preserves the `feature/c6-mortal-ladder` Deliverable B stop point and 
 - **RankOne on F6D4: FAIL at peak**: `LiveRankOne.VerifyRankOnePeak` requires that Rank 1 Peak exposes no "Nourish aperture walls" option and zero wall nourishment. The ratified design (deliverables B and C) intentionally adds Rank 2 wall nourishment at Rank 1 Peak, so this is most likely a stale expectation from `36721b4`, not a regression. Confirm which clause fails, then update the check to the ratified behaviour (nourishment available; advancement only through the breakthrough). Log `~/.projectgu/logs/track-a-c1-F6D4-RankOne-native.log`.
 - **S35 visual direction (owner, 2026-12-15):** wall fractures must be visible in the aperture interface (tab and orb). Pawn effects convey essence assault, instability and breakthrough; literal skin cracks are not required. A bounded Gemini asset assignment is proposed (~/.projectgu/plans/ART-BREAKTHROUGH-PROPOSAL.md).
 - **C1 remains incomplete.** No further native verification until the stall is investigated as above.
+
+## Claude remediation (2026-12-15, branch `remediation/c1-claude`)
+
+Base: worker checkpoint `cb872e1` (preserved).
+
+| Commit | Change | Basis |
+|---|---|---|
+| `6b8dcec` | RankOne Peak check: minor stages and essence upgrades stop; rank-wall nourishment toward the Rank 2 breakthrough is offered and gates it | At Peak `WallGoal` is `GuBreakthroughDef.Nourishment(Rank)` (`Hediff_Aperture.Cultivation.cs`); the old "no further progression" wording came from the superseded RANK-1-CULTIVATION note and contradicts ratified breakthroughs |
+| `6b8dcec` | `GU_Breakthrough`: wallGrowth 1.3 → 1.2, repairAtRankOne 2.7 → 3.1 | Owner-approved provisional M1 point (09 §9.11). Minor-wall refit and per-attempt variation not applied |
+| `6b8dcec` | Runner `-StallDiagnostics`: per-thread CPU/wait, thread-info minidump, texture-cache listings | For the one authorized instrumented rerun |
+| `bed4b14` | Runner resets `Config/Prefs.xml` to its baseline before every stage | Cause of the consequences stall, below |
+
+Breakthrough startup stall: the one authorized instrumented rerun (F6D4 payload, hash-verified; reload → visual → consequences; 180 s timeout unchanged) reproduced it. Evidence: main thread 100% CPU for 178 s in `PlayDataLoader → GlobalTextureAtlasManager.BakeStaticAtlases → StaticTextureAtlas.Bake`; the 27.9 MB atlas page archive written by the visual stage was present at launch and deleted at the stall; the visual stage had persisted full prefs (devMode False, fullscreen resolution) into the shared Config. All four observed stalls (F6D4 replay twice, B1 environment-retracted twice) follow such a save; no retained stage folder without one stalled. The engine-side mechanism (Waylith `TextureCompressionSettings`) is outside the decompiled reference. The prefs reset was verified natively on B1 (`b0f5070`: environment-retracted 19 s, PASS). Not yet re-run here: the MortalBreakthrough replay/campaign (needs owner authorization for another breakthrough run).
+
+Results (logs in `~/.projectgu/logs`, local only):
+
+- Managed suite on `6b8dcec` content: exit 0, 181 PASS (`claude-c1-remediation-20261215-011451-managed.log`).
+- Instrumented F6D4 replay: reload PASS, visual PASS, consequences timeout (diagnosed above; `claude-c1-F6D4-instrumented-replay-20261215-011536-native.log`).
+- RankOne on `bed4b14`: new, reload, peak PASS (`claude-c1-bed4b14-20261215-012909-RankOne-native.log`); mod DLL SHA-256 `965EDF56037C28A1545CD897788577492800A453E44D2611B08A8870B719208F` (not packaged).
+
+Still open for C1: breakthrough native verification with the M1 point and the prefs fix; crack imagery integration (assets on `art/breakthrough-assets` `57b2c3e`, awaiting owner review); minor-wall refit and per-attempt variation decisions.
