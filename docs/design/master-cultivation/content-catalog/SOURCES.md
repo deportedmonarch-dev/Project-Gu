@@ -8,7 +8,7 @@ Record of all primary novel chapters directly read (all **≤ Chapter 838**), se
 
 | Ch. | Verified URL | Key Facts Verified (`[C·V n]`) |
 |---|---|---|
-| **4** | https://roliascan.com/read/reverend-insanity/ch4-97348/ | Awakening Ceremony, spirit spring & Moon Orchid sea, A–D grade progression benchmarks (D→R1–2, C→R2, B→R3, A→R4–5) |
+| **4** | https://roliascan.com/read/reverend-insanity/ch4-97348/ | Awakening Ceremony, spirit spring & Moon Orchid sea, A–D grade progression benchmarks (D → Rank 1 senior after 3 years, C → Rank 2 after 2 years, A → Rank 4 in about 10 years; the chapter gives no B benchmark) [corrected by Claude review 2026-12-14] |
 | **7** | https://roliascan.com/read/reverend-insanity/ch7-97351/ | 9 ranks × 4 minor stages, aperture percentage bands by grade, Gu Yue spear bamboo, academy vital-Gu timing |
 | **14** | https://roliascan.com/read/reverend-insanity/ch14-97359/ | Liquor Worm appearance/flight/wine lure, `Wine Sack Flower Gu`, `Rice Pouch Grass Gu`, `Dragonpill Cricket` |
 | **19** | https://roliascan.com/read/reverend-insanity/ch19-97364/ | Refinement counterattack, vital Gu definition (`first Gu`), rank-mismatch overload hazard (`CR49`), Spring Autumn Cicada aura |
@@ -93,3 +93,11 @@ Session active window: `2026-12-14 16:54` – `17:15` America/Chicago (~21 minut
 | `06-ART-REQUIREMENTS.md` | ~1 min | Full `Textures/ProjectGU/` audit and lean Chunk 8 art plan (`commit 1d3a393`) |
 | `07-RECOMMENDATIONS.md` | ~1 min | Wave 0–3 implementation plan tied to `I1`–`I18` (`commit fd4e3dc`) |
 | `00-README.md` & `SOURCES.md` (+ Ch. 29, 34, 43, 44 direct check & citation audit) | ~2 min | Cross-reference audit, index, open questions, and source log |
+
+## Review corrections (Claude, 2026-12-14)
+
+- Chapter 4 benchmarks corrected above: the chapter gives D, C and A benchmarks only.
+- Chapter 157 was read through a separate fetch, outside the shared chapter cache; its citations were not re-checked in the review.
+- Chapter 405 was also read (it is in the chapter cache) but is not listed in the table above and is not cited.
+- `GU_CaptureWild` corrected to the existing JobDef `GU_CaptureWildGu` in `04`.
+- Owner amendments C1–C8 and decisions O1–O6 are recorded in [DECISIONS S33](../../../DECISIONS.md#strategy-and-process) and listed in [08-AMENDMENTS.md](08-AMENDMENTS.md); they are not yet applied to the catalog text.

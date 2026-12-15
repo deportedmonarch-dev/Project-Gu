@@ -45,5 +45,22 @@ Standing quality-of-life principle (S25, 2026-12-14). Respect the player's real-
 
 This is a cultivation society simulator, not a waiting simulator. Over the in-game years, players should be building clans, raising disciples, developing industries, fighting rivals and exploring, with cultivation progressing meaningfully alongside. The principle extends beyond cultivation to refinement, resource production, education, Gu management and immortal environments, and it works together with observable gameplay: autonomy should remain visible and understandable, not hidden.
 
+## Observer-oriented simulation
+
+Standing engineering doctrine (S31, 2026-12-14). Produce the experience of a living cultivation world without continuously simulating every unobserved inhabitant. Prioritize observable gameplay consequences over invisible computation.
+
+Engineering target: **300 TPS at 3× speed after several in-game years, under representative mature-colony workloads.** This is a target, not an unconditional guarantee for every hardware configuration and modlist.
+
+- Use faction and regional generation tendencies comparable to native technology and population distinctions (revised Q28). No universal off-map simulation of pawn ambition, relationships, cultivation, trade or economy.
+- Prefer native faction definitions and event generation; minimal tags or persistent records where justified; on-demand or elapsed-time calculation for relevant individuals; selective continuity for recurring enemies, merchants and important NPCs; existing mod integration where appropriate (investigate Rimesis when relevant). A recurring enemy who advances through the ranks and returns as an immortal is good storytelling; simulating everything they did between encounters is not required.
+- Avoid unnecessary global scans and recurring calculations, and unbounded accumulation of irrelevant history. Measure long-term save growth, memory, allocations, GC, loading time and TPS.
+- Justify new frameworks by concrete gameplay consumers. Apply [Prove the Floor](../design/master-cultivation/21-PROVE-THE-FLOOR.md) selectively to demonstrated performance problems; do not impose expensive longevity campaigns on every minor deliverable.
+
+Feature ambition is expressed through gameplay, not unnecessary infrastructure.
+
+## Visual completion
+
+Standing principle (S32, 2026-12-14). Mechanical correctness alone does not establish gameplay acceptance. Features communicate important activities, state changes, progression and consequences through physical pawn behaviour, environmental change, visual effects, animation, sound or native-style UI, as appropriate. Every deliverable lists its applicable visual acceptance criteria. Automated test success does not override unsatisfactory presentation.
+
 ## Visual direction
 Owner prefers vanilla or vanilla-adjacent RimWorld UI and creature sprites. Current aperture interface feels excessively generic/AI-styled. Owner intends to revisit Gu sprite silhouettes/proportions; AI may handle selected crafting ingredient assets and other suitable work. Do not modify owner artwork without approval. Detailed UI/art skills are initial proposed standards pending real screenshots and owner feedback.

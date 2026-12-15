@@ -1,5 +1,7 @@
 # 00. Project GU Master Cultivation Content Catalog (Gate C)
 
+**Status: accepted with amendments (S33, 2026-12-14); read [08-AMENDMENTS](08-AMENDMENTS.md) first.**
+
 Planning document for **Q40 (Expanded A, [S29](../../../DECISIONS.md#strategy-and-process))**: Gate C before Refinement Workshop I (Chunk 8). **Research and documentation only; no code, Defs, textures, or implementation are authorized here.**
 
 ---
@@ -16,6 +18,7 @@ Planning document for **Q40 (Expanded A, [S29](../../../DECISIONS.md#strategy-an
 | [05-FEEDING-ECONOMY-MATRIX.md](05-FEEDING-ECONOMY-MATRIX.md) | **Feeding supply chains, economic dependencies, chokepoints, and feedback loops** |
 | [06-ART-REQUIREMENTS.md](06-ART-REQUIREMENTS.md) | **Artwork audit** against `Textures/ProjectGU/` (reusable assets, code tints, lean Chunk 8 new sprite list) |
 | [07-RECOMMENDATIONS.md](07-RECOMMENDATIONS.md) | **Wave 0–3 implementation recommendations** tied to interfaces `I1`–`I18` and existing systems |
+| [08-AMENDMENTS.md](08-AMENDMENTS.md) | **Owner amendments (S33): decisions O1–O6, corrections C1–C8 (pending), Chunk 8 delivery groups. Takes precedence over 01–07.** |
 | [SOURCES.md](SOURCES.md) | **54 directly verified chapters (all ≤ 838)** with URLs, secondary discovery sources, and time log |
 
 ---

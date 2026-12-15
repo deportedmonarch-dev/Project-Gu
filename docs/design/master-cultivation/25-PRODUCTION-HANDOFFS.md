@@ -209,3 +209,27 @@ The semantics of K-A and K-B are frozen as written in [20](20-SHARED-INTERFACES.
 | Harmony | New patches listed in the checkpoint report; none on methods the other track patches | Same |
 
 **Each track's first commit** contains only the contract code: interfaces, value types, events, the test double, and an XML-documented summary of semantics. It has no feature behaviour. The integration owner reviews it and records the freeze in 20. Feature code starts after that review. A later change to a frozen contract needs the integration owner's agreement and a note to the other track.
+
+## 25.10 Wind-down and resumption (2026-12-14)
+
+Codex usage ran out; both workers were wound down on the owner's instruction. Codex workers are not relaunched until the owner authorizes it ([S30](../../DECISIONS.md#strategy-and-process)). All work is local; nothing is pushed, installed or merged.
+
+| Track | Branch | Head | State | Handoff |
+|---|---|---|---|---|
+| A | `feature/c6-mortal-ladder` | `2585d59` | **A1** and **deliverable B** complete; A1 accepted at integration level; StoneAbsorption T3 exit 0 (DLL `97D72282…`) | `docs/agent/handoff/feature/c6-mortal-ladder.md` on the branch |
+| B | `feature/immortal-environment` | `8817bce` | I-1a foundation **in progress**; committed unchanged by Claude at wind-down; managed verification exit 0 (170 PASS); no native run | `docs/agent/handoff/feature/immortal-environment.md` on the branch |
+
+**Track A next step.** Deliverable **C** (persistent breakthrough sessions, integrity and danger) needs **K-C** frozen first (integration owner), then follows file 16. Final breakthrough tuning needs the M1 evidence (09 §9.10 leaves the H1 2.7–2.8 cliff unresolved). Per S32, C's acceptance criteria include visible crack spread, a visible pause to eat or sleep and return, and a legible shatter or hold.
+
+**Track B remaining requirements for B1.**
+1. Run the I-1a contract check (managed plus live fixture build).
+2. Native `ImmortalFoundation` (`-Parallel 1`, all five DLCs): generation and fresh-process reload.
+3. Prove the five approved conditions: existing underground addresses byte-identical (managed plus a native load of the hash-verified legacy fixture); no shared tile between underground and immortal sites, including after reload; owner traceable after death or leaving the map; old saves load with an empty component; address-layer diff reported.
+4. Replace the folder-copy legacy path (`PROJECTGU_IMMORTAL_OLD_SAVES`) with the hash-checked, read-only fixture copy used by Track A.
+5. Commit and report B1. Then I-1b onward, applying G1–G10 as decided in S30.
+
+**Integration.** The shared runner's `ValidateSet` line conflicts between the tracks (`CultivationFoundation`, `StoneAbsorption` versus `ImmortalFoundation`); the integration owner resolves it when combining A1 + B with B1. The combined build is then verified and offered for owner acceptance.
+
+**Applies to every future handoff.** State visual acceptance criteria (S32). Respect the observer-oriented simulation doctrine (S31): name the gameplay consumer of any new framework, bound recurring work, and measure where a scaling risk is plausible rather than running longevity campaigns by default.
+
+**Approval queue fault.** AO lost a Codex approval twice, both times after it hibernated and woke the session's chat host. Idle chat hibernation is now off, and the supervisor flags `LOST-APPROVAL` after five minutes (`~/.projectgu/ops/supervisor/README.md`).
