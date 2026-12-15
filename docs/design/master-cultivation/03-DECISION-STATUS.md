@@ -8,6 +8,8 @@ Part of the [Master Cultivation Design Specification](README.md). This file **ad
 
 **Chunk 6 ratification (2026-12-14).** Q1, Q3, Q4, Q5, Q6, Q7 and Q10 are decided as [MC1–MC8](../../DECISIONS.md#mortal-cultivation-chunk-6-ratification), and Q8 was ratified again. They supersede conflicting questionnaire recommendations. **Immortal ratification (2026-12-14):** Q11–Q17, Q36 and Q37 are decided as [IM1–IM9](../../DECISIONS.md#immortal-cultivation-initial-slice-ratification). **Priority 0 still open: Q2 only** (delivery path, parallel or serial), which the [revised forecast](18-IMMORTAL-SLICE-PLAN.md#188-revised-delivery-forecast) now frames. The recalculated model for Q8 is in [09 §9.7](09-BALANCE-MODEL.md#97-q8-recalibration-accelerated-default-pacing).
 
+**Consolidated ratification (2026-12-14, S30). The master design phase is closed.** Every question in 3.3 is now decided: the remaining rows (Q9, Q18–Q35, Q38, Q39) and G1–G10 are recorded in [Master cultivation: consolidated ratification](../../DECISIONS.md#master-cultivation-consolidated-ratification), together with the standing doctrines S31 (observer-oriented simulation, which revises Q28) and S32 (visual completion), and the Q40 catalog acceptance (S33). Provisional numbers in 3.2 stay provisional until modelling and playtesting. Future decisions address concrete gameplay, content, engineering evidence and acceptance.
+
 ## 3.1 Ratified: binding on this design
 
 | Area | Decision | Consequence for the design |
@@ -74,14 +76,14 @@ Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Rows marked **
 | ID | Question | Priority | Blocks |
 |---|---|---|---|
 | Q1 | Chunk 6 scope **(DECIDED 2026-12-14, MC1)** | P0 | — |
-| Q2 | Delivery path to December 31 (parallel or serial) **(amended)** | P0 | Schedule |
+| Q2 | Delivery path to December 31 (parallel or serial) **(amended)** **(DECIDED 2026-12-14, S28)** | P0 | Schedule |
 | Q3 | Major breakthrough risk and Relic Gu **(amended; DECIDED 2026-12-14, MC2)** | P0 | — |
 | Q4 | Mixed-rank essence after a major breakthrough **(amended; DECIDED 2026-12-14, MC3; CR2 check pending)** | P0 | — |
 | Q5 | Primeval stone absorption rate and limits **(DECIDED 2026-12-14, MC4; rates by calibration)** | P0 | — |
 | Q6 | Mortal aperture Gu capacity policy **(DECIDED 2026-12-14, MC5)** | P0 | — |
 | Q7 | Cultivate schedule and autonomy in Chunk 6 **(DECIDED 2026-12-14, MC6)** | P0 | — |
 | Q8 | Cultivation pace and calibration, including the Rank 1 re-base **(amended; DECIDED 2026-12-14 as P3)** | P0 | Chunk 6 balance: final numbers by modelling and playtesting |
-| Q9 | Vital Gu timing and refinement-failure protection **(amended)** | P1 | Chunk 8 |
+| Q9 | Vital Gu timing and refinement-failure protection **(amended)** **(DECIDED 2026-12-14, S30)** | P1 | Chunk 8 |
 | Q10 | Gu above one's rank: per-species and per-method requirements, no universal ban **(amended; DECIDED 2026-12-14, MC8)** | P0 | — |
 | Q11 | Ascension preconditions and the qi model **(DECIDED 2026-12-14, IM1)** | P0 | — |
 | Q12 | Ascension failure **(DECIDED 2026-12-14, IM2)** | P0 | — |
@@ -90,13 +92,13 @@ Each row links to the [questionnaire](08-OWNER-QUESTIONNAIRE.md). Rows marked **
 | Q15 | Immortal essence sources, including periodic generation **(amended)** **(DECIDED 2026-12-14, IM5)** | P0 | — |
 | Q16 | Minimum dropped-land continuity in I-1 **(amended)** **(DECIDED 2026-12-14, IM6)** | P0 | — |
 | Q17 | Mortal Gu after ascension **(DECIDED 2026-12-14, IM7)** | P0 | — |
-| Q18 | Land spirit: none for a living immortal pending CR30 **(amended)** | P1 | I-3 |
-| Q19–Q27 | Recipe knowledge, failure, proficiency, attainment, facilities, industrial labour, work type, transcription, education-mod timing | P1 | Chunk 8 |
-| Q28–Q35 | NPC cultivators, alignment, lifespan **(Q30 amended)**, variant humans and Biotech, formations, luck visibility, Heaven's Will, reserved spoiler topics | P2 | Later chunks |
+| Q18 | Land spirit: none for a living immortal pending CR30 **(amended)** **(DECIDED 2026-12-14, S30)** | P1 | I-3 |
+| Q19–Q27 | Recipe knowledge, failure, proficiency, attainment, facilities, industrial labour, work type, transcription, education-mod timing **(DECIDED 2026-12-14, S30)** | P1 | Chunk 8 |
+| Q28–Q35 | NPC cultivators, alignment, lifespan **(Q30 amended)**, variant humans and Biotech, formations, luck visibility, Heaven's Will, reserved spoiler topics **(DECIDED 2026-12-14, S30)** (Q28 revised, S31; Q35 as bounded foresight research) | P2 | Later chunks |
 | Q36 | Ascension calamity and tribulation in I-1 **(new)** **(DECIDED 2026-12-14, IM8)** | P0 | — |
 | Q37 | Immortal aperture placement, ownership, entry and retraction **(new)** **(DECIDED 2026-12-14, IM9)** | P0 | — |
-| Q38 | Attainment model: paths and disciplines such as flying **(new)** | P1 | Chunk 8, 10 |
-| Q39 | Where Dao marks are stored, so mortals are not excluded **(new)** | P1 | I-2 design |
-| Q40 | Scope of the Gu and resource content catalog **(new)** | P1 | Gate C, Chunk 8 |
+| Q38 | Attainment model: paths and disciplines such as flying **(new)** **(DECIDED 2026-12-14, S30)** | P1 | Chunk 8, 10 |
+| Q39 | Where Dao marks are stored, so mortals are not excluded **(new)** **(DECIDED 2026-12-14, S30)** | P1 | I-2 design |
+| Q40 | Scope of the Gu and resource content catalog **(new)** **(DECIDED 2026-12-14, S29: Expanded A)** | P1 | — |
 
 Also open from earlier records and still relevant: RFC-0005 §9 items 2–7 (refinement contest, bonds after death, capacity, species customization, NPC generation, ascension) and RFC-0006 §7 items 1–6. Q3–Q6, Q11–Q17 and Q28 together resolve most of them.

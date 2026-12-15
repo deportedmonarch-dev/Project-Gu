@@ -55,3 +55,12 @@ Parallel work does not need the systems built. It needs their **contracts agreed
 One integration owner reviews every change to a gated interface and records it here.
 
 **Production freeze sequence (review R6, Q2).** Contracts are frozen per consumer, not all at once: K-A (I1, I2, I9, I17 for Track A) and K-B (I10, I11 and address allocation for Track B) on the first days, then the rest when their first consumer starts. Owners, the four serialized shared areas and the semantic integration checks are in [25.2](25-PRODUCTION-HANDOFFS.md#252-contract-freeze-by-consumer-review-r6). That sequence supersedes the single contract step described above.
+
+## Freeze log
+
+| Date | Step | Contract | Commit | Owner | Notes |
+|---|---|---|---|---|---|
+| 2026-12-14 | K-A | I1 `IGuEssenceStock`, `IGuEssencePotency`; I2 `IGuCultivationState`, `IGuCultivationEvents`; I9 `IGuCultivationPacing`; I17 `IGuPersonalProgressionStore` with I7 `GU_ProgressionCultivationProficiency`; essence and progression save versions | `ef9f44e` (feature/c6-mortal-ladder) | Track A | Fixed-point essence units (10⁹ per essence); reservations by caller-supplied ID. Ascension event kinds are defined in Track A's enum and emitted by Track B (K-D). I17 values are scalar per pawn and Def; keyed knowledge (for example individual recipes) will need an additive extension when its consumer starts (Chunk 8) |
+| 2026-12-14 | K-B | I10 `IGuImmortalEnvironment`, `IGuImmortalEnvironments`, `IGuImmortalLedger`; I11 `IGuImmortalTransfers`; address allocation `IGuImmortalAddressAllocator` | `6269477` (feature/immortal-environment) | Track B; the allocator's implementation in `GuUndergroundAddressLayer` is reviewed by the integration owner | Five independent properties as in 18.3.1; allowance, materialization and settlement semantics as in 18.3.2–18.3.3 |
+
+**Join point between the tracks.** Track A identifies pawns by the stable save load ID (`Pawn.GetUniqueLoadID()`). Track B holds `Pawn` references. Wherever Track B consumes Track A's events (ascension, K-D), it matches on `GetUniqueLoadID()` of its owner. Neither contract changes for this.
