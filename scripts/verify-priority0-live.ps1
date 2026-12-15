@@ -535,6 +535,7 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6breakthrough=exercise'
             Add-Launch $unit 'reload' $false $false '-guclanstart -guc6breakthrough=reload'
             Add-Launch $unit 'visual' $false $true '-guclanstart -guc6breakthrough=visual'
+            Add-Launch $unit 'consequences' $false $false '-guclanstart -guc6breakthrough=consequences'
             & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore -WithBreakthroughChecks
             continue
         }

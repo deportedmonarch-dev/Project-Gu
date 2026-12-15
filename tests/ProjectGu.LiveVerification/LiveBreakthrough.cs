@@ -23,6 +23,7 @@ public sealed partial class LiveLifecycleChecks
         {
             case "exercise": Run(ExerciseBreakthrough, stage); break;
             case "reload": Run(VerifyBreakthroughReload, stage); break;
+            case "consequences": Run(VerifyBreakthroughConsequences, stage); break;
             case "visual":
                 shotFolderName = "breakthrough-screenshots";
                 Directory.CreateDirectory(ShotFolder);
@@ -114,6 +115,7 @@ public sealed partial class LiveLifecycleChecks
         Find.CameraDriver.SetRootPosAndSize(pawn.DrawPos, 14f);
         InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Aperture));
         TickUntil(() => aperture.Breakthrough.Value.Progress > evidence.Session.Progress + 2, 1250, "Cracks continue to spread after reload");
+        TickUntil(() => pawn.IsHashIntervalTick(85), 90, "Capture a visible assault pulse and its progress bar");
         foreach (var wait in Shot("01-assault-and-cracks")) yield return wait;
 
         var meal = ThingMaker.MakeThing(ThingDefOf.MealSimple);
@@ -127,10 +129,76 @@ public sealed partial class LiveLifecycleChecks
         Check(aperture.Breakthrough.Value.Progress < cracks && aperture.Breakthrough.Value.AttemptId == evidence.Session.AttemptId,
             "The same attempt resumes with repaired cracks");
         Find.CameraDriver.SetRootPosAndSize(pawn.DrawPos, 14f);
+        TickUntil(() => pawn.IsHashIntervalTick(85), 90, "Capture the resumed assault pulse");
         foreach (var wait in Shot("03-return-to-assault")) yield return wait;
         TickUntil(() => aperture.Breakthrough is { Status: GuCultivationSessionStatus.Resolved }, 18000, "The resumed assault resolves");
         Check(aperture.Breakthrough is { Outcome: GuCultivationSessionOutcome.Succeeded }, "The nourished wall shatters after the pause");
         foreach (var wait in Shot("04-wall-shattered")) yield return wait;
         AssertNoErrors("breakthrough-visual");
+    }
+
+    private static void VerifyBreakthroughConsequences()
+    {
+        var (pawn, aperture, evidence) = RestoredBreakthrough();
+        var stock = aperture.PrimevalEssence;
+        const long unit = IGuEssenceStock.UnitsPerEssence;
+        Check(pawn.mindState.mentalStateHandler.TryStartMentalState(MentalStateDefOf.Wander_Sad, forced: true, transitionSilently: true),
+            "Started a native mental break during the assault");
+        TickUntil(() => aperture.Breakthrough is { Status: GuCultivationSessionStatus.Paused, Reason: "mental break" },
+            500, "A mental break interrupts concentration without resolving the attempt");
+        pawn.MentalState.RecoverFromState();
+        pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+        TickUntil(() => aperture.Breakthrough is { Status: GuCultivationSessionStatus.Active }, 600,
+            "The same assault resumes after the mental state ends");
+        int integrityEvents = 0;
+        ((IGuCultivationEvents)aperture).Changed += change =>
+        {
+            if (change.Kind == GuCultivationEventKind.IntegrityChanged && change.AttemptId == evidence.Session.AttemptId)
+                integrityEvents++;
+        };
+        TickUntil(() => aperture.Breakthrough.Value.Progress > aperture.Breakthrough.Value.RequiredProgress / 2,
+            5500, "Prepared a cracked wall before native incapacitation");
+        var anesthesia = pawn.health.AddHediff(HediffDefOf.Anesthetic);
+        TickUntil(() => aperture.Breakthrough is { Outcome: GuCultivationSessionOutcome.DamagingFailure }, 500,
+            "Incapacitation under pressure causes damaging backlash");
+        Check(integrityEvents == 1 && aperture.ApertureIntegrity < 1 && aperture.WallNourishment == evidence.Nourishment,
+            "Backlash damages integrity once without erasing nourishment");
+        pawn.health.RemoveHediff(anesthesia);
+
+        var lowQuality = new GuEssenceQuality(1, GuMinorStage.Initial);
+        Check(stock.TryDeposit(lowQuality, 2 * unit), "Seeded a distinct low quality to measure leakage");
+        double damagedIntegrity = aperture.ApertureIntegrity;
+        TickUntil(() => stock.UnitsAt(lowQuality) < 2 * unit && aperture.ApertureIntegrity > damagedIntegrity, 1500,
+            "Damaged integrity leaks essence and recovers once the pawn is able");
+
+        Check(stock.TrySpend(stock.TotalUnits, default) && stock.TryDeposit(lowQuality, 70 * unit),
+            "Prepared low-quality stock that cannot overcome the wall on its own");
+        var stoneCell = FindTargetCell(pawn.Map, pawn.Position, 1, 4, emptyCell: true);
+        GenSpawn.Spawn(MakeStack(1), stoneCell, pawn.Map);
+        int stones = PhysicalStoneCount();
+        GuStoneAbsorption.Settings.TreasuryReserve = stones - 1;
+        pawn.needs.food.CurLevelPercentage = 1;
+        pawn.needs.rest.CurLevelPercentage = 1;
+        Check(GuApertureActions.Breakthrough(pawn, aperture, allowStones: true).Execute(out _), "Started a prepared assault with stone resupply");
+        string resuppliedAttempt = aperture.Breakthrough.Value.AttemptId;
+        TickUntil(() => PhysicalStoneCount() == stones - 1, 28000, "The pawn fetches and absorbs an authorized stone during the attempt");
+        Check(aperture.Breakthrough is { Outcome: GuCultivationSessionOutcome.None } session
+            && session.AttemptId == resuppliedAttempt && stock.UnitsAt(PeakQuality) > 0,
+            "The stone produced current-stage essence while the same attempt remained unresolved");
+        Check(stock.TrySpend(stock.TotalUnits, default), "Exhausted the remaining stock to exercise a wall that holds");
+        GuStoneAbsorption.Settings.SetForPawn(pawn.GetUniqueLoadID(), new(true, true, 1, 0, GuEssenceSpendOrder.LowestFirst));
+        double integrity = aperture.ApertureIntegrity;
+        TickUntil(() =>
+        {
+            // Keep native needs stable so they cannot replenish the sea during this deliberately exhausted case.
+            pawn.needs.food.CurLevelPercentage = 1;
+            pawn.needs.rest.CurLevelPercentage = 1;
+            return aperture.Breakthrough is { Status: GuCultivationSessionStatus.Resolved };
+        }, GenDate.TicksPerDay + 8000, "A stalled assault resolves when sustained pressure cannot overcome recovery");
+        Check(aperture.Breakthrough is { Outcome: GuCultivationSessionOutcome.OrdinaryFailure }
+            && aperture.WallNourishment == evidence.Nourishment && aperture.ApertureIntegrity >= integrity
+            && aperture.CultivationState == new GuCultivationState(1, GuMinorStage.Peak),
+            "Ordinary failure loses paid resources and cracks while preserving rank, nourishment and integrity");
+        AssertNoErrors("breakthrough-consequences");
     }
 }

@@ -22,7 +22,9 @@ namespace ProjectGu.Jobs
             {
                 var aperture = GuApertureActions.FindAperture(pawn);
                 if (aperture?.BreakthroughStoneReady != true) return false;
-                breakthroughAttemptId = aperture.Breakthrough?.AttemptId;
+                string activeAttemptId = aperture.Breakthrough?.AttemptId;
+                if (breakthroughAttemptId != null && breakthroughAttemptId != activeAttemptId) return false;
+                breakthroughAttemptId = activeAttemptId;
             }
             return GuStoneAbsorption.Refusal(pawn, job.GetTarget(Stone).Thing, ManualAllocation, carried: false) == null
                 && pawn.Reserve(job.GetTarget(Stone), job, 1, 1, null, errorOnFailed);

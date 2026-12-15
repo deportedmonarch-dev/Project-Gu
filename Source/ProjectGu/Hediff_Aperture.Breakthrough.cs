@@ -70,9 +70,9 @@ namespace ProjectGu
             return null;
         }
 
-        internal bool TryStartBreakthrough(bool allowStones)
+        internal bool TryStartBreakthrough(bool allowStones, string methodId = OrdinaryMethod)
         {
-            if (BreakthroughRefusal() != null) return false;
+            if (string.IsNullOrWhiteSpace(methodId) || BreakthroughRefusal() != null) return false;
             var rules = GuBreakthroughDef.Current;
             int now = Find.TickManager.TicksGame;
             double nourishment = (double)wallNourishment / WallGoal;
@@ -81,7 +81,7 @@ namespace ProjectGu
                 "mortal-breakthrough", "assault", GuCultivationSessionStatus.Active, 0, resistance, now, now);
             (breakthrough ??= new()).Attempt = new GuBreakthroughAttemptSave
             {
-                Session = snapshot, SourceRank = Rank, SourceStage = stage, MethodId = OrdinaryMethod,
+                Session = snapshot, SourceRank = Rank, SourceStage = stage, MethodId = methodId,
                 AllowStones = allowStones, LastImprovementTick = now
             };
             PublishBreakthroughEvent(SessionChanged, new GuCultivationSessionEvent(GuCultivationSessionEventKind.Started, null, snapshot));
@@ -94,7 +94,10 @@ namespace ProjectGu
                 || string.IsNullOrWhiteSpace(reason)) return false;
             var before = attempt.Session;
             int now = Find.TickManager.TicksGame;
-            attempt.Session = before with { Status = GuCultivationSessionStatus.Paused, Reason = reason, SettledThroughTick = now };
+            // A partial pulse spends nothing. The wall still repairs through those elapsed ticks.
+            double repair = GuBreakthroughDef.Current?.Repair(attempt.SourceRank, Math.Max(0, now - before.SettledThroughTick)) ?? 0;
+            attempt.Session = before with { Status = GuCultivationSessionStatus.Paused, Reason = reason, SettledThroughTick = now,
+                Progress = Math.Max(0, before.Progress - repair) };
             PublishBreakthroughEvent(SessionChanged, new GuCultivationSessionEvent(GuCultivationSessionEventKind.Paused, before, attempt.Session));
             return true;
         }
@@ -103,8 +106,9 @@ namespace ProjectGu
         {
             if (breakthrough?.Attempt is not { } attempt || attempt.Session.Status != GuCultivationSessionStatus.Paused
                 || InterruptionReason(pawn) != null || GuBreakthroughDef.Current is not { } rules) return false;
-            SettlePausedBreakthrough(attempt, rules, Find.TickManager.TicksGame);
-            if (!attempt.Unresolved) return false;
+            int now = Find.TickManager.TicksGame;
+            if (TimedOut(attempt, now)) return false;
+            SettlePausedBreakthrough(attempt, rules, now);
             var before = attempt.Session;
             attempt.Session = before with { Status = GuCultivationSessionStatus.Active, Reason = null };
             PublishBreakthroughEvent(SessionChanged, new GuCultivationSessionEvent(GuCultivationSessionEventKind.Resumed, before, attempt.Session));

@@ -15,9 +15,9 @@ namespace ProjectGu.Jobs
 
         protected override Job TryGiveJob(Pawn pawn)
         {
-            if (Hediff_Aperture.InterruptionReason(pawn) != null
+            if (!pawn.IsColonistPlayerControlled
                 || GuApertureActions.FindAperture(pawn) is not { HasUnresolvedBreakthrough: true } aperture
-                || AssaultJob == null) return null;
+                || AssaultJob == null || Hediff_Aperture.InterruptionReason(pawn) != null) return null;
             if (aperture.BreakthroughStoneReady && FindStone(pawn) is { } stone && StoneJob is { } stoneJob)
             {
                 var absorption = JobMaker.MakeJob(stoneJob, stone);
@@ -74,7 +74,7 @@ namespace ProjectGu.Jobs
                     Color.Lerp(new Color(0.5f, 0.85f, 0.94f), new Color(1f, 0.75f, 0.35f), cracks));
                 FleckMaker.ThrowMicroSparks(pawn.DrawPos, pawn.Map);
             };
-            assault.WithProgressBar(TargetIndex.None, CrackFraction);
+            assault.WithProgressBar(TargetIndex.None, CrackFraction, offsetZ: 0.95f, alwaysShow: true);
             yield return assault;
         }
 
