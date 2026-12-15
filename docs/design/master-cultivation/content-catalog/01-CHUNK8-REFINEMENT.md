@@ -42,10 +42,10 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
    - **Station / Workbench Refinement (`[A]`, grounded in `[C·V 829, 831]`):** Uses a dedicated **Refinement Hearth / Workbench** (`[A]`) for multi-material, vessel, or temperature-controlled recipes (`Four Flavors Liquor Worm`, batch `Vitality Leaf` / `Little Light` / `Water Light` styles, non-vital auxiliary preparation). Allows higher success rate, temperature/medium control, or auxiliary material prep (`[A]`).
    - **Environmental Modifier (`[C·V 156]`):** Outdoor night/moonlight exposure (`Moonscar Gu`), spirit-spring qi proximity (`[I]`), or terrain/water proximity (`Water Shield Gu` `[A]`). Modifies success rate or reduces stone cost (`[A]`).
    - **Reverse Refinement (`[C·V 113]`):** Using `Revert Gu` to split a Rank 2 fused Gu back into its Rank 1 ingredient Gu (`[C·V 113]`).
-2. **Failure Outcomes & Vital-Gu Protection (`[C·V 106, 155, 494]`, CR8, CR16):**
-   - **Primeval stones & non-Gu materials consumed:** Always lost on failure (`[C·V 99, 106, 121]`).
-   - **Vital Gu (`[C·V 106, 494]`):** **Never dies** from refinement failure while the cultivator lives; becomes **injured / dormant** (recovering over ~3 in-game days `[C·V 106]`; retrying while injured sharply lowers success rate `[C·V 106]`).
-   - **Non-vital Gu ingredients (`[C·V 106, 121, 155]`):** On ordinary failure, each non-vital Gu ingredient rolls independently to either **survive injured** (~3-day recovery `[C·V 106]`) or **dissipate/die permanently** (e.g., one `Little Light Gu` died while the other and `Moonlight Gu` survived injured in `[C·V 106]`; `Water Shield Gu` died in `[C·V 155]`).
+2. **Method-Dependent Failure Outcomes & Vital-Gu Protection (`[C·V 106, 121, 155, 494, 831]`, `CR8`, `CR16`, `Q9`, `Q20`, `C4`):** Outcomes depend on the **refinement method** (full breakdown in `04 §3`), replacing any single universal failure rule (`C4`):
+   - **Primeval stones, catalysts & method reagents:** In **Personal Consciousness Fusion** (`[C·V 99, 106, 155]`), active primeval stones and consumable reagents are lost; in **Sequential Vessel-Immersion** (`[C·V 121]`), only stones and liquids **poured up to the failed stage** are lost (`unpoured subsequent jars stay intact [A]`); in **Station / Batch bills** (`[C·V 831]`), only the active hearth charge / failed unit is lost (`batch-split salvage [C·V 831]` / queued batches preserved `[A]`); in **Single-Gu Will Enforcement** (`[impl]`), only incremental `essenceSpent` / work is wasted (`[impl]`); in **Reverse Refinement (`Revert Gu`)**, spent stones are lost while `Revert Gu` and the target Rank 2 Gu survive without partial splitting (`[A]`).
+   - **Vital Gu (`[C·V 106, 494]`, `Q9`):** Protected during **failed applicable refinement** with persistent `GuRecord` identity and meaningful backlash: while the cultivator lives, an applicable refinement failure leaves the vital Gu **injured / dormant** (~3-day recovery `[C·V 106]`; retrying while injured sharply lowers success rate `[C·V 106]`), rather than blanket immunity outside refinement or deliberate self-destruction (`[C·V 494]`).
+   - **Non-vital Gu ingredients (`[C·V 106, 121, 155]`):** On fusion/immersion failure, each non-vital Gu ingredient rolls independently to either **survive injured** (~3-day recovery `[C·V 106]`) or **dissipate/die permanently** (e.g., one `Little Light Gu` died while the other and `Moonlight Gu` survived injured in `[C·V 106]`; `Water Shield Gu` died in `[C·V 155]`).
    - **Essence & Mental/Soul Backlash (`[C·V 99, 121, 831]`):** Wastes session essence/work; high-strain or toxic/soul failures inflict temporary exhaustion or mental-fatigue hediff (`[A]`, grounded in `[C·V 121, 831]`).
 3. **Success Modifiers (`[C·V 99, 156, 829, 831]`):**
    - **Refinement Proficiency & Attainment (`I17`):** Scales base success and multitasking capacity (`[C·V 99, 831]`).
@@ -93,12 +93,12 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.1 Little Light Gu (`GU_LittleLightGu`)
 - **Rank, Path & Canon:** Rank 1, Light Path (`[C·V 62, 63, 106]`).
-- **Diet & Feeding:** `[R]` Diet not stated in Chapters 62–106. `[A]` Luminous/mineral feed: `1× GU_MoonOrchidPetals` or `1× Glowpod / RawFungus` every `3` days (or `0.1` primeval stone dust equivalent `[A]`) so colonies without Moon Orchids can still keep spares for Moonglow attempts.
+- **Diet & Feeding:** `[R]` Diet not stated in Chapters 62–106. `[A]` Luminous/botanical feed using existing Core/mod items: `1× GU_MoonOrchidPetals` or `1× Jade` every `3` days (`[A]`; was: `1× Glowpod / RawFungus` or `0.1 primeval stone dust`; `C6`) so colonies without Moon Orchids can still keep spares for Moonglow attempts.
 - **Abilities & Users:** Passive/linked combat support (`[C·V 63, 106]`): while held in the same aperture alongside `GU_MoonlightGu`, doubles `GU_Moonblade` damage (`+100%` `[C·V 63, 106]`); multiple Little Light Gu do **not** stack (`[C·V 106]`). Used by Rank 1–2 Moon Path combatants and apprentices (`[C·V 62, 63]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` No ingredient list given in Ch. 62–106.
-  - *Proposed `[A]` Recipe (Station / Light-focus):* `10× Glowstone / Steel + 2× Moon Orchid Petals + 25 Primeval Stones` (`[A]`, Work `4000`, `GU_RefinementWorkbench` `[A]`).
-  - *Failure outcome:* Consumes stones and petals/materials; `25%` minor essence exhaustion `[A]`.
+  - *Proposed `[A]` Recipe (Station / Light-focus):* `10× Steel + 2× Jade + 2× GU_MoonOrchidPetals + 25 Primeval Stones` (`[A]`, Work `4000`, planned Chunk 8 `Refinement Workbench` `[A]`; was: `10× Glowstone / Steel`; `C6`).
+  - *Failure outcome (`C4` Station method):* Consumes active cauldron batch (`Steel`/`Jade`/petals/stones in progress) and inflicts minor essence exhaustion `[A]`; unstarted queued bills stay intact (`[A]`, `C4`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`), though weak standalone; Rank 1 aperture can activate freely (`[C·V 62]`); Rank 2+ activates at reduced essence cost (`MC8`).
 - **Wild Sources & Habitat:** `[A]` Rare wild presence at Moon Orchid caverns (`GU_AuthoredMoonOrchidSpring` minor cohort `[A]`) or light-exposed rock outcrops `[A]`; canonically stocked in clan Gu storage rooms (`[C·V 62]`) and caravan shops (`[C·V 106]`).
 - **Managed Production:** `[A]` Refined in batches at the workshop once recipe is unlocked, or purchased from traders (`[C·V 106]`).
@@ -225,7 +225,7 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 105, 121, 326]`):* **`2× GU_LiquorWorm` + `4× Distinct Wines` (`Redberry Wine` [sour], `Golden Honey Wine` [sweet], `Bitter Shell Wine` [bitter], `White Grains Liquid` [spicy]) + `~400+` Primeval Stones** (`[C·V 121]`).
   - *Method (`[C·V 121]`):* **Sequential Vessel-Immersion Refinement** — the two Liquor Worms fuse inside the first wine jar; as ~100 stones shrink the light ball, each subsequent wine is poured in to swell and sustain the reaction until all four wines are consumed (`[C·V 121]`). Needs a **Refinement Station / Vat** (`[A]`) or dedicated jars.
-  - *Failure outcome (`[C·V 121]`):* Stones and poured wines are lost; the Liquor Worms suffer serious injury or one dies (`[C·V 121]`; vital `Liquor Worm` protected `[C·V 106]`).
+  - *Failure outcome (`[C·V 121]`, `C4` Sequential Vessel-Immersion method):* Stones spent so far and **wines poured up to the failed stage** are lost (`unpoured subsequent wine jars remain intact` `[A]`, `C4`); the non-vital `Liquor Worm` ingredients roll injury (`3d`) or permanent loss (`[C·V 121]`), while a **vital `Liquor Worm`** is protected per `Q9` (`survives injured/dormant`, `[C·V 106, 121]`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`). Only operates on Rank 2 primeval essence (`[C·V 121, 326]`).
 - **Wild Sources & Habitat:** `[I]` Artificial fusion (`[C·V 121]`); not wild.
 - **Managed Production:** Refined via recipe (`[C·V 121]`); itself is the ingredient (`×2`) for Rank 3 **Seven Fragrances Liquor Worm** (`[C·V 326]`).
@@ -241,7 +241,7 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.8 Nine Leaf Vitality Grass (`GU_NineLeafVitalityGrass`)
 - **Rank, Path & Canon:** Rank 2, Wood Path (`[C·V 106, 112]`).
-- **Diet & Feeding:** `[C·V 106]` **Only water and sunlight** — **virtually zero primeval stone upkeep** (`[C·V 106]`). `[A]` Exempt from stockpile food consumption when pawn has daylight/water access (`[A]`, or `1× Clean Water / RawPlant` fallback if sealed indoors `[A]`).
+- **Diet & Feeding:** `[C·V 106]` **Only water and sunlight** — **virtually zero primeval stone upkeep** (`[C·V 106]`). `[A]` Exempt from stockpile food consumption when pawn has daylight/natural moisture (`unroofed` daylight / rainfall or river/`GU_SpiritSpring` cell proximity `[A]`), or `1× RawBerries / MedicineHerbal` (`Healroot`) botanical fallback if sealed indoors (`[A]`; was: `1× Clean Water / RawPlant`; `C6`).
 - **Abilities & Users:** Stored as a green grass tattoo on the palm (`[C·V 106]`). By channeling Rank 2 primeval essence (`20%` per leaf; `~4` stones/half-day for 9 leaves `[C·V 106, 112]`), regrows up to **9× `Vitality Leaf` (Rank 1)** which are plucked (`minor pain moodlet/scratch` `[C·V 106, A]`). Used by clan economic/medical specialists (`5` clan-owned grasses in Gu Yue village `[C·V 106]`) and self-reliant cultivators (`[C·V 112]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` No mortal ingredient recipe given in Ch. 106/112; inherited or clan-held (`[C·V 106]`).
@@ -288,8 +288,8 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Abilities & Users:** Must first be **surgically grafted onto the cultivator's severed ear** (`[C·V 128]`; excruciating pain unless paired with numbing/anesthetic Gu or medical herbs `[C·V 128]`, adapts over 1 day `[C·V 129]`). Once grafted, channeling essence extends sensing roots into earth/stone walls to **hear all movement, heartbeats, and underground/stealthed threats within `300 paces`** (`[C·V 129]`), rivaling Rank 3 recon Gu (`[C·V 128]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Found preserved in an `Earth Treasury Flower Gu` in Ch. 128; no ingredient recipe given.
-  - *Proposed `[A]` Recipe (Station + Botanical):* `1× Earth Treasury / Spirit Grass + 6× Dried Ginseng + 60 Primeval Stones` (`[A]`, plus mandatory surgical graft bill/action to activate `[C·V 128]`).
-  - *Failure outcome:* Refinement failure loses ginseng/stones; **grafting failure** (or unanesthetized graft) inflicts severe pain/bleed hediff (`[C·V 128, A]`).
+  - *Proposed `[A]` Recipe (Station + Botanical):* `1× GU_SpiritGrass + 6× Dried Ginseng + 60 Primeval Stones` (`[A]`; was: `1× Earth Treasury / Spirit Grass`; `C6`, plus mandatory surgical graft bill/action to activate `[C·V 128]`).
+  - *Failure outcome (`C4` Station / Graft):* Active cauldron batch (`Dried Ginseng` / `GU_SpiritGrass` / stones) is consumed on refinement failure (`queued stock untouched`, `C4`); **grafting failure** (or unanesthetized graft) inflicts severe pain/bleed hediff (`[C·V 128, A]`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`), though locked to one cultivator once grafted (`[C·V 128]`). Rank 2 standard (`[C·V 129]`).
 - **Wild Sources & Habitat:** `[I]` Rare wild/inheritance botanical Gu (`[C·V 128]`).
 - **Managed Production:** `[A]` Refined via rare botanical recipe + **Ginseng farming/foraging** (`GU_Ginseng` `[A]`, forest biomes & herbalists `[C·V 128]`).
@@ -305,12 +305,12 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.11 Tusita Flower (`GU_TusitaFlower`)
 - **Rank, Path & Canon:** Rank 3, Wood / Space `[I]` Storage Gu (`[C·V 160, 163]`).
-- **Diet & Feeding:** `[R]` Diet not explicitly stated in Ch. 160/163. `[A]` `2× GU_MoonOrchidPetals` or `2× Dried Ginseng / RawPlant` every `20` days (`[A]`, Rank 3 long-interval feeding `[C·V 100]`).
-- **Abilities & Users:** Shaped like a red lantern with three thick green leaves (`[C·V 160]`). Stores **non-living items** (food rations, dried meat, spare clothing, healing salves, primeval stones, wine jars, loot `[C·V 160, 163]`), eliminating physical carry weight and keeping travel supplies compact (`[C·V 163]`). Used by Rank 2–4 expedition leaders, merchants, and lone cultivators (`[C·V 160, 163]`).
+- **Diet & Feeding:** `[R]` Diet not explicitly stated in Ch. 160/163. `[A]` `2× GU_MoonOrchidPetals` or `2× Dried Ginseng / MedicineHerbal` (`Healroot`) every `20` days (`[A]`, Rank 3 long-interval feeding `[C·V 100]`; was: `RawPlant`; `C6`).
+- **Abilities & Users:** Shaped like a red lantern with three thick green leaves (`[C·V 160]`). Stores **non-living items** (food rations, dried meat, spare clothing, healing salves, primeval stones, wine jars, loot `[C·V 160, 163]`), eliminating physical carry weight and keeping travel supplies compact (`[C·V 163]`). Used by Rank 2–4 expedition leaders, merchants, and lone cultivators (`[C·V 160, 163]`). **Identity & Custody (`C7`):** `Tusita Flower` itself remains a single `GuRecord` owned by its refiner; stored non-living goods and dormant Gu (`GU_DormantGu`) live inside an isolated `ThingOwner` container keyed to the flower's `GuRecord` ID (`I5` containment boundary `[A]`). **Placing a dormant Gu or item inside `Tusita Flower` NEVER transfers `GuRecord` ownership or allegiance** (`IM7`: containment/residence never grants allegiance) and preserves each contained individual's `GuRecord` identity and state (`C7`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Chosen from Gu Yue clan vault in Ch. 160; no ingredient recipe given.
-  - *Proposed `[A]` Recipe (Station):* `1× Earth Treasury Flower / Spirit Grass + 10× Jade + 10× Steel/Cloth + 120 Primeval Stones` (`[A]`, requires Rank 3 essence or high Rank 2 + stones `[A]`).
-  - *Failure outcome:* Materials and stones consumed `[A]`.
+  - *Proposed `[A]` Recipe (Station):* `1× GU_SpiritGrass + 10× Jade + 10× Cloth + 120 Primeval Stones` (`[A]`, requires Rank 3 essence or high Rank 2 + stones `[A]`; was: `1× Earth Treasury Flower / Spirit Grass + 10× Steel/Cloth`; `C6`).
+  - *Failure outcome (`C4` Station method):* Consumes active cauldron charge (`GU_SpiritGrass`/Jade/Cloth/stones); queued stock untouched (`C4`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`), though usually held as a utility tool. **Rank 2 cultivators CAN hold and activate it** (`[C·V 160, 163]` — Fang Yuan uses it immediately at Rank 3 initial/later Rank 2-3 logistics) at slightly higher essence cost (`MC8`).
 - **Wild Sources & Habitat:** `[I]` Vault/inheritance/rare caravan item (`[C·V 160]`).
 - **Managed Production:** `[A]` Workshop refinement once recipe unlocked.
@@ -326,12 +326,12 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.12 Water Shield Gu (`GU_WaterShieldGu`)
 - **Rank, Path & Canon:** Rank 2, Water Path (`[C·V 155]`, also noted as an *aqua defense Gu* in Ch. 155).
-- **Diet & Feeding:** `[R]` Not stated in Ch. 155. `[A]` `2× Clean Water / Fish` (or `RawRice/Plant` + water proximity `[A]`) every `14` days (`[A]`).
+- **Diet & Feeding:** `[R]` Not stated in Ch. 155. `[A]` `2× Beer` or `2× RawRice / GU_SpiritGrass` (or natural river / `GU_SpiritSpring` proximity `[A]`) every `14` days (`[A]`; was: `2× Clean Water / Fish`; `C6`).
 - **Abilities & Users:** Projects a Rank 2 water-barrier shield against incoming physical and elemental hits (`[I]`). Crucially serves as the **required second Rank 2 ingredient** for **Sky Canopy Gu** (`[C·V 155]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Exchanged via clan battle merits in Ch. 155; no ingredient recipe given.
-  - *Proposed `[A]` Recipe (Station / Water-side):* `1× GU_StoneSkinGu (or Beast Skin Gu) + 4× Fish/Water + 60 Primeval Stones` (`[A]`, bonus success near river/spirit spring water `[A]`).
-  - *Failure outcome:* Materials and stones lost; ingredient Gu injured or dies `[A]`.
+  - *Proposed `[A]` Recipe (Station / Water-side):* `1× GU_StoneSkinGu + 5× Jade + 60 Primeval Stones` (`[A]`, bonus success near river or `GU_SpiritSpring` water `[A]`; was: `(or Beast Skin Gu) + 4× Fish/Water`; `C6`).
+  - *Failure outcome (`C4` Station + Environmental):* Active cauldron stones and Jade consumed; terrain/spring anchor is unaffected (`C4`); `GU_StoneSkinGu` rolls `3d` injury or permanent loss (`Q9` protected if vital Gu `[A]`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`); Rank 2 standard (`MC8`).
 - **Wild Sources & Habitat:** `[A]` Riverbank / spring water habitats (`GU_NaturalSpringBank` rare aquatic cohort `[A]`) and clan merit exchanges (`[C·V 155]`).
 - **Managed Production:** `[A]` Refined at workshop or bought from clan/caravan traders.
@@ -347,7 +347,7 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.13 Sky Canopy Gu (`GU_SkyCanopyGu`)
 - **Rank, Path & Canon:** Rank 3, Water / Earth Defense (`[C·V 155, 162]`).
-- **Diet & Feeding:** `[R]` Not stated in Ch. 155/162. `[A]` `10× Jade + 2× Clean Water/Fish` every `25` days (`[A]`, following `[C·V 100]` Rank 3 ~monthly interval).
+- **Diet & Feeding:** `[R]` Not stated in Ch. 155/162. `[A]` `10× Jade + 2× GU_SpiritGrass` (plus optional water/spring proximity `[A]`) every `25` days (`[A]`, following `[C·V 100]` Rank 3 ~monthly interval; was: `2× Clean Water/Fish`; `C6`).
 - **Abilities & Users:** Manifests a thick **milky-white crystal light armor** enveloping the cultivator's full body (`[C·V 155, 162]`). Completely blocks swarms of venomous insects/centipedes and absorbs massive melee/beast-king blows (`[C·V 162]`), draining primeval essence continuously under heavy attack (`[C·V 162]`). Capstone Rank 3 defense for elders and expedition bosses (`[C·V 155, 162]`).
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 155]`):* **`1× White Jade Gu` + `1× Water Shield Gu` (or Aqua Defense Gu) + Primeval Stones** (`~200–300` stones `[A]`).
@@ -368,12 +368,12 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.14 Digital Shade Gu (`GU_DigitalShadeGu`)
 - **Rank, Path & Canon:** Rank 2, Information Path (`[C·V 156, 157]`).
-- **Diet & Feeding:** `[C·V 156]` Explicitly fed by the **clan** while owned by the Secret Hall elder (`[C·V 156]`); low-cost maintenance (`[C·V 156]` notes it is "easier to refine and had a low cost"). `[A]` `1× Ink/Wood/Paper` or `1× Moon Orchid Petals` every `14` days (`[A]`).
-- **Abilities & Users:** Fist-sized silkworm with colourful glass-like compound eyes (`[C·V 156]`), color-coded by stored recipe rank (green=Rank 1, red-black=Rank 2, white=Rank 3, orange/yellow=Rank 4, purple=Rank 5 `[C·V 156, 157]`). Injecting primeval essence projects stored recipes onto white jade plates (`[C·V 156]`). **Can be borrowed without changing custody/allegiance** when the owner's will permits (`[C·V 156, 157]`). Directly implements Chunk 8 **recipe knowledge storage & transcription (`I17`, `CR12`)** alongside books like `GU_AncestralMoonlightManual`.
+- **Diet & Feeding:** `[C·V 156]` Explicitly fed by the **clan** while owned by the Secret Hall elder (`[C·V 156]`); low-cost maintenance (`[C·V 156]` notes it is "easier to refine and had a low cost"). `[A]` `1× GU_MoonOrchidPetals` or `1× Cloth / WoodLog` every `14` days (`[A]`; was: `1× Ink/Wood/Paper`; `C6`).
+- **Abilities & Users:** Fist-sized silkworm with colourful glass-like compound eyes (`[C·V 156]`), color-coded by stored recipe rank (green=Rank 1, red-black=Rank 2, white=Rank 3, orange/yellow=Rank 4, purple=Rank 5 `[C·V 156, 157]`). Injecting primeval essence projects stored recipes onto white jade plates (`[C·V 156]`). **Identity & Custody (`C7`):** `Digital Shade Gu` remains a single `GuRecord` owned exclusively by its refiner or clan elder/institution (`[C·V 156]`); **borrowing (`[C·V 156, 157]`) grants temporary read/projection activation permission via `IGuAccessPolicy` (`I8`) without transferring `GuRecord` ownership or changing will/allegiance** (`owner retains full custody & recall rights` `[C·V 156, 157]`), while transcribed recipes copy into the borrower's `I17` personal recipe store (`PA-3`). Directly implements Chunk 8 **recipe knowledge storage & transcription (`I17`, `CR12`)** alongside books like `GU_AncestralMoonlightManual`.
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Noted as easy/low-cost to refine (`[C·V 156]`), exact ingredients unstated.
-  - *Proposed `[A]` Recipe (Station):* `2× Glowpod/Insect + 5× Jade + 40 Primeval Stones` (`[A]`, `GU_RefinementWorkbench`).
-  - *Failure outcome:* Materials and stones lost `[A]`.
+  - *Proposed `[A]` Recipe (Station):* `5× Cloth + 5× Jade + 40 Primeval Stones` (`[A]`, planned `Refinement Workbench`; was: `2× Glowpod/Insect`; `C6`).
+  - *Failure outcome (`C4` Station method):* Consumes active cauldron charge (`Cloth`/Jade/stones); queued materials and existing clan reference plates stay intact (`C4`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Poor vital-Gu choice (non-combat archive tool `[I]`). Rank 1–5 can project recipes if permitted (`[C·V 156]` shows rank-gated access by authority/will, not aperture rank!).
 - **Wild Sources & Habitat:** `[I]` Refined clan/sect tool (`[C·V 156]`).
 - **Managed Production:** Refined at workshop to transcribe and safeguard clan recipes (`[C·V 156]`).
@@ -389,12 +389,12 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 
 ### 4.15 Revert Gu (`GU_RevertGu`)
 - **Rank, Path & Canon:** Rank 2, Refinement Path (`[C·V 113]`).
-- **Diet & Feeding:** `[R]` Not stated in Ch. 113. `[A]` `2× Stone Chunks` or `1× Primeval Stone Dust` every `14` days (`[A]`, matches stone-like appearance `[C·V 113]`).
-- **Abilities & Users:** Palm-sized flat black oval stone with a blinking white-lined eye pattern (`[C·V 113]`). Executes **reverse-refinement (`CR15`)**: decomposes a fused **Rank 2 Gu** back into its **Rank 1 ingredient Gu** (e.g., `White Jade Gu` → `White Boar Gu` + `Jade Skin Gu` `[C·V 113]`). Used by refinement specialists, salvage workshops, and cultivators pivoting paths (`[I]`).
+- **Diet & Feeding:** `[R]` Not stated in Ch. 113. `[A]` `2× Natural Stone Chunks` (`ChunkSandstone`..`Marble`) or `1× GU_PrimevalStone` every `14` days (`[A]`, matches stone-like appearance `[C·V 113]`; was: `Primeval Stone Dust`; `C6`).
+- **Abilities & Users:** Palm-sized flat black oval stone with a blinking white-lined eye pattern (`[C·V 113]`). Executes **reverse-refinement (`CR15`)**: decomposes a fused **Rank 2 Gu** back into its **Rank 1 ingredient Gu** (e.g., `White Jade Gu` → `White Boar Gu` + `Jade Skin Gu` `[C·V 113]`). Used by refinement specialists, salvage workshops, and cultivators pivoting paths (`[I]`). **Identity & Custody (`C7`):** On successful reverse refinement, the **1 Rank 2 parent `GuRecord` ID is cleanly retired** in `GuIndividualRegistry` (preventing ghost claims), **2 distinct Rank 1 `GuRecord`s** are restored from provenance or minted cleanly (`[A]`) and **owned by the `Revert Gu` operator** (or spawned as unowned dormant items if run as unaligned disassembly `[A]`), while `Revert Gu` itself retains its unchanged `GuRecord` ID and owner custody (`C7`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` Sold by Jia Fu's caravan in Ch. 113; no ingredient recipe given.
-  - *Proposed `[A]` Recipe (Station):* `5× Granite/Marble + 1× Scar Rock Gu + 100 Primeval Stones` (`[A]`, `GU_RefinementWorkbench`).
-  - *Failure outcome:* Stones and materials lost `[A]`.
+  - *Proposed `[A]` Recipe (Station):* `5× ChunkGranite / ChunkMarble + 1× Scar Rock Gu + 100 Primeval Stones` (`[A]`, planned `Refinement Workbench`).
+  - *Failure outcome (`C4` Station & Reverse Refinement):* When **crafting `Revert Gu`** at a Station, active stones and chunks are lost while `Scar Rock Gu` rolls non-vital injury/loss (`Q9` if vital); when **operating `Revert Gu` in reverse refinement**, `Revert Gu` is NOT consumed (`retains identity`), spent activation stones are lost, and the target Rank 2 Gu remains intact/injured rather than half-decomposed (`conservation`; `C4`, `C7`).
 - **Vital-Gu & Rank-Gap (`MC8`):** Poor vital-Gu choice (utility tool `[I]`). Rank 2+ activates normally; Rank 1 pays rank-gap essence surcharge (`MC8`).
 - **Wild Sources & Habitat:** `[I]` Rare caravan trade item (`[C·V 113]`) or Refinement Path workshop product (`[A]`).
 - **Managed Production:** `[A]` Refined at workshop once unlocked.
@@ -413,10 +413,10 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 | Chunk 8 Content / Feature | Interfaces (`File 20`) | Existing Systems Reused |
 |---|---|---|
 | Fusion recipes consuming existing Gu (`Moonglow`, `Moonscar`, `White Jade`, `Four Flavors`, `Sky Canopy`) | `I1`, `I3`, `I4`, `I5` | `GuIndividualRegistry`, `GuRefinementProcess` (extended from will-only to recipe fusion) |
-| Reverse refinement (`Revert Gu`) | `I3`, `I5` | `GuIndividualRegistry` (retire parent ID, mint/restore component IDs cleanly) |
+| Reverse refinement (`Revert Gu`) | `I3`, `I5` | `GuIndividualRegistry` (retire Rank 2 parent ID cleanly; mint/restore 2 Rank 1 IDs owned by operator; `Revert Gu` keeps custody; `C7`) |
 | Vessel-immersion (`Four Flavors Liquor Worm`) & rank-2 conversion | `I1`, `I15`, `I16` | `GU_LiquorWorm`, `C6-D2` alcohol brewing, `GuFeeding` |
 | Environmental modifiers (`Moonscar` night moonlight / jade; `Water Shield` spring water) | `I3`, `I4` | `Building_GuSpiritSpring`, RimWorld sky/glow & terrain queries |
-| Recipe knowledge & borrowing (`Digital Shade Gu`) | `I8`, `I17` | `GU_AncestralMoonlightManual`, `Pawn Activity Architecture` (`PA-3`, `PA-9`) |
+| Recipe knowledge & borrowing (`Digital Shade Gu`) | `I8`, `I17` | `GU_AncestralMoonlightManual`, `IGuAccessPolicy` (`read-only projection, zero ownership transfer`; `C7`), `Pawn Activity Architecture` (`PA-3`, `PA-9`) |
 | `Nine Leaf Vitality Grass` → `Vitality Leaf` production | `I1`, `I15` | RimWorld medicine/tending, caravan trade, `Building_GuFeedingPillar` |
 | `Earth Communication Ear Grass` grafting & scouting | `I3`, `I5` | RimWorld surgery/hediffs, underground caverns, `GU_StealthScales` counterplay `[C·V 127]` |
-| `Tusita Flower` portable storage | `I5` | Caravan hauling, `GU_PrimevalStone` stack handling |
+| `Tusita Flower` portable storage | `I5` | Caravan hauling, isolated `ThingOwner` keyed to flower's `GuRecord` (`no custody/allegiance change on stored Gu`; `C7`) |

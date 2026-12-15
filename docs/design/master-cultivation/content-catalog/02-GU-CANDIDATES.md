@@ -104,8 +104,8 @@ Gate C planning catalog of **85 named mortal Gu (Ranks 1–5)** across cultivati
 | # | Name | Rank | Path | Canon | Role | Why Valued (`S27`) | Dependencies |
 |---|---|---|---|---|---|---|---|
 | 57 | **Beast Skin Gu** | 1 | Earth / Transformation | `[C·V 62]` | Common defense / Hub | Cheapest Skin Gu; **widest evolutionary branching** (`[C·V 62]`) | Pelts/leather `[A]`, Skin Gu family |
-| 58 | **Bronze Skin Gu** | 1 | Metal / Earth | `[C·V 62, 63]` | Common defense | Standard academy close-combat yellow defense; weaker/costlier than `Jade Skin` (`[C·V 63]`) | Bronze/metal ore `[A]`, academy stock |
-| 59 | **Iron Skin Gu** | 1 | Metal / Earth | `[C·V 62]` | Common defense | Basic black-iron defense (`[C·V 62]`) | Steel/iron ore `[A]` |
+| 58 | **Bronze Skin Gu** | 1 | Metal / Earth | `[C·V 62, 63]` | Common defense | Standard academy close-combat yellow defense; weaker/costlier than `Jade Skin` (`[C·V 63]`) | `Steel` + `Gold` `[A]` (was: `Bronze/metal ore`; `C6`), academy stock |
+| 59 | **Iron Skin Gu** | 1 | Metal / Earth | `[C·V 62]` | Common defense | Basic black-iron defense (`[C·V 62]`) | `Steel` `[A]` (was: `Steel/iron ore`; `C6`) |
 | 60 | **Blood Essence Gu** | 2–3 (`[I]`) | Blood | `[C·V 157]` | Medical / Fusion input | Rapidly replenishes lost blood; offsets zombie backlash (`[C·V 157]`); fuses with `Moonglow` → `Blood Moon` | Beast/human blood, `Blood Moon Gu` (`[C·V 157]`) |
 | 61 | **Man-Beast Life Burial Gu** | 3 | Blood / Transformation `[I]` | `[C·V 152, 273]`, `09 §9.8` | Forced breakthrough | Forces Rank 2→3 breakthrough (`[C·V 152]`), but **permanently lowers aptitude & pollutes walls** (`[C·V 152]`) | Virgin Gu Master, Beast Enslavement Gu, `Charcoal Gu`, `3× Kerosene Gu`, Rank 2 Poison Gu, ~1,000 stones (`[C·V 152]`), owner content policy (`15`) |
 | 62 | **Bone Flesh Unity Gu** | 3 | Blood / Bone | `[C·V 273, 326]`, `15` | Paired cultivation aid | Transfers partner's primeval essence into cultivator (`+6h` Rank 2→3 breakthrough `[C·V 273]`) | Twin/paired special refinement (`[C?]`), `Flesh-Bone Gu` (`[C·V 273]`), `I6` |
