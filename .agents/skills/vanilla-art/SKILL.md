@@ -20,6 +20,6 @@ Establish visual style from **actual local RimWorld sprites and Defs**, never fr
 - Assignment prompt: [ASSIGNMENT-TEMPLATE.md](ASSIGNMENT-TEMPLATE.md)
 - Pre-delivery check: [QUALITY-GATE.md](QUALITY-GATE.md)
 - Guides: [furniture-and-fixtures.md](guides/furniture-and-fixtures.md) · [environmental-openings.md](guides/environmental-openings.md) · [materials.md](guides/materials.md)
-- Methods: [raster-painter.md](methods/raster-painter.md) · [svg-and-other.md](methods/svg-and-other.md)
+- Methods: [raster-painter.md](methods/raster-painter.md) · [svg-and-other.md](methods/svg-and-other.md) · [progressive-overlays-and-effects.md](methods/progressive-overlays-and-effects.md)
 - Visual examples (Project GU-only): [examples/README.md](examples/README.md)
 - Tools: [RimWorldRaster.psm1](tools/RimWorldRaster.psm1) · [Extract-NativeSprites.ps1](tools/Extract-NativeSprites.ps1) · [Test-ExportPng.ps1](tools/Test-ExportPng.ps1) · [New-ComparisonSheet.ps1](tools/New-ComparisonSheet.ps1)
