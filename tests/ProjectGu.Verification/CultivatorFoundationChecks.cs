@@ -41,6 +41,13 @@ internal static class CultivatorFoundationChecks
             "Unsupported schemas and conflicting authorities fail closed.");
         Check(Kind(schema + complete + lists.Replace("<guCultivatorRecordsV1/>", "<guCultivatorRecordsV1 IsNull=\"True\"/>"))
             == GuCultivatorLoadKind.Invalid, "A null list is different from a valid empty list.");
+        const string progression = "<guCultivationProgression><guCultivationPacing/><guProgressionStore/>"
+            + "<guCultivationStonePolicy><guCultivationStonePolicySchema>1</guCultivationStonePolicySchema>"
+            + "</guCultivationStonePolicy></guCultivationProgression>";
+        Check(Kind(progression) == GuCultivatorLoadKind.Legacy
+            && Kind(progression + schema + complete + lists) == GuCultivatorLoadKind.Committed
+            && Kind(progression + schema + lists) == GuCultivatorLoadKind.Invalid,
+            "The cultivation and progression sibling does not participate in cultivator authority classification.");
     }
 
     private static void CheckEarlyScribe(Game game, string directory)

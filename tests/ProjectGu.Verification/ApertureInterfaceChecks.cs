@@ -199,15 +199,19 @@ internal static class ApertureInterfaceChecks
         };
         Check(ranks.Count == 9 && expected.All(pair => (string)ranks[pair.Key].Element("essenceLabel")! == pair.Value),
             "All nine ranks carry the canonical essence names");
-        Check(ranks.Values.Count(e => (string?)e.Element("implemented") == "true") == 1 && (string?)ranks[1].Element("implemented") == "true",
-            "Only Rank 1 is marked implemented");
+        Check(ranks.All(entry => ((string?)entry.Value.Element("implemented") == "true") == (entry.Key <= 5)),
+            "All five mortal rank Defs expose their minor stages");
         Check(Enumerable.Range(6, 4).All(r => (string?)ranks[r].Element("essenceKind") == "Immortal" && (string?)ranks[r].Element("immortalAperture") == "true")
             && Enumerable.Range(1, 5).All(r => (string?)ranks[r].Element("essenceKind") != "Immortal"),
             "Ranks 6 to 9 are immortal essence with their own aperture identity");
-        var stages = ranks[1].Element("stages")!.Elements("li").Select(li => (string)li.Element("label")!).ToArray();
-        Check(stages.SequenceEqual(new[] { "Initial", "Middle", "Upper", "Peak" }), "Rank 1 defines its four minor stages in order");
-        var colors = ranks[1].Element("stages")!.Elements("li").Select(li => (string)li.Element("essenceColor")!).ToArray();
-        Check(colors.Distinct().Count() == 4, "Each Rank 1 stage has its own essence colour, read from one central definition");
+        foreach (int rank in Enumerable.Range(1, 5))
+        {
+            var stages = ranks[rank].Element("stages")!.Elements("li").ToArray();
+            Check(stages.Select(li => (string)li.Element("label")!).SequenceEqual(new[] { "Initial", "Middle", "Upper", "Peak" }),
+                $"Rank {rank} defines its four minor stages in order");
+            Check(stages.Select(li => (string)li.Element("essenceColor")!).Distinct().Count() == 4,
+                $"Each Rank {rank} stage has its own essence colour");
+        }
         foreach (string field in new[] { "baseTexPath", "seaMaskTexPath", "wallMaskTexPath", "highlightsTexPath" })
         {
             string path = (string)ranks[1].Element(field)!;

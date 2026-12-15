@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- PROVISIONAL [A] (CR46). See master cultivation design 09, Primeval stones. -->
+  <ProjectGu.Cultivation.GuStoneAbsorptionDef>
+    <defName>GU_StoneAbsorption</defName>
+    <baseEssence>15</baseEssence>
+    <aptitudeOffsetPercent>30</aptitudeOffsetPercent>
+    <absorptionTicks>1250</absorptionTicks>
+    <automaticBelowPercent>25</automaticBelowPercent>
+  </ProjectGu.Cultivation.GuStoneAbsorptionDef>
+</Defs>

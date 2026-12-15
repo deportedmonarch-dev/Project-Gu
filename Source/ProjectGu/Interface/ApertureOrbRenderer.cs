@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using ProjectGu.Cultivation;
 using UnityEngine;
 using Verse;
 
@@ -12,8 +13,9 @@ namespace ProjectGu.Interface
         public GuApertureRankDef Rank;
         /// <summary>The cultivator's actual minor stage (0 = Initial). It tints the aperture structure and walls.</summary>
         public int Stage;
-        /// <summary>Raw essence per quality, Initial..Peak. Each quality is drawn as its own layer in its own colour.</summary>
+        /// <summary>Raw essence per quality, in rank and stage order. Each quality has its own layer.</summary>
         public double[] Amounts;
+        public Color[] QualityColors;
         public double Capacity;
         /// <summary>Wall nourishment progress toward the next minor stage, 0..1.</summary>
         public float WallArc;
@@ -52,8 +54,9 @@ namespace ProjectGu.Interface
         private readonly float[] causticAs = new float[Size], causticAc = new float[Size], causticBs = new float[Size], causticBc = new float[Size];
         private readonly float[] mistRow = new float[Size];
         private static readonly float[] RowAs = RowTable(0.05f, false), RowAc = RowTable(0.05f, true), RowBs = RowTable(-0.13f, false), RowBc = RowTable(-0.13f, true);
-        private readonly float[] boundaries = new float[PrimevalSeaLayout.Qualities + 1];
-        private readonly Color[] qualityColors = new Color[PrimevalSeaLayout.Qualities];
+        private readonly float[] boundaries = new float[GuPrimevalStock.QualityCount + 1];
+        private readonly Color[] qualityColors = new Color[GuPrimevalStock.QualityCount];
+        private int qualityCount;
 
         // Animation clock: advances with real time only while the game runs, so a pause freezes the sea in place.
         private float clock;
@@ -61,7 +64,7 @@ namespace ProjectGu.Interface
         private float lastComposeClock = float.NegativeInfinity;
 
         // The inputs of the last composition, to skip identical frames and to know when the static pixels are stale.
-        private readonly double[] lastAmounts = new double[PrimevalSeaLayout.Qualities];
+        private readonly double[] lastAmounts = new double[GuPrimevalStock.QualityCount];
         private ApertureOrbInput lastInput;
         private bool composedOnce;
         private ApertureLayers staticLayers;
@@ -117,7 +120,7 @@ namespace ProjectGu.Interface
                 || input.WallArc != lastInput.WallArc || input.Visual.Vitality != lastInput.Visual.Vitality
                 || input.Visual.CrackSeverity != lastInput.Visual.CrackSeverity || input.Visual.Activity != lastInput.Visual.Activity
                 || input.Visual.Preview != lastInput.Visual.Preview) return false;
-            if ((input.Amounts == null) != (lastInput.Amounts == null)) return false;
+            if ((input.Amounts == null) != (lastInput.Amounts == null) || input.QualityColors != lastInput.QualityColors) return false;
             if (input.Amounts != null)
                 for (int q = 0; q < lastAmounts.Length; q++)
                     if ((q < input.Amounts.Length ? input.Amounts[q] : 0d) != lastAmounts[q]) return false;
@@ -201,15 +204,19 @@ namespace ProjectGu.Interface
             dead = visual.Vitality == GuApertureVitality.Dead;
             t = dead ? 0f : time;
             stageColor = input.Rank.StageColor(input.Stage);
-            for (int q = 0; q < qualityColors.Length; q++) qualityColors[q] = input.Rank.StageColor(q);
+            qualityCount = Math.Min(input.Amounts?.Length ?? PrimevalSeaLayout.Qualities, qualityColors.Length);
+            while (qualityCount > PrimevalSeaLayout.Qualities && input.Amounts[qualityCount - 1] <= 0) qualityCount--;
+            for (int q = 0; q < qualityCount; q++)
+                qualityColors[q] = input.QualityColors != null && q < input.QualityColors.Length
+                    ? input.QualityColors[q] : input.Rank.StageColor(q);
             Color next = input.Rank.StageColor(Math.Min(input.Stage + 1, PrimevalSeaLayout.Qualities - 1));
             Color structure = Color.Lerp(Color.white, Brighten(stageColor, 1.6f), input.Rank.structureTint);
             structureR = structure.r; structureG = structure.g; structureB = structure.b;
             wallArc = input.WallArc;
 
-            surface = PrimevalSeaLayout.Layers(layers.RowCoverage, input.Amounts, input.Capacity, boundaries);
+            surface = PrimevalSeaLayout.Layers(layers.RowCoverage, input.Amounts, input.Capacity, boundaries, qualityCount: qualityCount);
             LastSurfaceRow = surface;
-            seaBottom = boundaries[PrimevalSeaLayout.Qualities];
+            seaBottom = boundaries[qualityCount];
             anySea = surface < seaBottom - 0.01f;
 
             bool refining = (visual.Activity & GuApertureActivity.EssenceRefinement) != 0;
@@ -253,7 +260,9 @@ namespace ProjectGu.Interface
             float sR = structureR, sG = structureG, sB = structureB, arc = wallArc;
             bool sea = anySea, isDead = dead, useCurrents = strength > 0f && currents != null;
             Color stage = stageColor, current = currentColor;
-            Color q0 = qualityColors[0], q1 = qualityColors[1], q2 = qualityColors[2], q3 = qualityColors[3];
+            Color[] colors = qualityColors;
+            Color q0 = colors[0], q1 = colors[1], q2 = colors[2], q3 = colors[3];
+            int layersToDraw = qualityCount;
             int lowest = LowestLayer();
             float depthScale = bottom > surf ? 1f / (bottom - surf) : 0f;
             float highlightScale = isDead ? 0.25f : 0.75f;
@@ -278,9 +287,9 @@ namespace ProjectGu.Interface
                         float row = y - bands[x];
                         if (row < surf) row = surf;
                         else if (row > bottom - 0.001f) row = bottom - 0.001f;
-                        int q = PrimevalSeaLayout.QualityAt(row, bounds);
+                        int q = PrimevalSeaLayout.QualityAt(row, bounds, layersToDraw);
                         if (q < 0) q = lowest;
-                        Color qc = q == 0 ? q0 : q == 1 ? q1 : q == 2 ? q2 : q3;
+                        Color qc = q switch { 0 => q0, 1 => q1, 2 => q2, 3 => q3, _ => colors[q] };
                         float caustic = (cAs[x] * rAc[y] + cAc[x] * rAs[y]) * (cBs[x] * rBc[y] + cBc[x] * rBs[y]);
                         float bright = (0.62f + 0.62f * seaL[i] + 0.14f * caustic) * (1f - 0.28f * (y - surf) * depthScale);
                         if (isDead) bright *= 0.45f;
@@ -361,7 +370,7 @@ namespace ProjectGu.Interface
 
         private int LowestLayer()
         {
-            for (int q = PrimevalSeaLayout.Qualities - 1; q >= 0; q--)
+            for (int q = qualityCount - 1; q >= 0; q--)
                 if (boundaries[q + 1] - boundaries[q] > 0.01f) return q;
             return 0;
         }

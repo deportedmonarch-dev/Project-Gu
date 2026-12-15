@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectGu.Combat;
+using ProjectGu.Cultivation;
 using ProjectGu.Domain;
 using ProjectGu.Jobs;
 using ProjectGu.Sustenance;
@@ -11,7 +12,7 @@ using Verse.AI;
 
 namespace ProjectGu.Interface
 {
-    public enum GuApertureActionKind { NourishWalls, AdvanceStage, Channel, EnforceWill, ResumeWill, AbandonWill, Store, Withdraw, Feed }
+    public enum GuApertureActionKind { NourishWalls, AdvanceStage, Channel, EnforceWill, ResumeWill, AbandonWill, Store, Withdraw, Feed, StartBreakthrough, AbandonBreakthrough }
 
     /// <summary>
     /// One player action on an aperture or one of its Gu, described from the authoritative state at the moment it was
@@ -86,43 +87,65 @@ namespace ProjectGu.Interface
 
         // ---- Cultivation -----------------------------------------------------------------------------------------
 
-        /// <summary>Wall nourishment, or null at Rank 1 Peak (nothing left to nourish) or above Rank 1.</summary>
+        internal static GuApertureAction Breakthrough(Pawn host, Hediff_Aperture aperture, bool allowStones)
+        {
+            string label = allowStones ? "Allow primeval stones within budget" : "Use essence only";
+            string refusal = CanManage(host, aperture) ? aperture.BreakthroughRefusal() : "The aperture is unavailable.";
+            if (refusal != null) return new(GuApertureActionKind.StartBreakthrough, label, null, null, refusal);
+            return new(GuApertureActionKind.StartBreakthrough, label, null, () =>
+            {
+                if (!CanManage(host, aperture) || JobGiver_GuBreakthrough.AssaultJob is not { } job
+                    || !aperture.TryStartBreakthrough(allowStones)) return "The cultivator cannot start the assault now.";
+                if (!host.jobs.TryTakeOrderedJob(JobMaker.MakeJob(job))) aperture.TryPause("interrupted");
+                return null;
+            });
+        }
+
+        internal static GuApertureAction AbandonBreakthrough(Pawn host, Hediff_Aperture aperture)
+        {
+            string attemptId = aperture.Breakthrough?.AttemptId;
+            return new(GuApertureActionKind.AbandonBreakthrough, "Abandon assault", null, () =>
+                CanManage(host, aperture) && aperture.Breakthrough?.AttemptId == attemptId && aperture.TryAbandon("abandoned")
+                    ? null : "The assault is no longer underway.");
+        }
+
+        /// <summary>Wall nourishment for the current minor stage's wall.</summary>
         public static GuApertureAction Nourish(Pawn host, Hediff_Aperture aperture)
         {
-            if (!CanManage(host, aperture) || aperture.Rank != 1 || aperture.Stage == RankOneStage.Peak) return null;
-            RankOneStage stage = aperture.Stage;
-            string label = $"Nourish aperture walls ({aperture.WallNourishment:0.##}/{aperture.WallNourishmentRequired:0} wall nourishment)";
+            if (!CanManage(host, aperture) || aperture.WallNourishmentRequired <= 0) return null;
+            GuCultivationState state = aperture.CultivationState;
+            string label = $"Nourish aperture walls ({aperture.WallNourishment:0.##}/{aperture.WallNourishmentRequired:0.##} wall nourishment)";
             if (host.Drafted || host.Downed)
                 return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, "requires an undrafted, conscious cultivator");
-            if (aperture.CanAdvanceRankOne)
+            if (aperture.CanAdvanceMinorStage)
                 return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, "the walls are fully nourished; advance the minor stage");
             if (!aperture.CanNourishWalls)
-                return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, "waiting for essence recovery");
+                return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, $"waiting for usable Rank {state.Rank} essence");
             return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, () =>
             {
-                if (JobDriver_GuNourishAperture.FindCultivatingAperture(host) != aperture || aperture.Stage != stage
+                if (JobDriver_GuNourishAperture.FindCultivatingAperture(host) != aperture || aperture.CultivationState != state
                     || !aperture.CanNourishWalls || JobDriver_GuNourishAperture.NourishJob is not { } job)
                     return "The aperture can no longer be nourished.";
                 return host.jobs.TryTakeOrderedJob(JobMaker.MakeJob(job), JobTag.Misc) ? null : "The cultivator could not begin.";
             });
         }
 
-        /// <summary>Minor-stage advancement, or null at Rank 1 Peak or above Rank 1.</summary>
+        /// <summary>Minor-stage advancement when the current rank has another minor stage.</summary>
         public static GuApertureAction Advance(Pawn host, Hediff_Aperture aperture)
         {
-            if (!CanManage(host, aperture) || aperture.Rank != 1 || aperture.Stage == RankOneStage.Peak) return null;
-            RankOneStage stage = aperture.Stage;
-            string label = $"Advance to {stage + 1}";
+            if (!CanManage(host, aperture) || aperture.WallNourishmentRequired <= 0) return null;
+            GuCultivationState state = aperture.CultivationState;
+            string label = $"Advance to {state.Stage + 1}";
             if (host.Drafted || host.Downed)
                 return new GuApertureAction(GuApertureActionKind.AdvanceStage, label, null, null, "requires an undrafted, conscious cultivator");
-            if (!aperture.CanAdvanceRankOne)
+            if (!aperture.CanAdvanceMinorStage)
                 return new GuApertureAction(GuApertureActionKind.AdvanceStage, label, null, null,
                     $"the walls need {aperture.WallNourishmentRequired - aperture.WallNourishment:0.##} more nourishment");
             return new GuApertureAction(GuApertureActionKind.AdvanceStage, label, null, () =>
             {
-                if (JobDriver_GuNourishAperture.FindCultivatingAperture(host) != aperture || !aperture.TryAdvanceRankOne(stage))
+                if (JobDriver_GuNourishAperture.FindCultivatingAperture(host) != aperture || !aperture.TryAdvanceMinorStage(state))
                     return "The aperture is not ready to advance.";
-                Messages.Message($"{host.LabelShort} advanced to Rank 1 {aperture.Stage}. Newly recovered essence is now {aperture.Stage} quality.",
+                Messages.Message($"{host.LabelShort} advanced to Rank {aperture.Rank} {aperture.CultivationState.Stage}.",
                     new LookTargets(host), MessageTypeDefOf.PositiveEvent, false);
                 return null;
             });

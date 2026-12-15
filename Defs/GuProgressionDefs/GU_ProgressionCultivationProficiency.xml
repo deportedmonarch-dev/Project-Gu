@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ProjectGu.Progression.GuProgressionDef>
+    <defName>GU_ProgressionCultivationProficiency</defName>
+    <label>cultivation proficiency</label>
+    <description>Cultivation practice gained by nourishing the aperture walls.</description>
+    <category>Proficiency</category>
+  </ProjectGu.Progression.GuProgressionDef>
+</Defs>

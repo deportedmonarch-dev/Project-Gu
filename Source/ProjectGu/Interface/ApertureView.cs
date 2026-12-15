@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectGu.Combat;
+using ProjectGu.Cultivation;
 using ProjectGu.Domain;
 using ProjectGu.Jobs;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace ProjectGu.Interface
@@ -53,7 +55,8 @@ namespace ProjectGu.Interface
         public GuApertureRankDef RankDef { get; private set; }
         public int Rank { get; private set; }
         public int Stage { get; private set; }
-        public readonly double[] Amounts = new double[PrimevalSeaLayout.Qualities];
+        public readonly double[] Amounts = new double[GuPrimevalStock.QualityCount];
+        internal readonly Color[] QualityColors = new Color[GuPrimevalStock.QualityCount];
         public double Total { get; private set; }
         public double Capacity { get; private set; }
         public double WallNourishment { get; private set; }
@@ -84,7 +87,13 @@ namespace ProjectGu.Interface
         /// <summary>Increments on every refresh, so callers can cache text derived from the snapshot.</summary>
         public int Version { get; private set; }
         public bool Valid => Pawn != null && Aperture != null;
-        public bool AtPeak => Rank == 1 && Stage == (int)RankOneStage.Peak;
+        public bool AtPeak => Stage == (int)GuMinorStage.Peak;
+
+        internal string QualityLabel(int slot)
+        {
+            var quality = GuPrimevalStock.QualityAt(slot);
+            return $"Rank {quality.Rank} {quality.Stage}";
+        }
 
         public void Invalidate() => refreshedAt = -10f;
 
@@ -117,16 +126,26 @@ namespace ProjectGu.Interface
             Disclosure = DisclosureFor(pawn);
             CanManage = Disclosure == ApertureDisclosure.Full && GuApertureActions.CanManage(pawn, Aperture);
             Rank = Aperture.Rank;
-            Stage = (int)Aperture.Stage;
+            Stage = (int)Aperture.CultivationState.Stage;
             RankDef = GuApertureRankDef.ForRank(Rank);
             Vitality = GuApertureConditions.Resolve(Aperture, out float severity);
             CrackSeverity = severity;
-            for (int q = 0; q < Amounts.Length; q++) Amounts[q] = Aperture.EssenceOfQuality((RankOneStage)q);
+            for (int rank = 1; rank <= GuPrimevalStock.RankCount; rank++)
+            {
+                var rankDef = rank == Rank ? RankDef : GuApertureRankDef.ForRank(rank);
+                for (int stage = 0; stage < GuPrimevalStock.StageCount; stage++)
+                {
+                    var quality = new GuEssenceQuality(rank, (GuMinorStage)stage);
+                    int slot = GuPrimevalStock.Index(quality);
+                    Amounts[slot] = Aperture.EssenceOfQuality(quality);
+                    QualityColors[slot] = rankDef?.StageColor(stage) ?? Color.gray;
+                }
+            }
             Total = Amounts.Sum();
             Capacity = Aperture.MaxEssence;
             WallNourishment = Aperture.WallNourishment;
             WallRequired = Aperture.WallNourishmentRequired;
-            CanAdvance = Aperture.CanAdvanceRankOne;
+            CanAdvance = Aperture.CanAdvanceMinorStage;
             ReadActivity(pawn);
 
             var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
@@ -228,6 +247,7 @@ namespace ProjectGu.Interface
             Rank = RankDef,
             Stage = Stage,
             Amounts = Disclosure == ApertureDisclosure.Full ? Amounts : null,
+            QualityColors = Disclosure == ApertureDisclosure.Full ? QualityColors : null,
             Capacity = Capacity,
             WallArc = Disclosure == ApertureDisclosure.Full ? (AtPeak ? 1f : PrimevalSeaLayout.WallArc(WallNourishment, WallRequired)) : 0f,
             Visual = preview ?? new GuApertureVisualState(Vitality, CrackSeverity, Activity)

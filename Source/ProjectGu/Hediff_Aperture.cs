@@ -71,7 +71,8 @@ namespace ProjectGu
             if (pawn != null && pawn.IsHashIntervalTick(250))
             {
                 // 10 updates per 2,500-tick in-game hour.
-                RecoverEssence();
+                if (Breakthrough?.Status != Cultivation.GuCultivationSessionStatus.Active) RecoverEssence();
+                TickBreakthrough();
             }
         }
 
@@ -123,6 +124,7 @@ namespace ProjectGu
                 GuWorldComponent.NoteLoadedAperture(Current.Game, this);
             }
             ExposeCultivation();
+            Scribe_Deep.Look(ref breakthrough, Cultivation.GuBreakthroughSave.ScribeKey);
         }
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using HarmonyLib;
+using ProjectGu.Cultivation;
 using ProjectGu.Domain;
 using ProjectGu.Interface;
 using RimWorld;
@@ -52,6 +53,8 @@ namespace ProjectGu
                 action = () => OpenManagementMenu(__instance, aperture, registry)
             };
             var gizmos = new List<Gizmo> { command };
+            if (Find.Selector.SingleSelectedThing == __instance && GuStoneAbsorption.Settings is { } settings)
+                gizmos.Add(new GuEssenceGizmo(aperture, () => Find.WindowStack.Add(new Dialog_GuEssencePolicy(aperture, settings))));
             var grants = Combat.GuAbilityService.GrantsFor(__instance).ToList();
             foreach (var grant in grants)
                 gizmos.Add(new Combat.Command_GuAbility(grant, grants.Count(other => other.Ability == grant.Ability) > 1));
@@ -71,7 +74,7 @@ namespace ProjectGu
                 () => Inspect(registry, aperture, occupants)));
 
             // One cultivation option, as before: advancement once the walls are full, otherwise nourishment.
-            var cultivation = aperture.CanAdvanceRankOne
+            var cultivation = aperture.CanAdvanceMinorStage
                 ? GuApertureActions.Advance(host, aperture) : GuApertureActions.Nourish(host, aperture);
             if (cultivation != null) options.Add(GuApertureActions.ToOption(cultivation));
 

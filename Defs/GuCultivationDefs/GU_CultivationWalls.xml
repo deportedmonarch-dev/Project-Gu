@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ProjectGu.Cultivation.GuCultivationWallDef>
+    <defName>GU_CultivationWalls</defName>
+    <!-- PROVISIONAL until M1. See docs/design/master-cultivation/09-BALANCE-MODEL.md section 9.10.
+         Accelerated uses the existing Rank 1 walls times 3.5 per additional rank (file 14).
+         Each entry is nourishment needed to advance from the named stage. -->
+    <ranks>
+      <li><initial>24</initial><middle>80</middle><upper>224</upper></li>
+      <li><initial>84</initial><middle>280</middle><upper>784</upper></li>
+      <li><initial>294</initial><middle>980</middle><upper>2744</upper></li>
+      <li><initial>1029</initial><middle>3430</middle><upper>9604</upper></li>
+      <li><initial>3601.5</initial><middle>12005</middle><upper>33614</upper></li>
+    </ranks>
+    <canonInspiredPercent>2500</canonInspiredPercent>
+    <customMinimumPercent>1</customMinimumPercent>
+    <customMaximumPercent>2500</customMaximumPercent>
+  </ProjectGu.Cultivation.GuCultivationWallDef>
+</Defs>

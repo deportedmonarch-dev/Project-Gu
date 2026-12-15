@@ -6,4 +6,16 @@
     <reportString>nourishing aperture walls.</reportString>
     <casualInterruptible>true</casualInterruptible>
   </JobDef>
+  <JobDef>
+    <defName>GU_AssaultRankWall</defName>
+    <driverClass>ProjectGu.Jobs.JobDriver_GuBreakthrough</driverClass>
+    <reportString>assaulting the aperture wall.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
+  <JobDef>
+    <defName>GU_BreakthroughStone</defName>
+    <driverClass>ProjectGu.Jobs.JobDriver_GuAbsorbPrimevalStone</driverClass>
+    <reportString>absorbing a primeval stone for the breakthrough.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
 </Defs>

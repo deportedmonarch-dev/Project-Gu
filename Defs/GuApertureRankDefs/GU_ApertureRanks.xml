@@ -2,8 +2,8 @@
 <Defs>
   <!--
     Aperture presentation per cultivation rank: essence terminology, colours and replaceable art.
-    Presentation only. Cultivation rules never read these Defs. Only Rank 1 is implemented and playable; the other ranks
-    record naming conventions for future work and are never shown as reachable.
+    Presentation only. Cultivation rules never read these Defs. Mortal ranks share the grayscale aperture layers
+    pending their own artwork. Ranks 6–9 record immortal naming conventions.
     Art pipeline and replacement instructions: docs/ALPHA-4A-APERTURE-INTERFACE.md#art-pipeline
   -->
   <ProjectGu.Interface.GuApertureRankDef>
@@ -43,8 +43,6 @@
     </stages>
   </ProjectGu.Interface.GuApertureRankDef>
 
-  <!-- Naming conventions only. Not implemented: no art, no cultivation. -->
-
   <ProjectGu.Interface.GuApertureRankDef>
     <defName>GU_ApertureRank2</defName>
     <label>rank two</label>
@@ -53,6 +51,17 @@
     <essenceKind>Primeval</essenceKind>
     <essenceColor>(0.70, 0.22, 0.18)</essenceColor>
     <immortalAperture>false</immortalAperture>
+    <implemented>true</implemented>
+    <baseTexPath>ProjectGU/UI/Aperture/Rank1_Base</baseTexPath>
+    <seaMaskTexPath>ProjectGU/UI/Aperture/Rank1_SeaMask</seaMaskTexPath>
+    <wallMaskTexPath>ProjectGU/UI/Aperture/Rank1_WallMask</wallMaskTexPath>
+    <highlightsTexPath>ProjectGU/UI/Aperture/Rank1_Highlights</highlightsTexPath>
+    <stages>
+      <li><label>Initial</label><essenceColor>(0.70, 0.22, 0.18)</essenceColor></li>
+      <li><label>Middle</label><essenceColor>(0.84, 0.43, 0.37)</essenceColor></li>
+      <li><label>Upper</label><essenceColor>(0.51, 0.15, 0.12)</essenceColor></li>
+      <li><label>Peak</label><essenceColor>(0.35, 0.09, 0.07)</essenceColor></li>
+    </stages>
   </ProjectGu.Interface.GuApertureRankDef>
 
   <ProjectGu.Interface.GuApertureRankDef>
@@ -63,6 +72,17 @@
     <essenceKind>Primeval</essenceKind>
     <essenceColor>(0.85, 0.87, 0.90)</essenceColor>
     <immortalAperture>false</immortalAperture>
+    <implemented>true</implemented>
+    <baseTexPath>ProjectGU/UI/Aperture/Rank1_Base</baseTexPath>
+    <seaMaskTexPath>ProjectGU/UI/Aperture/Rank1_SeaMask</seaMaskTexPath>
+    <wallMaskTexPath>ProjectGU/UI/Aperture/Rank1_WallMask</wallMaskTexPath>
+    <highlightsTexPath>ProjectGU/UI/Aperture/Rank1_Highlights</highlightsTexPath>
+    <stages>
+      <li><label>Initial</label><essenceColor>(0.85, 0.87, 0.90)</essenceColor></li>
+      <li><label>Middle</label><essenceColor>(0.95, 0.96, 0.98)</essenceColor></li>
+      <li><label>Upper</label><essenceColor>(0.73, 0.76, 0.82)</essenceColor></li>
+      <li><label>Peak</label><essenceColor>(0.60, 0.65, 0.73)</essenceColor></li>
+    </stages>
   </ProjectGu.Interface.GuApertureRankDef>
 
   <ProjectGu.Interface.GuApertureRankDef>
@@ -73,6 +93,17 @@
     <essenceKind>Primeval</essenceKind>
     <essenceColor>(0.92, 0.76, 0.25)</essenceColor>
     <immortalAperture>false</immortalAperture>
+    <implemented>true</implemented>
+    <baseTexPath>ProjectGU/UI/Aperture/Rank1_Base</baseTexPath>
+    <seaMaskTexPath>ProjectGU/UI/Aperture/Rank1_SeaMask</seaMaskTexPath>
+    <wallMaskTexPath>ProjectGU/UI/Aperture/Rank1_WallMask</wallMaskTexPath>
+    <highlightsTexPath>ProjectGU/UI/Aperture/Rank1_Highlights</highlightsTexPath>
+    <stages>
+      <li><label>Initial</label><essenceColor>(0.92, 0.76, 0.25)</essenceColor></li>
+      <li><label>Middle</label><essenceColor>(0.98, 0.87, 0.46)</essenceColor></li>
+      <li><label>Upper</label><essenceColor>(0.79, 0.61, 0.18)</essenceColor></li>
+      <li><label>Peak</label><essenceColor>(0.62, 0.44, 0.10)</essenceColor></li>
+    </stages>
   </ProjectGu.Interface.GuApertureRankDef>
 
   <ProjectGu.Interface.GuApertureRankDef>
@@ -83,6 +114,17 @@
     <essenceKind>Primeval</essenceKind>
     <essenceColor>(0.62, 0.38, 0.85)</essenceColor>
     <immortalAperture>false</immortalAperture>
+    <implemented>true</implemented>
+    <baseTexPath>ProjectGU/UI/Aperture/Rank1_Base</baseTexPath>
+    <seaMaskTexPath>ProjectGU/UI/Aperture/Rank1_SeaMask</seaMaskTexPath>
+    <wallMaskTexPath>ProjectGU/UI/Aperture/Rank1_WallMask</wallMaskTexPath>
+    <highlightsTexPath>ProjectGU/UI/Aperture/Rank1_Highlights</highlightsTexPath>
+    <stages>
+      <li><label>Initial</label><essenceColor>(0.62, 0.38, 0.85)</essenceColor></li>
+      <li><label>Middle</label><essenceColor>(0.76, 0.59, 0.93)</essenceColor></li>
+      <li><label>Upper</label><essenceColor>(0.49, 0.25, 0.72)</essenceColor></li>
+      <li><label>Peak</label><essenceColor>(0.34, 0.14, 0.53)</essenceColor></li>
+    </stages>
   </ProjectGu.Interface.GuApertureRankDef>
 
   <ProjectGu.Interface.GuApertureRankDef>

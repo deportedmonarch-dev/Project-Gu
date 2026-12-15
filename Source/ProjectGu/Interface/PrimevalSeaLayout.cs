@@ -40,20 +40,21 @@ namespace ProjectGu.Interface
         }
 
         /// <summary>
-        /// Layer boundaries for a mixed sea. <paramref name="amounts"/> are raw volumes per quality (Initial..Peak) and
+        /// Layer boundaries for a mixed sea. <paramref name="amounts"/> are raw volumes per quality in ascending order and
         /// <paramref name="capacity"/> is the shared capacity. Writes <paramref name="boundaries"/>[q] = the top row of
-        /// quality q's layer, stacking Peak lowest; <paramref name="boundaries"/>[Qualities] is the bottom of the sea.
+        /// quality q's layer, stacking the highest quality lowest. The sentinel after the last quality is the sea bottom.
         /// A quality with essence keeps a visible layer of at least <paramref name="minRows"/> rows so trace amounts are
         /// not hidden. Returns the surface row (the top of the highest non-empty layer).
         /// </summary>
-        public static float Layers(float[] rowCoverage, double[] amounts, double capacity, float[] boundaries, float minRows = 1.5f)
+        public static float Layers(float[] rowCoverage, double[] amounts, double capacity, float[] boundaries,
+            float minRows = 1.5f, int qualityCount = Qualities)
         {
-            if (boundaries == null || boundaries.Length < Qualities + 1) throw new ArgumentException("boundaries needs Qualities + 1 entries");
+            if (boundaries == null || boundaries.Length < qualityCount + 1) throw new ArgumentException("One boundary per quality plus the sea bottom is required.");
             float bottom = Bottom(rowCoverage), top = Top(rowCoverage);
-            boundaries[Qualities] = bottom;
+            boundaries[qualityCount] = bottom;
             double cumulative = 0;
             float previous = bottom;
-            for (int quality = Qualities - 1; quality >= 0; quality--)
+            for (int quality = qualityCount - 1; quality >= 0; quality--)
             {
                 double amount = amounts != null && quality < amounts.Length && amounts[quality] > 0 ? amounts[quality] : 0;
                 cumulative += amount;
@@ -67,12 +68,24 @@ namespace ProjectGu.Interface
         }
 
         /// <summary>The quality whose layer contains a row, or -1 above the surface.</summary>
-        public static int QualityAt(float row, float[] boundaries)
+        public static int QualityAt(float row, float[] boundaries, int qualityCount = Qualities)
         {
-            if (row >= boundaries[Qualities]) return -1;
-            for (int quality = 0; quality < Qualities; quality++)
-                if (row >= boundaries[quality] && row < boundaries[quality + 1]) return quality;
-            return -1;
+            if (row >= boundaries[qualityCount]) return -1;
+            if (qualityCount <= Qualities)
+            {
+                for (int quality = 0; quality < qualityCount; quality++)
+                    if (row >= boundaries[quality] && row < boundaries[quality + 1]) return quality;
+                return -1;
+            }
+            // Empty quality slots share a boundary. The last boundary at this row identifies the visible layer.
+            int first = 0, last = qualityCount;
+            while (first < last)
+            {
+                int middle = (first + last) / 2;
+                if (boundaries[middle] <= row) first = middle + 1;
+                else last = middle;
+            }
+            return first - 1;
         }
 
         /// <summary>Wall progress as a 0..1 arc. Peak (no further wall) shows a complete ring.</summary>

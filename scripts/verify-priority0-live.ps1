@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -14,6 +14,7 @@ param(
     [switch]$SpringCultivationVisual,
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
+    [string]$MortalBreakthroughReplayData = '',
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -42,7 +43,9 @@ param(
     # The engine's full file log (Logs\Player.log) has no per-instance location: it always goes to the shared user data
     # folder. Test processes run with -NoFileLog so no instance writes outside its own folder; standard output is captured.
     # This switch, for sequential runs only, keeps the file log and copies it into each stage's evidence.
-    [switch]$CaptureFileLog
+    [switch]$CaptureFileLog,
+    # On a stage timeout, record bounded local stall evidence (threads, CPU, small minidump) before the kill.
+    [switch]$StallDiagnostics
 )
 $ErrorActionPreference = 'Stop'
 $allowedCultivatorFixtures = @('aperture-conflicts', 'legacy-evidence', 'duplicate-identities',
@@ -174,6 +177,52 @@ if ($profiles -contains 'V1Migration' -and !$V1Saves) { Write-Warning 'V1Migrati
 # removed only when its lock is free AND no process runs from its folder, which also covers the gaps between stages.
 $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User
 $denyRights = [Security.AccessControl.FileSystemRights]'WriteData, AppendData, WriteExtendedAttributes, WriteAttributes, Delete, DeleteSubdirectoriesAndFiles'
+# Opt-in (-StallDiagnostics): before a timed-out game process is killed, record bounded local evidence in the unit's
+# own save-data folder: CPU progress over 5 s, every thread's state and wait reason, and a small minidump
+# (thread and module information, no full memory). Nothing leaves the machine.
+function Get-TextureCacheListing($Unit) {
+    $cache = Join-Path $Unit.SaveData 'TextureCache'
+    if (!(Test-Path -LiteralPath $cache)) { return @('TextureCache: absent') }
+    @(Get-ChildItem -LiteralPath $cache -Recurse -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime | ForEach-Object {
+        '{0:HH:mm:ss.fff} {1,10} {2}' -f $_.LastWriteTime, $_.Length, $_.FullName.Substring($cache.Length + 1) })
+}
+function Save-StallDiagnostics($Unit, $Step) {
+    try {
+        $process = $Unit.Process
+        $base = Join-Path $Unit.SaveData ("stall-" + $Step.Stage)
+        $first = Get-Process -Id $process.Id -ErrorAction Stop
+        $cpu1 = $first.TotalProcessorTime; $threads1 = @{}
+        foreach ($thread in $first.Threads) { try { $threads1[$thread.Id] = $thread.TotalProcessorTime } catch { } }
+        Start-Sleep -Seconds 5
+        $second = Get-Process -Id $process.Id -ErrorAction Stop
+        $lines = [Collections.Generic.List[string]]::new()
+        $lines.Add("Stage $($Step.Stage); pid $($second.Id); CPU over 5 s: $([math]::Round(($second.TotalProcessorTime - $cpu1).TotalMilliseconds)) ms; working set $([math]::Round($second.WorkingSet64 / 1MB)) MB; handles $($second.HandleCount); threads $($second.Threads.Count); responding $($second.Responding)")
+        $rows = foreach ($thread in $second.Threads) {
+            try {
+                $delta = if ($threads1.ContainsKey($thread.Id)) { ($thread.TotalProcessorTime - $threads1[$thread.Id]).TotalMilliseconds } else { -1 }
+                $wait = if ($thread.ThreadState -eq 'Wait') { $thread.WaitReason } else { '' }
+                [pscustomobject]@{ Id = $thread.Id; DeltaMs = [math]::Round($delta); TotalMs = [math]::Round($thread.TotalProcessorTime.TotalMilliseconds); State = $thread.ThreadState; Wait = $wait; Start = $thread.StartTime }
+            } catch { }
+        }
+        foreach ($row in ($rows | Sort-Object DeltaMs, TotalMs -Descending | Select-Object -First 60)) {
+            $lines.Add(("thread {0,6}  +{1,6} ms  total {2,8} ms  {3,-12} {4,-18} started {5:HH:mm:ss}" -f $row.Id, $row.DeltaMs, $row.TotalMs, $row.State, $row.Wait, $row.Start))
+        }
+        $lines.Add('TextureCache at stall:'); foreach ($entry in (Get-TextureCacheListing $Unit)) { $lines.Add('  ' + $entry) }
+        [IO.File]::WriteAllLines("$base.txt", $lines)
+        if (-not ('ProjectGu.StallDump' -as [type])) {
+            Add-Type -Namespace ProjectGu -Name StallDump -MemberDefinition @'
+[DllImport("dbghelp.dll", SetLastError = true)]
+public static extern bool MiniDumpWriteDump(IntPtr process, uint processId, Microsoft.Win32.SafeHandles.SafeFileHandle file, uint type, IntPtr exception, IntPtr user, IntPtr callback);
+'@
+        }
+        $stream = [IO.File]::Create("$base.dmp")
+        try {
+            # MiniDumpWithThreadInfo (0x1000) | MiniDumpWithUnloadedModules (0x20); stacks and modules only.
+            $ok = [ProjectGu.StallDump]::MiniDumpWriteDump($second.Handle, [uint32]$second.Id, $stream.SafeFileHandle, [uint32]0x1020, [IntPtr]::Zero, [IntPtr]::Zero, [IntPtr]::Zero)
+        } finally { $stream.Dispose() }
+        Add-Content -LiteralPath "$base.txt" -Value "minidump written: $ok ($([math]::Round((Get-Item "$base.dmp").Length / 1MB, 1)) MB)"
+    } catch { try { Add-Content -LiteralPath (Join-Path $Unit.SaveData "stall-$($Step.Stage).txt") -Value "diagnostics failed: $($_.Exception.Message)" } catch { } }
+}
 function New-ReadOnlyRule {
     # Explicit rights only: icacls 'W' also denies SYNCHRONIZE, which blocks reading and execution.
     [Security.AccessControl.FileSystemAccessRule]::new($userSid, $denyRights, 'ContainerInherit, ObjectInherit', 'None', 'Deny')
@@ -449,6 +498,7 @@ if ($GameCopyMode -eq 'PerWorker' -and $games.Count -gt 1) {
 # ---------------------------------------------------------------------------------------------------------------------
 # Units are independent: each has its own save data folder (config, saves, caches, logs, results and timing) and a
 # sequence of dependent steps. A failed step skips only the rest of its own unit.
+$runnerBaselinePrefs = '<PrefsData><devMode>true</devMode><runInBackground>true</runInBackground></PrefsData>'
 function New-ProfileConfig([string]$SaveData, [string]$Name) {
     $societyMod = if ($SpringCultivationSocietyCore -or $SocietyCore) { '<li>society.core</li>' } else { '' }
     $config = Join-Path $SaveData 'Config'
@@ -464,8 +514,7 @@ function New-ProfileConfig([string]$SaveData, [string]$Name) {
   <knownExpansions><li>ludeon.rimworld.royalty</li><li>ludeon.rimworld.ideology</li><li>ludeon.rimworld.biotech</li><li>ludeon.rimworld.anomaly</li><li>ludeon.rimworld.odyssey</li></knownExpansions>
 </ModsConfigData>
 "@ | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'ModsConfig.xml')
-    '<PrefsData><devMode>true</devMode><runInBackground>true</runInBackground></PrefsData>' |
-        Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'Prefs.xml')
+    $runnerBaselinePrefs | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'Prefs.xml')
 }
 function New-Unit([string]$Name, [string]$SaveData, [string]$PassMessage) {
     $unit = [pscustomobject]@{
@@ -523,6 +572,36 @@ function Add-CultivatorMigrationUnit([string]$Label, [string]$Path, [string]$Cas
 
 Measure-Phase 'planning' {
     foreach ($name in $profiles) {
+        if ($name -eq 'CultivationFoundation') {
+            & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore
+            continue
+        }
+        if ($name -eq 'MortalBreakthrough') {
+            $data = Join-Path $testRoot $name
+            New-ProfileConfig $data $name
+            $unit = New-Unit $name $data "PASS $name assault, fresh-process reload, needs, outcome and visual evidence in $data"
+            if ($MortalBreakthroughReplayData) {
+                New-Item -ItemType Directory -Path (Join-Path $data 'Saves') | Out-Null
+                foreach ($relative in @('Saves/autostart.rws', 'breakthrough.json')) {
+                    $source = Join-Path $MortalBreakthroughReplayData $relative
+                    $copy = Join-Path $data $relative
+                    $hash = (Get-FileHash -LiteralPath $source).Hash
+                    Copy-Item -LiteralPath $source -Destination $copy -ErrorAction Stop
+                    if ((Get-FileHash -LiteralPath $copy).Hash -ne $hash) { throw "Breakthrough replay copy mismatch: $relative" }
+                    Write-Output "Verified breakthrough replay file $relative ($hash)"
+                }
+            } else {
+                Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
+                Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6breakthrough=exercise'
+            }
+            Add-Launch $unit 'reload' $false $false '-guclanstart -guc6breakthrough=reload'
+            Add-Launch $unit 'visual' $false $true '-guclanstart -guc6breakthrough=visual'
+            Add-Launch $unit 'consequences' $false $false '-guclanstart -guc6breakthrough=consequences'
+            if (!$MortalBreakthroughReplayData) {
+                & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore -WithBreakthroughChecks
+            }
+            continue
+        }
         if ($name -eq 'CultivatorMigration') {
             if (!$CultivatorFixtures -or $CultivatorFixtures -contains 'aperture-conflicts') {
                 Add-CultivatorMigrationUnit 'aperture-conflicts' $CultivatorV2Saves['Phase2Lifecycle'] 'aperture-conflicts'
@@ -673,6 +752,37 @@ Measure-Phase 'planning' {
                 $historicalUnit = New-Unit 'CultivationWorkHistorical' $historicalData "PASS CultivationWorkHistorical. Evidence in $historicalData"
                 Add-Launch $historicalUnit 'historical' $false $false '-gucultivationworkhistorical'
             }
+            continue
+        }
+        if ($name -eq 'StoneAbsorption') {
+            if (!$SocietyCore) { throw 'StoneAbsorption requires -SocietyCore for its historical save.' }
+            $unit = New-Unit $name $saveData "PASS $name manual and autonomous absorption, conservation, restart and presentation. Evidence in $saveData"
+            Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
+            Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6stones=exercise'
+            Add-Launch $unit 'reload' $false $false '-guclanstart -guc6stones=reload'
+            Add-Launch $unit 'visual' $false $true '-guclanstart -guc6stones=visual'
+
+            $archive = Join-Path $env:USERPROFILE '.projectgu/fixtures/c6-migration'
+            $fixture = 'baseline-GU-A6-S2-20261128.rws'
+            $entry = @(Get-Content -LiteralPath (Join-Path $archive 'SHA256-MANIFEST.txt') |
+                Where-Object { $_ -match "^[A-Fa-f0-9]{64}  $([regex]::Escape($fixture))  " })
+            if ($entry.Count -ne 1) { throw "Missing or ambiguous SHA-256 manifest entry for $fixture." }
+            $expected = $entry[0].Substring(0, 64)
+            $source = Join-Path $archive $fixture
+            if ((Get-FileHash -LiteralPath $source).Hash -ne $expected) { throw "SHA-256 mismatch for $fixture." }
+            $historical = Join-Path $testRoot 'StoneAbsorptionHistorical'
+            New-ProfileConfig $historical $name
+            New-Item -ItemType Directory -Path (Join-Path $historical 'Saves') | Out-Null
+            foreach ($relative in @('stone-absorption-input.rws', 'Saves/autostart.rws')) {
+                $copy = Join-Path $historical $relative
+                Copy-Item -LiteralPath $source -Destination $copy
+                if ((Get-FileHash -LiteralPath $copy).Hash -ne $expected) { throw "SHA-256 mismatch for $copy." }
+                ([IO.FileInfo]$copy).IsReadOnly = $relative -eq 'stone-absorption-input.rws'
+            }
+            Write-Output "Verified $fixture and both disposable copies ($expected)"
+            $legacy = New-Unit 'StoneAbsorptionHistorical' $historical "PASS $name historical migration and fresh-process reload. Evidence in $historical"
+            Add-Launch $legacy 'migration' $false $false '-guc6stones=migration'
+            Add-Launch $legacy 'migration-reload' $false $false '-guc6stones=migration-reload'
             continue
         }
         if ($name -eq 'RankOne') {
@@ -1101,7 +1211,17 @@ $slotsFree = New-Object System.Collections.Generic.Queue[int]
 for ($i = 0; $i -lt $Parallel; $i++) { $slotsFree.Enqueue($i) }
 $active = New-Object System.Collections.Generic.List[object]
 
+# Each stage starts from the runner's baseline prefs. A rendered stage persists full prefs (devMode False, fullscreen
+# resolution) into the shared Config; every observed headless stage after such a save (F6D4 replay consequences,
+# B1 environment-retracted; 4 of 4) discarded the atlas page cache and spun its main thread in static atlas baking
+# past the stage timeout, while no folder without a saved-prefs predecessor stalled (2026-12-15 diagnosis).
+function Reset-StagePrefs($Unit) {
+    $prefsPath = Join-Path $Unit.SaveData 'Config/Prefs.xml'
+    if (Test-Path -LiteralPath (Split-Path -Parent $prefsPath)) { $runnerBaselinePrefs | Set-Content -Encoding UTF8 -LiteralPath $prefsPath }
+}
 function Start-Launch($Unit, $Step) {
+    Reset-StagePrefs $Unit
+    if ($StallDiagnostics) { [IO.File]::WriteAllLines((Join-Path $Unit.SaveData "cache-at-launch-$($Step.Stage).txt"), [string[]](Get-TextureCacheListing $Unit)) }
     $game = $games[[math]::Min($Unit.Slot, $games.Count - 1)]
     if ($Step.Stage -eq 'visual' -and $Unit.Name -in @('SpringCultivation', 'ManagedProduction')) {
         # Waylith defaults to fullscreen even when Start-Process uses a normal window style.
@@ -1358,6 +1478,7 @@ try {
                     $step = $unit.Steps[$unit.Index]
                     if ($unit.Process.HasExited) { Complete-Launch $unit $step '' }
                     elseif ($unit.Timer.Elapsed.TotalSeconds -gt $StageTimeoutSeconds) {
+                        if ($StallDiagnostics) { Save-StallDiagnostics $unit $step }
                         try { $unit.Process.Kill(); [void]$unit.Process.WaitForExit(15000) } catch { }
                         Complete-Launch $unit $step "RimWorld timed out after $StageTimeoutSeconds s in stage $($step.Stage). See $($unit.SaveData)"
                     }
