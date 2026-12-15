@@ -12,14 +12,26 @@ namespace ProjectGu.Jobs
     {
         private const TargetIndex Stone = TargetIndex.A;
         private const TargetIndex Spot = TargetIndex.B;
+        private bool ForBreakthrough => job.def == JobGiver_GuBreakthrough.StoneJob;
+        private bool ManualAllocation => ForBreakthrough || job.playerForced;
+        private string breakthroughAttemptId;
 
-        public override bool TryMakePreToilReservations(bool errorOnFailed) =>
-            GuStoneAbsorption.Refusal(pawn, job.GetTarget(Stone).Thing, job.playerForced, carried: false) == null
-            && pawn.Reserve(job.GetTarget(Stone), job, 1, 1, null, errorOnFailed);
+        public override bool TryMakePreToilReservations(bool errorOnFailed)
+        {
+            if (ForBreakthrough)
+            {
+                var aperture = GuApertureActions.FindAperture(pawn);
+                if (aperture?.BreakthroughStoneReady != true) return false;
+                breakthroughAttemptId = aperture.Breakthrough?.AttemptId;
+            }
+            return GuStoneAbsorption.Refusal(pawn, job.GetTarget(Stone).Thing, ManualAllocation, carried: false) == null
+                && pawn.Reserve(job.GetTarget(Stone), job, 1, 1, null, errorOnFailed);
+        }
 
         protected override IEnumerable<Toil> MakeNewToils()
         {
             this.FailOn(() => !GuStoneAbsorption.CanHandleStones(pawn));
+            if (ForBreakthrough) this.FailOn(() => Hediff_Aperture.InterruptionReason(pawn) != null || BreakthroughAperture() == null);
             var approach = Toils_Goto.GotoThing(Stone, PathEndMode.Touch);
             approach.FailOnDespawnedNullOrForbidden(Stone);
             approach.FailOnBurningImmobile(Stone);
@@ -39,13 +51,27 @@ namespace ProjectGu.Jobs
 
             yield return Toils_General.Do(() =>
             {
-                if (!IsHoldingStone() || !GuStoneAbsorption.TryComplete(pawn, job.GetTarget(Stone).Thing, job.playerForced, duration))
+                if (!IsHoldingStone() || !GuStoneAbsorption.TryComplete(pawn, job.GetTarget(Stone).Thing, ManualAllocation, duration))
                     EndJobWith(JobCondition.Incompletable);
+                else if (ForBreakthrough) BreakthroughAperture()?.RecordBreakthroughStone();
             });
         }
 
         private bool IsHoldingStone() =>
             job.GetTarget(Stone).Thing is { Destroyed: false } stone && pawn.carryTracker.CarriedThing == stone;
+
+        private Hediff_Aperture BreakthroughAperture()
+        {
+            var aperture = GuApertureActions.FindAperture(pawn);
+            return aperture is { HasUnresolvedBreakthrough: true } && aperture.Breakthrough?.AttemptId == breakthroughAttemptId
+                ? aperture : null;
+        }
+
+        public override void ExposeData()
+        {
+            base.ExposeData();
+            if (ForBreakthrough) Scribe_Values.Look(ref breakthroughAttemptId, "guCultivationStoneJobAttempt");
+        }
 
         private void FindSeatOrSpot()
         {

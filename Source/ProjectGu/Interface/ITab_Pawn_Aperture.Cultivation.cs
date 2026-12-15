@@ -106,11 +106,10 @@ namespace ProjectGu.Interface
         private void DrawWalls(Rect c, ref float y, ApertureView view)
         {
             ApertureTabStyle.Line(c, ref y, "Aperture walls", ApertureTabStyle.Heading, GameFont.Medium);
+            if (view.AtPeak || view.Aperture.Breakthrough != null)
+                DrawBreakthrough(c, ref y, view);
             if (view.AtPeak)
             {
-                ApertureTabStyle.Bar(new Rect(c.x, y, c.width, 14f), 1f, view.RankDef?.StageColor(view.Stage) ?? ApertureTabStyle.Accent);
-                y += 18f;
-                ApertureTabStyle.Line(c, ref y, $"Rank {view.Rank} Peak is the final minor stage of this rank.", ApertureTabStyle.Body);
                 return;
             }
             float fraction = PrimevalSeaLayout.WallArc(view.WallNourishment, view.WallRequired);
@@ -123,15 +122,58 @@ namespace ProjectGu.Interface
                 + "Each unit gives 1, 2, 4 or 8 nourishment from Initial through Peak.", ApertureTabStyle.Muted, GameFont.Tiny);
         }
 
+        private static void DrawBreakthrough(Rect column, ref float y, ApertureView view)
+        {
+            var aperture = view.Aperture;
+            ApertureTabStyle.Line(column, ref y, $"Aperture integrity {aperture.ApertureIntegrity:P0}"
+                + (aperture.ApertureIntegrity < 1 ? " · essence leaking" : ""),
+                aperture.ApertureIntegrity < 1 ? ApertureTabStyle.Warning : ApertureTabStyle.Body);
+
+            if (view.AtPeak && view.WallRequired > 0)
+            {
+                ApertureTabStyle.Line(column, ref y, $"Rank {view.Rank + 1} wall nourishment {view.WallNourishment:0.#}/{view.WallRequired:0.#}", ApertureTabStyle.Body);
+                ApertureTabStyle.Bar(new Rect(column.x, y, column.width, 10f), PrimevalSeaLayout.WallArc(view.WallNourishment, view.WallRequired), ApertureTabStyle.Accent);
+                y += 16f;
+            }
+
+            if (aperture.Breakthrough is not { } session) return;
+            if (session.Status == GuCultivationSessionStatus.Resolved)
+            {
+                string outcome = session.Outcome switch
+                {
+                    GuCultivationSessionOutcome.Succeeded => "Wall shattered",
+                    GuCultivationSessionOutcome.Abandoned => "Assault abandoned",
+                    GuCultivationSessionOutcome.DamagingFailure => "Wall held · aperture damaged",
+                    GuCultivationSessionOutcome.CatastrophicFailure => "Catastrophic backlash",
+                    _ => "Wall held"
+                };
+                ApertureTabStyle.Line(column, ref y, outcome, session.Outcome == GuCultivationSessionOutcome.Succeeded
+                    ? ApertureTabStyle.Accent : ApertureTabStyle.Warning);
+                return;
+            }
+
+            float cracks = Mathf.Clamp01((float)(session.Progress / session.RequiredProgress));
+            string activity = session.Status == GuCultivationSessionStatus.Paused ? $"Paused · {session.Reason}" : "Assaulting the wall";
+            ApertureTabStyle.Line(column, ref y, $"{activity} · cracks {cracks:P0}", ApertureTabStyle.Warning);
+            ApertureTabStyle.Bar(new Rect(column.x, y, column.width, 14f), cracks, ApertureTabStyle.Warning);
+            y += 18f;
+        }
+
         private void DrawActivityAndActions(Rect c, ref float y, ApertureView view)
         {
-            ApertureTabStyle.Line(c, ref y, view.ActivityLabel ?? "Not cultivating.", view.ActivityLabel != null ? ApertureTabStyle.Accent : ApertureTabStyle.Muted);
+            if (!view.Aperture.HasUnresolvedBreakthrough)
+                ApertureTabStyle.Line(c, ref y, view.ActivityLabel ?? "Not cultivating.", view.ActivityLabel != null ? ApertureTabStyle.Accent : ApertureTabStyle.Muted);
             if (!view.CanManage)
             {
                 ApertureTabStyle.Line(c, ref y, "Read-only: only the cultivator's own player-controlled body can act on this aperture.", ApertureTabStyle.Faint, GameFont.Tiny);
                 return;
             }
-            if (view.AtPeak || view.WallRequired <= 0) return;
+            if (view.AtPeak)
+            {
+                DrawBreakthroughActions(c, ref y, view);
+                return;
+            }
+            if (view.WallRequired <= 0) return;
             float half = (c.width - 8f) / 2f;
             var nourish = view.NourishAction;
             var advance = view.AdvanceAction;
@@ -155,6 +197,46 @@ namespace ProjectGu.Interface
                 ApertureTabStyle.Line(c, ref y, "Advancing: " + advance.DisabledReason + ".", ApertureTabStyle.Faint, GameFont.Tiny);
             else if (nourish?.DisabledReason != null && !nourishing)
                 ApertureTabStyle.Line(c, ref y, "Nourishing: " + nourish.DisabledReason + ".", ApertureTabStyle.Faint, GameFont.Tiny);
+        }
+
+        private void DrawBreakthroughActions(Rect column, ref float y, ApertureView view)
+        {
+            var aperture = view.Aperture;
+            if (aperture.HasUnresolvedBreakthrough)
+            {
+                if (Widgets.ButtonText(new Rect(column.x, y, column.width, 30f), "Abandon assault"))
+                {
+                    var abandon = GuApertureActions.AbandonBreakthrough(view.Pawn, aperture);
+                    Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation("Abandon this assault? Paid essence and stones will be lost. Wall nourishment will remain.",
+                        () => Run(abandon)));
+                }
+                y += 36f;
+                return;
+            }
+            if (view.WallRequired <= 0) return;
+
+            var nourish = view.NourishAction;
+            if (nourish != null)
+            {
+                string refusal = view.WallNourishment >= view.WallRequired ? "The rank wall is fully nourished." : nourish.DisabledReason;
+                if (ApertureTabStyle.ActionButton(new Rect(column.x, y, column.width, 30f), "Nourish rank wall", refusal,
+                    "Nourish the wall before the assault to reduce its resistance.")) Run(nourish);
+                y += 36f;
+            }
+
+            var essenceOnly = GuApertureActions.Breakthrough(view.Pawn, aperture, false);
+            string reason = essenceOnly.DisabledReason;
+            if (ApertureTabStyle.ActionButton(new Rect(column.x, y, column.width, 30f), $"Attempt Rank {view.Rank + 1} breakthrough", reason,
+                "Assault the nourished wall with unprotected essence. The cultivator pauses for native needs, and cracks repair while paused."))
+            {
+                var stones = GuApertureActions.Breakthrough(view.Pawn, aperture, true);
+                Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
+                {
+                    new(essenceOnly.Label, () => Run(essenceOnly)), new(stones.Label, () => Run(stones))
+                }));
+            }
+            y += 36f;
+            if (reason != null) ApertureTabStyle.Line(column, ref y, reason, ApertureTabStyle.Faint, GameFont.Tiny);
         }
 
         private void DrawProgression(Rect column, ref float y, ApertureView view)

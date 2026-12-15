@@ -9,6 +9,12 @@ This note preserves the `feature/c6-mortal-ladder` Deliverable B stop point and 
 - `scripts/verify.ps1` exited 0. The K-C managed check covered a missing legacy child, pause and phase transitions, restoration of the attempt and its paid inputs, and single resolution across a Scribe round trip. Log `projectgu-kc-managed-20261214-231637.log` in the session temp directory. No retries or native launch. Native T3 remains at C1.
 - Resume with C only when Claude freezes K-C and confirms the aperture/save integration. Use the authorized provisional model v2 coefficients, then verify migration, fresh-process reload and the C1 visual criteria.
 
+## Deliverable C implementation
+
+- Claude froze K-C at `2378d69`, approved the additive child on the mortal aperture and clarified that Active or Paused attempts prevent starting another. The managed checkpoint covers that guard. The aperture job and UI now use the durable attempt, with native interruptions, a paid mixed-quality ledger, stone resupply under live policy, crack repair, and attributed aperture condition changes.
+- The provisional model v2 coefficients are in `GU_Breakthrough.xml`. The gameplay adaptation uses partial nourishment to vary the wall's resistance and allows the player to permit stones when starting. Lower-rank essence is currently ineligible against higher-rank walls pending CR2. The inspector uses the existing Aperture tab controls and the pawn uses a native progress bar and flecks.
+- Managed verification passed after routing all tab commands through revalidating aperture actions. The initial managed run failed that UI architecture assertion. `MortalBreakthrough` adds the fresh-process and visual scenarios and reuses the four hash-verified historical fixtures. C1 remains pending native evidence.
+
 ## Completed
 
 - `ef9f44e` froze K-A. `5411509` implemented the mortal ladder, rank-qualified mixed essence, Def-driven pacing, nondestructive migration, and a separate personal progression store. `0300cd6` added the A1 migration fixture.

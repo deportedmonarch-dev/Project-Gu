@@ -57,6 +57,8 @@ namespace ProjectGu
         {
             get
             {
+                if (CultivationState.AtPeak && Rank < GuPrimevalStock.RankCount)
+                    return GuBreakthroughDef.Current?.Nourishment(Rank) ?? 0;
                 var pacing = CultivationSave?.Pacing;
                 if (pacing != null) return pacing.TryGetWallGoal(CultivationState, out long goal) ? goal : 0;
                 return GuCultivationWallDef.Current?.TryGetWallGoal(CultivationState, 100, out long defaultGoal) == true ? defaultGoal : 0;
@@ -107,7 +109,8 @@ namespace ProjectGu
                 long goal = WallGoal;
                 if (goal > 0)
                 {
-                    status.Append($"\nWall nourishment: {WallNourishment:0.##}/{ToEssence(goal):0.##} for {stage + 1}");
+                    string destination = CultivationState.AtPeak ? $"Rank {Rank + 1}" : (stage + 1).ToString();
+                    status.Append($"\nWall nourishment: {WallNourishment:0.##}/{ToEssence(goal):0.##} for {destination}");
                     if (ReadyForMinorAdvance(goal)) status.Append(" (ready to advance)");
                 }
                 return status.ToString();
@@ -118,7 +121,8 @@ namespace ProjectGu
 
         private bool CanNourish(long goal)
         {
-            if (goal <= wallNourishment || Stock.Committing || Rank is < 1 or > GuPrimevalStock.RankCount) return false;
+            if (goal <= wallNourishment || Stock.Committing || breakthrough?.Attempt?.Unresolved == true
+                || Rank is < 1 or > GuPrimevalStock.RankCount) return false;
             int highest = HighestNourishmentStage();
             for (int quality = 0; quality <= highest; quality++)
                 if (Stock.UnitsAt(new(Rank, (GuMinorStage)quality), includeReserved: false) > 0) return true;

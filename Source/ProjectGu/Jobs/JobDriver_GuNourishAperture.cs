@@ -46,6 +46,12 @@ namespace ProjectGu.Jobs
 
                 if (!aperture.CanAdvanceMinorStage && !aperture.TickWallNourishment())
                 {
+                    if (aperture.CultivationState.AtPeak && aperture.WallNourishment >= aperture.WallNourishmentRequired)
+                    {
+                        Messages.Message($"{pawn.LabelShort}'s rank wall is fully nourished.", pawn, MessageTypeDefOf.PositiveEvent, false);
+                        EndJobWith(JobCondition.Succeeded);
+                        return;
+                    }
                     Messages.Message("The aperture needs to recover essence. Choose Nourish aperture walls to resume.",
                         new LookTargets(pawn), MessageTypeDefOf.NeutralEvent, false);
                     EndJobWith(JobCondition.Incompletable);

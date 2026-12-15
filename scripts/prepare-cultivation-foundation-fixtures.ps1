@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$RunFolder,
     [Parameter(Mandatory)][string]$ProfileName,
-    [switch]$WithSocietyCore
+    [switch]$WithSocietyCore,
+    [switch]$WithBreakthroughChecks
 )
 $ErrorActionPreference = 'Stop'
 if (!$WithSocietyCore) { throw 'CultivationFoundation requires -SocietyCore for its historical saves.' }
@@ -52,6 +53,7 @@ foreach ($fixture in $expectedNames) {
     Write-Output "Verified cultivation fixture and both copies: $fixture ($hash)"
 
     $unit = New-Unit $label $data "PASS $label migration and fresh-process reload. Evidence in $data"
-    Add-Launch $unit 'migration' $false $false '-gucultivationfoundation=migration'
-    Add-Launch $unit 'reload' $false $false '-gucultivationfoundation=reload'
+    $extraCheck = if ($WithBreakthroughChecks) { ' -guc6breakthroughmigration' } else { '' }
+    Add-Launch $unit 'migration' $false $false "-gucultivationfoundation=migration$extraCheck"
+    Add-Launch $unit 'reload' $false $false "-gucultivationfoundation=reload$extraCheck"
 }

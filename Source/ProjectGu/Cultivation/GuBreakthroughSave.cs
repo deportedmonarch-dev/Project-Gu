@@ -42,6 +42,11 @@ namespace ProjectGu.Cultivation
         internal int StonesSpent;
         internal double BestProgress;
         internal int LastImprovementTick;
+        internal double StoneEssenceAllowance;
+
+        internal bool Unresolved => Session.Status is GuCultivationSessionStatus.Active or GuCultivationSessionStatus.Paused;
+
+        internal static bool CanStart(GuBreakthroughAttemptSave previous) => previous?.Unresolved != true;
 
         public void ExposeData()
         {
@@ -65,6 +70,7 @@ namespace ProjectGu.Cultivation
             Scribe_Values.Look(ref StonesSpent, "guCultivationBreakthroughStonesSpent");
             Scribe_Values.Look(ref BestProgress, "guCultivationBreakthroughBestProgress");
             Scribe_Values.Look(ref LastImprovementTick, "guCultivationBreakthroughLastImprovementTick");
+            Scribe_Values.Look(ref StoneEssenceAllowance, "guCultivationBreakthroughStoneAllowance");
             if (Scribe.mode == LoadSaveMode.LoadingVars)
                 Session = new(pawnId, attemptId, processId, phaseId, status, progress, required, started, settled, outcome, reason);
         }

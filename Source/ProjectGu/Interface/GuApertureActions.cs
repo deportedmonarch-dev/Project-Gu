@@ -12,7 +12,7 @@ using Verse.AI;
 
 namespace ProjectGu.Interface
 {
-    public enum GuApertureActionKind { NourishWalls, AdvanceStage, Channel, EnforceWill, ResumeWill, AbandonWill, Store, Withdraw, Feed }
+    public enum GuApertureActionKind { NourishWalls, AdvanceStage, Channel, EnforceWill, ResumeWill, AbandonWill, Store, Withdraw, Feed, StartBreakthrough, AbandonBreakthrough }
 
     /// <summary>
     /// One player action on an aperture or one of its Gu, described from the authoritative state at the moment it was
@@ -86,6 +86,28 @@ namespace ProjectGu.Interface
             && aperture.def == GuWorldComponent.ApertureDef && host.health?.hediffSet?.hediffs.Contains(aperture) == true;
 
         // ---- Cultivation -----------------------------------------------------------------------------------------
+
+        internal static GuApertureAction Breakthrough(Pawn host, Hediff_Aperture aperture, bool allowStones)
+        {
+            string label = allowStones ? "Allow primeval stones within budget" : "Use essence only";
+            string refusal = CanManage(host, aperture) ? aperture.BreakthroughRefusal() : "The aperture is unavailable.";
+            if (refusal != null) return new(GuApertureActionKind.StartBreakthrough, label, null, null, refusal);
+            return new(GuApertureActionKind.StartBreakthrough, label, null, () =>
+            {
+                if (!CanManage(host, aperture) || JobGiver_GuBreakthrough.AssaultJob is not { } job
+                    || !aperture.TryStartBreakthrough(allowStones)) return "The cultivator cannot start the assault now.";
+                if (!host.jobs.TryTakeOrderedJob(JobMaker.MakeJob(job))) aperture.TryPause("interrupted");
+                return null;
+            });
+        }
+
+        internal static GuApertureAction AbandonBreakthrough(Pawn host, Hediff_Aperture aperture)
+        {
+            string attemptId = aperture.Breakthrough?.AttemptId;
+            return new(GuApertureActionKind.AbandonBreakthrough, "Abandon assault", null, () =>
+                CanManage(host, aperture) && aperture.Breakthrough?.AttemptId == attemptId && aperture.TryAbandon("abandoned")
+                    ? null : "The assault is no longer underway.");
+        }
 
         /// <summary>Wall nourishment for the current minor stage's wall.</summary>
         public static GuApertureAction Nourish(Pawn host, Hediff_Aperture aperture)

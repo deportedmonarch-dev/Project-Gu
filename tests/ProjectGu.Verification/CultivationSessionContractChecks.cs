@@ -72,6 +72,10 @@ internal static class CultivationSessionContractChecks
         Require(session.TryPause("hunger") && session.Snapshot.Progress == start.Progress
             && !session.TryPause("drafted"), "A paused attempt keeps its identity and progress.");
         var paused = session.Snapshot;
+        Require(GuBreakthroughAttemptSave.CanStart(null)
+            && !GuBreakthroughAttemptSave.CanStart(new() { Session = start })
+            && !GuBreakthroughAttemptSave.CanStart(new() { Session = paused }),
+            "A pawn cannot start a second attempt while its current one is active or paused.");
         Require(changes.SequenceEqual([new(GuCultivationSessionEventKind.Paused, start, paused)]),
             "The pause event identifies both snapshots.");
 
@@ -101,6 +105,8 @@ internal static class CultivationSessionContractChecks
                 && changes[^1].After.Outcome == GuCultivationSessionOutcome.Abandoned, "The attempt resolves exactly once.");
             var terminal = new StubCultivationSession(RoundTrip(path, restored.Snapshot));
             Require(!terminal.TryAbandon("again") && !terminal.TryResume(), "Reload cannot reopen a terminal attempt.");
+            Require(GuBreakthroughAttemptSave.CanStart(new() { Session = terminal.Snapshot }),
+                "A pawn may start a new attempt after its prior attempt resolves.");
         }
         finally { File.Delete(path); }
         Console.WriteLine("PASS K-C stub lifecycle and standalone paused and terminal breakthrough save envelopes.");

@@ -26,6 +26,10 @@ public sealed partial class LiveLifecycleChecks
             .Select(ReadSourceAperture).OrderBy(row => row.HediffId).ToArray();
         var actual = PawnsFinder.All_AliveOrDead.Distinct().SelectMany(Apertures).OrderBy(aperture => aperture.loadID).ToArray();
         Check(expected.Length > 0 && actual.Length == expected.Length, "Every saved mortal aperture is present");
+        if (Environment.GetCommandLineArgs().Contains("-guc6breakthroughmigration"))
+            Check(!source.Descendants(GuBreakthroughSave.ScribeKey).Any() && actual.All(aperture =>
+                aperture.ApertureIntegrity == 1 && aperture.Breakthrough == null),
+                "Historical apertures without a breakthrough child retain full integrity and have no attempt");
         foreach (var pair in expected.Zip(actual))
         {
             var saved = pair.First;
