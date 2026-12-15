@@ -167,7 +167,7 @@ public sealed partial class LiveLifecycleChecks
         RequireTransfer(directory.Retract(new("retract"), land.Id, land.Owner, new[] { hauler }));
         var colonists = Find.Maps.SelectMany(map => map.mapPawns.FreeColonistsSpawned).ToArray();
         int locationViolations = colonists.GroupBy(pawn => pawn.GetUniqueLoadID()).Count(group => group.Count() != 1)
-            + colonists.Count(pawn => pawn.IsWorldPawn() || pawn.holdingOwner != null);
+            + colonists.Count(pawn => pawn.IsWorldPawn() || pawn.holdingOwner != pawn.Map?.spawnedThings);
         Check(locationViolations == 0, "The final colony census finds zero physical location violations.");
         File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, "immortal-location-census.json"),
             JsonSerializer.Serialize(new { colonists = colonists.Length, locationViolations }));
@@ -184,7 +184,12 @@ public sealed partial class LiveLifecycleChecks
     {
         Check(pawn.Spawned && pawn.Map == map && !pawn.IsWorldPawn()
             && Find.Maps.Count(level => level.mapPawns.AllPawnsSpawned.Contains(pawn)) == 1
-            && pawn.holdingOwner == null, $"{pawn.LabelShort} has exactly one physical location.");
+            // RimWorld 1.7 holds every spawned thing in its map's spawnedThings (Thing.SpawnSetup), so the only
+            // acceptable holder is the pawn's own map, not none.
+            && pawn.holdingOwner == map.spawnedThings, $"{pawn.LabelShort} has exactly one physical location (spawned {pawn.Spawned}, "
+            + $"map {pawn.Map?.uniqueID.ToString() ?? "none"} expected {map.uniqueID}, world pawn {pawn.IsWorldPawn()}, "
+            + $"spawned on {Find.Maps.Count(level => level.mapPawns.AllPawnsSpawned.Contains(pawn))} maps, "
+            + $"held by {pawn.holdingOwner?.Owner?.GetType().Name ?? "nothing"}, job {pawn.CurJobDef?.defName ?? "none"}).");
     }
 
     private static void AdvanceEnvironmentUntil(Func<bool> done, int limit, string message)
