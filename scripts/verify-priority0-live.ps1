@@ -498,6 +498,7 @@ if ($GameCopyMode -eq 'PerWorker' -and $games.Count -gt 1) {
 # ---------------------------------------------------------------------------------------------------------------------
 # Units are independent: each has its own save data folder (config, saves, caches, logs, results and timing) and a
 # sequence of dependent steps. A failed step skips only the rest of its own unit.
+$runnerBaselinePrefs = '<PrefsData><devMode>true</devMode><runInBackground>true</runInBackground></PrefsData>'
 function New-ProfileConfig([string]$SaveData, [string]$Name) {
     $societyMod = if ($SpringCultivationSocietyCore -or $SocietyCore) { '<li>society.core</li>' } else { '' }
     $config = Join-Path $SaveData 'Config'
@@ -513,8 +514,7 @@ function New-ProfileConfig([string]$SaveData, [string]$Name) {
   <knownExpansions><li>ludeon.rimworld.royalty</li><li>ludeon.rimworld.ideology</li><li>ludeon.rimworld.biotech</li><li>ludeon.rimworld.anomaly</li><li>ludeon.rimworld.odyssey</li></knownExpansions>
 </ModsConfigData>
 "@ | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'ModsConfig.xml')
-    '<PrefsData><devMode>true</devMode><runInBackground>true</runInBackground></PrefsData>' |
-        Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'Prefs.xml')
+    $runnerBaselinePrefs | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $config 'Prefs.xml')
 }
 function New-Unit([string]$Name, [string]$SaveData, [string]$PassMessage) {
     $unit = [pscustomobject]@{
@@ -1211,7 +1211,16 @@ $slotsFree = New-Object System.Collections.Generic.Queue[int]
 for ($i = 0; $i -lt $Parallel; $i++) { $slotsFree.Enqueue($i) }
 $active = New-Object System.Collections.Generic.List[object]
 
+# Each stage starts from the runner's baseline prefs. A rendered stage persists full prefs (devMode False, fullscreen
+# resolution) into the shared Config; every observed headless stage after such a save (F6D4 replay consequences,
+# B1 environment-retracted; 4 of 4) discarded the atlas page cache and spun its main thread in static atlas baking
+# past the stage timeout, while no folder without a saved-prefs predecessor stalled (2026-12-15 diagnosis).
+function Reset-StagePrefs($Unit) {
+    $prefsPath = Join-Path $Unit.SaveData 'Config/Prefs.xml'
+    if (Test-Path -LiteralPath (Split-Path -Parent $prefsPath)) { $runnerBaselinePrefs | Set-Content -Encoding UTF8 -LiteralPath $prefsPath }
+}
 function Start-Launch($Unit, $Step) {
+    Reset-StagePrefs $Unit
     if ($StallDiagnostics) { [IO.File]::WriteAllLines((Join-Path $Unit.SaveData "cache-at-launch-$($Step.Stage).txt"), [string[]](Get-TextureCacheListing $Unit)) }
     $game = $games[[math]::Min($Unit.Slot, $games.Count - 1)]
     if ($Step.Stage -eq 'visual' -and $Unit.Name -in @('SpringCultivation', 'ManagedProduction')) {
