@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -677,6 +677,37 @@ Measure-Phase 'planning' {
                 $historicalUnit = New-Unit 'CultivationWorkHistorical' $historicalData "PASS CultivationWorkHistorical. Evidence in $historicalData"
                 Add-Launch $historicalUnit 'historical' $false $false '-gucultivationworkhistorical'
             }
+            continue
+        }
+        if ($name -eq 'StoneAbsorption') {
+            if (!$SocietyCore) { throw 'StoneAbsorption requires -SocietyCore for its historical save.' }
+            $unit = New-Unit $name $saveData "PASS $name manual and autonomous absorption, conservation, restart and presentation. Evidence in $saveData"
+            Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
+            Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6stones=exercise'
+            Add-Launch $unit 'reload' $false $false '-guclanstart -guc6stones=reload'
+            Add-Launch $unit 'visual' $false $true '-guclanstart -guc6stones=visual'
+
+            $archive = Join-Path $env:USERPROFILE '.projectgu/fixtures/c6-migration'
+            $fixture = 'baseline-GU-A6-S2-20261128.rws'
+            $entry = @(Get-Content -LiteralPath (Join-Path $archive 'SHA256-MANIFEST.txt') |
+                Where-Object { $_ -match "^[A-Fa-f0-9]{64}  $([regex]::Escape($fixture))  " })
+            if ($entry.Count -ne 1) { throw "Missing or ambiguous SHA-256 manifest entry for $fixture." }
+            $expected = $entry[0].Substring(0, 64)
+            $source = Join-Path $archive $fixture
+            if ((Get-FileHash -LiteralPath $source).Hash -ne $expected) { throw "SHA-256 mismatch for $fixture." }
+            $historical = Join-Path $testRoot 'StoneAbsorptionHistorical'
+            New-ProfileConfig $historical $name
+            New-Item -ItemType Directory -Path (Join-Path $historical 'Saves') | Out-Null
+            foreach ($relative in @('stone-absorption-input.rws', 'Saves/autostart.rws')) {
+                $copy = Join-Path $historical $relative
+                Copy-Item -LiteralPath $source -Destination $copy
+                if ((Get-FileHash -LiteralPath $copy).Hash -ne $expected) { throw "SHA-256 mismatch for $copy." }
+                ([IO.FileInfo]$copy).IsReadOnly = $relative -eq 'stone-absorption-input.rws'
+            }
+            Write-Output "Verified $fixture and both disposable copies ($expected)"
+            $legacy = New-Unit 'StoneAbsorptionHistorical' $historical "PASS $name historical migration and fresh-process reload. Evidence in $historical"
+            Add-Launch $legacy 'migration' $false $false '-guc6stones=migration'
+            Add-Launch $legacy 'migration-reload' $false $false '-guc6stones=migration-reload'
             continue
         }
         if ($name -eq 'RankOne') {

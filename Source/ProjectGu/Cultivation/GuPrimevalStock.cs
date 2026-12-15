@@ -91,14 +91,15 @@ namespace ProjectGu.Cultivation
             return true;
         }
 
-        internal bool CanSpend(long units) => !Committing && (units == 0 || TryPlan(units, default, out _, out _, out _));
+        internal bool CanSpend(long units, GuEssenceSpendPolicy policy = default) =>
+            !Committing && (units == 0 || TryPlan(units, policy, out _, out _, out _));
 
-        internal bool TrySpendForCast(long units, Func<bool> launch)
+        internal bool TrySpendForCast(long units, Func<bool> launch, GuEssenceSpendPolicy policy = default)
         {
-            if (!CanSpend(units)) return false;
+            if (!CanSpend(units, policy)) return false;
             var before = (long[])stock.Clone();
             long oldTotal = TotalUnits;
-            if (units != 0 && !TrySpend(units, default)) return false;
+            if (units != 0 && !TrySpend(units, policy)) return false;
             Committing = true;
             bool launched = false;
             try

@@ -20,6 +20,8 @@ namespace ProjectGu
 
         private GuPrimevalStock Stock => stock ??= new GuPrimevalStock(() => Capacity);
         private GuCultivationSave CultivationSave => Current.Game?.GetComponent<GuWorldComponent>()?.Cultivation;
+        private GuPawnStoneSettings SpendSettings => pawn == null ? GuPawnStoneSettings.Default
+            : CultivationSave?.Stones.ForPawn(pawn.GetUniqueLoadID()) ?? GuPawnStoneSettings.Default;
         private static GuProgressionDef ProficiencyDef =>
             DefDatabase<GuProgressionDef>.GetNamedSilentFail(GuProgressionDef.CultivationProficiencyDefName);
 
@@ -69,9 +71,9 @@ namespace ProjectGu
         public double EssenceOfQuality(GuEssenceQuality quality) => ToEssence(Stock.UnitsAt(quality));
 
         /// <summary>Checks a raw cost. Eligible, unreserved qualities contribute at face value.</summary>
-        public bool CanSpendEssence(double amount) => TryToUnits(amount, out long units) && Stock.CanSpend(units);
+        public bool CanSpendEssence(double amount) => TryToUnits(amount, out long units) && CanSpendUnits(units);
 
-        /// <summary>Pays a raw cost atomically, draining lowest quality first.</summary>
+        /// <summary>Pays a raw cost atomically, using the cultivator's spend policy.</summary>
         public bool TrySpendEssence(double amount) => TryToUnits(amount, out long units) && TrySpendUnits(units);
 
         // Quantize cumulative values before subtracting so instalments sum to the exact quoted price.
@@ -79,8 +81,12 @@ namespace ProjectGu
             TryToUnits(paid, out long paidUnits) && TryToUnits(due, out long dueUnits) && TrySpendUnits(dueUnits - paidUnits);
 
         /// <summary>Runs one synchronous cast commitment. A failed launch restores the exact original mixture.</summary>
-        internal bool TrySpendEssenceForCast(double amount, Func<bool> launch) =>
-            TryToUnits(amount, out long units) && Stock.TrySpendForCast(units, launch);
+        internal bool TrySpendEssenceForCast(double amount, Func<bool> launch)
+        {
+            var settings = SpendSettings;
+            return TryToUnits(amount, out long units) && (units == 0 || !settings.ProtectsAll)
+                && Stock.TrySpendForCast(units, launch, settings.SpendPolicy);
+        }
 
         /// <summary>Converts Rank 1 essence of the current stage into the same volume of the next quality.</summary>
         public bool TryUpgradeEssence(RankOneStage sourceQuality, double amount) => Rank == 1 && sourceQuality == Stage
@@ -113,9 +119,17 @@ namespace ProjectGu
         private bool CanNourish(long goal)
         {
             if (goal <= wallNourishment || Stock.Committing || Rank is < 1 or > GuPrimevalStock.RankCount) return false;
-            for (var quality = GuMinorStage.Initial; quality <= GuMinorStage.Peak; quality++)
-                if (Stock.UnitsAt(new(Rank, quality), includeReserved: false) > 0) return true;
+            int highest = HighestNourishmentStage();
+            for (int quality = 0; quality <= highest; quality++)
+                if (Stock.UnitsAt(new(Rank, (GuMinorStage)quality), includeReserved: false) > 0) return true;
             return false;
+        }
+
+        private int HighestNourishmentStage()
+        {
+            int protectFrom = SpendSettings.ProtectFromSlot;
+            return protectFrom < 0 ? (int)GuMinorStage.Peak
+                : Math.Min((int)GuMinorStage.Peak, protectFrom - 1 - (Rank - 1) * GuPrimevalStock.StageCount);
         }
 
         /// <summary>Each completed seated pulse spends up to one raw essence of the wall's rank, highest quality first.</summary>
@@ -126,8 +140,9 @@ namespace ProjectGu
             if (++wallWorkTicks < NourishmentPulseTicks) return true;
             wallWorkTicks = 0;
             long availableWork = UnitsPerEssence;
-            for (var stageQuality = GuMinorStage.Peak; stageQuality >= GuMinorStage.Initial && availableWork > 0 && wallNourishment < goal; stageQuality--)
+            for (int slot = HighestNourishmentStage(); slot >= 0 && availableWork > 0 && wallNourishment < goal; slot--)
             {
+                var stageQuality = (GuMinorStage)slot;
                 var quality = new GuEssenceQuality(Rank, stageQuality);
                 int potency = GuWallNourishmentPotency.ForStage(stageQuality);
                 long remaining = goal - wallNourishment;
@@ -137,15 +152,15 @@ namespace ProjectGu
                 wallNourishment += Math.Min(remaining, consumed * potency);
                 availableWork -= consumed;
             }
-            if (availableWork != UnitsPerEssence) RecordPractice();
+            if (availableWork != UnitsPerEssence) RecordCultivationPractice(NourishmentPulseTicks);
             return true;
         }
 
-        private void RecordPractice()
+        internal void RecordCultivationPractice(int ticks)
         {
             if (pawn == null || CultivationSave?.Progression is not { } progression || ProficiencyDef is not { } kind) return;
             string id = pawn.GetUniqueLoadID();
-            progression.TrySetValue(id, kind, progression.GetValue(id, kind) + NourishmentPulseTicks);
+            progression.TrySetValue(id, kind, progression.GetValue(id, kind) + ticks);
         }
 
         internal bool TryAdvanceRankOne(RankOneStage expectedStage) => TryAdvanceMinorStage(new(1, (GuMinorStage)expectedStage));
@@ -194,7 +209,18 @@ namespace ProjectGu
             Stock.TryDeposit(new(1, GuMinorStage.Initial), Capacity / 2);
         }
 
-        private bool TrySpendUnits(long units) => units == 0 ? Stock.CanSpend(0) : Stock.TrySpend(units, default);
+        private bool CanSpendUnits(long units)
+        {
+            var settings = SpendSettings;
+            return (units == 0 || !settings.ProtectsAll) && Stock.CanSpend(units, settings.SpendPolicy);
+        }
+
+        private bool TrySpendUnits(long units)
+        {
+            var settings = SpendSettings;
+            return units == 0 ? Stock.CanSpend(0)
+                : !settings.ProtectsAll && Stock.TrySpend(units, settings.SpendPolicy);
+        }
         private static double ToEssence(long units) => (double)units / UnitsPerEssence;
 
         private static bool TryToUnits(double amount, out long units)

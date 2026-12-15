@@ -157,6 +157,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         else if (GenCommandLine.CommandLineArgPassed("gualpha3final")) Run(VerifyAlpha3Final, "final");
         else if (GenCommandLine.CommandLineArgPassed("gurankonepeak")) Run(VerifyRankOnePeak, "peak");
         else if (CultivationFoundationStage is { } cultivationStage) Run(VerifyCultivationFoundationSave, cultivationStage);
+        else if (StoneAbsorptionStage is { } stoneStage) DispatchStoneAbsorption(stoneStage);
         else if (GenCommandLine.CommandLineArgPassed("guslice3b4released")) Run(VerifyReleasedReload, "released");
         else Run(ReloadCheck, "reload");
     }

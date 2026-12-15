@@ -16,6 +16,7 @@ internal static class CultivationFoundationChecks
         CheckMixedRankLayers();
         CheckLadderAndPacing();
         CheckProgression();
+        CheckStonePolicy();
         Console.WriteLine("PASS mortal cultivation foundation: 20 qualities, reservation and cast conservation, minor walls at every rank, pacing, and separate progression kinds.");
     }
 
@@ -132,6 +133,55 @@ internal static class CultivationFoundationChecks
             "Progression keeps independent pawn and Def values and rejects invalid updates");
     }
 
+    private static void CheckStonePolicy()
+    {
+        var rules = new GuStoneAbsorptionDef
+        {
+            baseEssence = 15,
+            absorptionTicks = 1250,
+            aptitudeOffsetPercent = 30,
+            automaticBelowPercent = 25
+        };
+        var aperture = new Hediff_Aperture();
+        foreach (var (aptitude, yield) in new[] { (30, 9), (39, 10), (50, 12), (70, 15), (90, 18) })
+        {
+            aperture.Initialize(aptitude);
+            Check(rules.YieldUnits(aperture) == yield * Unit, $"Stone yield rounds down at aptitude {aptitude}");
+        }
+        rules.baseEssence = 1;
+        aperture.Initialize(30);
+        Check(rules.YieldUnits(aperture) == Unit, "Stone yield has a minimum of one whole essence");
+        var thresholdStock = new GuPrimevalStock(() => 40 * Unit);
+        Check(rules.BelowAutomaticThreshold(thresholdStock)
+            && thresholdStock.TryDeposit(new(1, GuMinorStage.Initial), 10 * Unit)
+            && !rules.BelowAutomaticThreshold(thresholdStock), "The automatic threshold is strictly below a quarter of capacity");
+
+        const string firstPawn = "Thing_Human1";
+        const string secondPawn = "Thing_Human2";
+        var policy = new GuStonePolicySettings { TreasuryReserve = 4 };
+        var selected = new GuPawnStoneSettings(true, false, 2, 3, GuEssenceSpendOrder.HighestFirst);
+        policy.SetForPawn(firstPawn, selected);
+        policy.RecordStone(firstPawn, 10);
+        policy.RecordStone(firstPawn, 10);
+        Check(policy.ForPawn(firstPawn) == selected && policy.ForPawn(secondPawn) == GuPawnStoneSettings.Default
+            && policy.SpentToday(firstPawn, 10) == 2 && policy.SpentToday(firstPawn, 11) == 0
+            && policy.SpentToday(secondPawn, 10) == 0 && policy.TreasuryReserve == 4,
+            "Treasury, pawn settings, and daily usage remain independent");
+        policy.RecordStone(firstPawn, 11);
+        Check(policy.SpentToday(firstPawn, 11) == 1, "The next day starts a new usage count");
+
+        var stock = new GuPrimevalStock(() => 3 * Unit);
+        var initial = new GuEssenceQuality(1, GuMinorStage.Initial);
+        var upper = new GuEssenceQuality(1, GuMinorStage.Upper);
+        var peak = new GuEssenceQuality(1, GuMinorStage.Peak);
+        Check(stock.TryDeposit(initial, Unit) && stock.TryDeposit(upper, Unit) && stock.TryDeposit(peak, Unit),
+            "Prepared exact mixed stock for the selected spend policy");
+        Check(stock.TrySpend(Unit, selected.SpendPolicy) && stock.UnitsAt(upper) == 0
+            && stock.UnitsAt(initial) == Unit && stock.UnitsAt(peak) == Unit
+            && !stock.TrySpend(2 * Unit, selected.SpendPolicy), "Highest-first spending preserves the selected cutoff and rejects an unfunded debit");
+        Console.WriteLine("PASS primeval stone aptitude scaling, daily ledger and essence reserve policies.");
+    }
+
     internal static void CheckScribe(string directory)
     {
         string input = Path.Combine(directory, "cultivation-v1.xml");
@@ -176,6 +226,14 @@ internal static class CultivationFoundationChecks
             "The exact fixed-point Rank 1 mixture migrates and can coexist with other ranks");
 
         var data = new GuCultivationSave();
+        var stonePolicy = data.Stones;
+        stonePolicy.TreasuryReserve = 3;
+        const string pawnId = "Thing_Human1";
+        var preferences = new GuPawnStoneSettings(true, false, 2, 6, GuEssenceSpendOrder.HighestFirst);
+        int day = GuStoneAbsorption.Day;
+        stonePolicy.SetForPawn(pawnId, preferences);
+        stonePolicy.RecordStone(pawnId, day);
+        stonePolicy.RecordStone("Thing_Human2", day - 1);
         var proficiency = new GuProgressionDef { defName = GuProgressionDef.CultivationProficiencyDefName, category = GuProgressionCategory.Proficiency };
         Check(data.Pacing.TrySetPace(GuCultivationPace.Custom, 50) && data.Progression.TrySetValue("Thing_Human1", proficiency, 1250),
             "Prepared separable pacing and proficiency data");
@@ -183,6 +241,11 @@ internal static class CultivationFoundationChecks
         Scribe_Deep.Look(ref aperture, "aperture");
         Scribe_Deep.Look(ref data, "guCultivationProgression");
         Scribe.saver.FinalizeSaving();
+        string saved = File.ReadAllText(output);
+        Check(saved.Contains("<guCultivationStonePolicySchema>1</guCultivationStonePolicySchema>", StringComparison.Ordinal)
+            && saved.Contains(pawnId, StringComparison.Ordinal)
+            && !saved.Contains("Thing_Human2", StringComparison.Ordinal),
+            "A default policy with an expired ledger entry occupies no save row");
         Scribe.loader.InitLoading(output);
         Scribe_Deep.Look(ref aperture, "aperture");
         Scribe_Deep.Look(ref data, "guCultivationProgression");
@@ -192,6 +255,9 @@ internal static class CultivationFoundationChecks
             && data?.Pacing.Pace == GuCultivationPace.Custom && data.Pacing.CustomPercent == 50
             && data.Progression.GetValue("Thing_Human1", proficiency) == 1250,
             "Schema two Scribe round trip preserves both saves' independent data and the rank-qualified mixture");
+        Check(data.Stones.TreasuryReserve == 3 && data.Stones.ForPawn(pawnId) == GuPawnStoneSettings.Default
+            && data.Stones.SpentToday(pawnId, day) == 0,
+            "The versioned stone policy preserves the treasury and drops rows for unresolved pawns");
     }
 
     private static void Check(bool condition, string description)

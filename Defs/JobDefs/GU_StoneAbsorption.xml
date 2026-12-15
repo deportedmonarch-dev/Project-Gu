@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <JobDef>
+    <defName>GU_AbsorbPrimevalStone</defName>
+    <driverClass>ProjectGu.Jobs.JobDriver_GuAbsorbPrimevalStone</driverClass>
+    <reportString>absorbing a primeval stone.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
+  <WorkGiverDef>
+    <defName>GU_AbsorbPrimevalStoneForCultivation</defName>
+    <label>absorb primeval stones</label>
+    <giverClass>ProjectGu.Cultivation.WorkGiver_GuAbsorbPrimevalStone</giverClass>
+    <workType>GU_Cultivation</workType>
+    <priorityInType>100</priorityInType>
+    <verb>absorb</verb>
+    <gerund>absorbing</gerund>
+    <requiredCapacities><li>Manipulation</li></requiredCapacities>
+  </WorkGiverDef>
+</Defs>

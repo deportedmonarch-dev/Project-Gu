@@ -14,6 +14,9 @@ namespace ProjectGu
         public IGuCultivationPacing CultivationPacing => cultivation.Pacing;
         public IGuPersonalProgressionStore PersonalProgression => cultivation.Progression;
 
+        /// <summary>Optional I8 authorization provider. The default allows otherwise eligible resource use.</summary>
+        public IGuCultivationResourcePolicy CultivationResourcePolicy { get; set; }
+
         private void SendCultivationPaceNotice()
         {
             if (!cultivationPaceNoticePending || Find.LetterStack == null) return;

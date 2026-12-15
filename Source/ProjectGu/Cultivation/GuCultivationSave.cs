@@ -9,17 +9,21 @@ namespace ProjectGu.Cultivation
     {
         private GuCultivationPacing pacing = new();
         private GuPersonalProgressionStore progression = new();
+        private GuStonePolicySettings stones = new();
 
         internal GuCultivationPacing Pacing => pacing;
         internal IGuPersonalProgressionStore Progression => progression;
+        internal GuStonePolicySettings Stones => stones;
 
         public void ExposeData()
         {
             Scribe_Deep.Look(ref pacing, "guCultivationPacing");
             Scribe_Deep.Look(ref progression, "guProgressionStore");
+            Scribe_Deep.Look(ref stones, "guCultivationStonePolicy");
             if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
             pacing ??= new();
             progression ??= new();
+            stones ??= new();
         }
     }
 
