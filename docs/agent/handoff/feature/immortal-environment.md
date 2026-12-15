@@ -54,3 +54,25 @@ Codex usage ran out before Track B reached B1. Claude committed the uncommitted 
 - Codex usage ran out mid-task. Claude committed the two uncommitted test edits as **WIP, not built or verified** (`verify-priority0-live.ps1`: environment launches no longer rendered; `LiveImmortalEnvironment.cs`: DevMode off, a check that the development action cannot grant land in ordinary play, travel orders issued without jobs).
 - **Native results this campaign (canonical, all five DLCs):** `ImmortalFoundation` generation and fresh-process reload PASS (`track-b-2026-12-14-231850-i1a-native.log`); legacy run on the hash-checked archived fixture **PASS** (`track-b-2026-12-14-232101-i1a-legacy-native.log`); **environment stage FAIL twice** with `InvalidOperationException: Clear both entrance cells.` from `GuImmortalEnvironments.Transfers` via `LiveLifecycleChecks.PrepareImmortalEnvironment` (`track-b-2026-12-14-233055-i1e-native.log`, rendered `track-b-2026-12-15-001118-i1e-rendered-native.log`; evidence `tests/obj/Priority0-6fdc3449…`). The test's entrance placement picks cells that are not clear; it is deterministic, not intermittent.
 - **B1 remains incomplete:** fix entrance placement in the environment fixture (choose verified-clear standable cells, or clear them first), then run the environment stage (non-rendered, then rendered for screenshots), the five conditions and section 25.4 functions. B1 is the priority for the next combined acceptance candidate.
+
+## Claude remediation (2026-12-15, branch `remediation/b1-claude`)
+
+Base: worker checkpoint `1a00851` (preserved). All defects found were fixture or harness defects; no gameplay behaviour changed (no `Source/` change since the base).
+
+| Commit | Change | Basis |
+|---|---|---|
+| `c972ff0` | Placed-open entrance picks a currently clear inside cell | The preceding haul drops cargo beside the first inside endpoint (`JobDriver_GuImmortalCrossEntrance`, `TryDrop … Near`); the game correctly refused the occupied cell |
+| `65546a2` | Location checks and census accept `map.spawnedThings` as a spawned pawn's holder | RimWorld 1.7 `Thing.SpawnSetup` adds every spawned thing to `map.spawnedThings`; `holdingOwner == null` is never true for a spawned pawn |
+| `76c6feb` | environment-visual waits (bounded) for each asynchronous `ScreenCapture` file | First rendered run failed reading a capture that was still being written |
+| `72b8697` | Reverts the texture-cache lock cleanup from `76c6feb` | Disproved by native rerun: leftover locks are normal |
+| `b0f5070` | Runner resets `Config/Prefs.xml` to its baseline before every stage | Rendered stages persisted full prefs; every following headless stage spun in static atlas baking past 180 s (4/4 observed, incl. instrumented C1 rerun); no folder without such a save stalled |
+
+Results (logs in `~/.projectgu/logs`, local only):
+
+- Managed suite `65546a2`: exit 0, 169 PASS (`claude-b1-65546a2-20261215-005407-managed.log`).
+- Native foundation + fresh-process reload: PASS (`…-005407-foundation-native.log`).
+- Native archived legacy load: PASS (`…-005407-legacy-native.log`).
+- Native environment, environment-reload, environment-visual (rendered), environment-retracted on `b0f5070`: PASS (`claude-b1-b0f5070-20261215-012540-environment-rendered-native.log`; retracted 19 s, previously timed out at 180 s).
+- Mod DLL built for that run: SHA-256 `ED74C0D7544D8EC2D0751136740384BB19A5124A16E97A70FEC30CD946A5BB78` (not packaged; an acceptance candidate needs `verify-install.ps1` on the exact payload).
+
+Visual review (S32): the abstract-land dialog is clear. The surface entrance reads only as a small dark marker under the selection brackets, and the land interior is a featureless dark ground in which the inside entrance cannot be distinguished; both are functional but presentation-incomplete.
