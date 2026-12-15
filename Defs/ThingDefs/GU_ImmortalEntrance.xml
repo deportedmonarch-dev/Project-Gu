@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>GU_ImmortalEntrance</defName>
+    <label>blessed land entrance</label>
+    <description>A passage between a blessed land and its opening on the surface.</description>
+    <thingClass>ProjectGu.Immortal.Building_GuImmortalEntrance</thingClass>
+    <graphicData>
+      <texPath>ProjectGU/SpringPitEntrance</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <color>(138,219,202)</color>
+      <drawSize>(2.1,2.1)</drawSize>
+    </graphicData>
+    <rotatable>false</rotatable>
+    <useHitPoints>false</useHitPoints>
+    <passability>Standable</passability>
+    <building>
+      <deconstructible>false</deconstructible>
+      <isTargetable>false</isTargetable>
+      <claimable>false</claimable>
+      <expandHomeArea>false</expandHomeArea>
+    </building>
+  </ThingDef>
+  <JobDef>
+    <defName>GU_ImmortalCrossEntrance</defName>
+    <driverClass>ProjectGu.Immortal.JobDriver_GuImmortalCrossEntrance</driverClass>
+    <reportString>crossing TargetA.</reportString>
+    <casualInterruptible>false</casualInterruptible>
+  </JobDef>
+</Defs>

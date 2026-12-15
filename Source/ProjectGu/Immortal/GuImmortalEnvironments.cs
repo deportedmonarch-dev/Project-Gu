@@ -144,6 +144,7 @@ namespace ProjectGu.Immortal
             base.ExposeData();
             Scribe_Collections.Look(ref records, "guImmortalRecords", LookMode.Deep);
             Scribe_Values.Look(ref loadedAllowance, "guImmortalLoadedAllowance", DefaultAllowance);
+            ExposeTransfers();
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 records ??= new();

@@ -88,8 +88,6 @@ namespace ProjectGu.Immortal
             }
         }
 
-        private GuImmortalPlacement ReadPlacement() => new(GuImmortalPlacementKind.Carried, null);
-        private IReadOnlyList<GuImmortalEntrance> ReadEntrances() => Array.Empty<GuImmortalEntrance>();
         partial void ExposePlacement();
     }
 

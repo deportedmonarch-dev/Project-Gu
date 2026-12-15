@@ -10,4 +10,13 @@
     <mapGenerator>GU_ImmortalLand</mapGenerator>
     <allowCaravanIncidentsWhichGenerateMap>false</allowCaravanIncidentsWhichGenerateMap>
   </WorldObjectDef>
+  <WorldObjectDef>
+    <defName>GU_ImmortalPlacedSite</defName>
+    <label>placed blessed land</label>
+    <description>A blessed land rooted temporarily at this surface site.</description>
+    <worldObjectClass>ProjectGu.Immortal.GuImmortalPlacedSite</worldObjectClass>
+    <texture>World/WorldObjects/TribalSettlement</texture>
+    <saved>true</saved>
+    <canHaveMap>false</canHaveMap>
+  </WorldObjectDef>
 </Defs>

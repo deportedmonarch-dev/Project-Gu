@@ -8,7 +8,7 @@ namespace ProjectGu.Immortal
     {
         [DebugAction("Project GU", "Development only: give pawn a blessed land", actionType = DebugActionType.ToolMapForPawns,
             allowedGameStates = AllowedGameStates.PlayingOnMap)]
-        private static void GiveBlessedLand(Pawn pawn)
+        internal static void GiveBlessedLand(Pawn pawn)
         {
             if (!Prefs.DevMode || pawn == null) return;
             var environments = GuImmortalEnvironments.Instance;

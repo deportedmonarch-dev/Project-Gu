@@ -15,6 +15,7 @@ param(
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
     [switch]$ImmortalFoundationLegacy,
+    [switch]$ImmortalFoundationEnvironment,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -108,6 +109,9 @@ if ($profiles -contains 'ImmortalFoundation') {
 }
 if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' -or !$SocietyCore)) {
     throw 'ImmortalFoundationLegacy requires -Profile ImmortalFoundation and -SocietyCore.'
+}
+if ($ImmortalFoundationEnvironment -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy)) {
+    throw 'ImmortalFoundationEnvironment requires its own ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -964,6 +968,13 @@ Measure-Phase 'planning' {
                 Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
                 $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
                 Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+            } elseif ($ImmortalFoundationEnvironment) {
+                $unit = New-Unit $name $saveData "PASS $name entrances, transfers, placement and retraction. Evidence in $saveData"
+                Add-Launch $unit 'environment' $true $Rendered.IsPresent '-guclanstart -guimmortalfoundation=environment'
+                Add-Launch $unit 'environment-reload' $false $Rendered.IsPresent '-guclanstart -guimmortalfoundation=environment-reload'
+                if ($Rendered) { Add-Launch $unit 'environment-visual' $false $true '-guclanstart -guimmortalfoundation=environment-visual' }
+                Add-Action $unit 'Copy' @{ From = (Join-Path $saveData 'Saves/immortal-retracted.rws'); To = (Join-Path $saveData 'Saves/autostart.rws') }
+                Add-Launch $unit 'environment-retracted' $false $Rendered.IsPresent '-guclanstart -guimmortalfoundation=environment-retracted'
             } else {
                 $unit = New-Unit $name $saveData "PASS $name generation and fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'foundation' $true $Rendered.IsPresent '-guclanstart -guimmortalfoundation=prepare'

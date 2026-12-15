@@ -165,6 +165,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         UpdateAlpha2Visual();
         UpdateSpringCultivationVisual();
         UpdateHuntingVisual();
+        UpdateImmortalEnvironmentVisual();
         if (pending == null || LongEventHandler.AnyEventNowOrWaiting) return;
         Action run = pending;
         pending = null;

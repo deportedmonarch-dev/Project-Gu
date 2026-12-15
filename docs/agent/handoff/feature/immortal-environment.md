@@ -15,6 +15,12 @@ Address-layer diff against `production/base`: the original underground resolver 
 
 Next B1 milestone is I-1e per file 25.4, including entrance travel with goods, placement and retraction, location census, abstract admission refusal, the two-land cost measurement and S32 screenshots. No gameplay acceptance yet.
 
+## I-1e implementation in verification
+
+The branch implements paired physical entrances, admission checks, placing and retracting the world marker, native walking and hauling orders, and persisted return anchors and transfer receipts. Formation in the player interface remains a Development Mode action. The native fixture includes an unselected visitor who stays inside after retraction and a fresh-process reload of the retracted land.
+
+The I-1e managed suite and fixture build exited 0 (logs `~/.projectgu/logs/track-b-2026-12-14-233225-i1e-environment-managed.log` and `track-b-2026-12-14-233225-i1e-environment-fixture-build.log` in the same directory). The subsequent build including the final location census and visitor check also exited 0 with zero warnings. The all-DLC I-1e campaign was queued on the native lock at 23:30:55 Central (log `~/.projectgu/logs/track-b-2026-12-14-233055-i1e-native.log`). As of 23:41 Central it was waiting for Track A2 and Orchestrator was notified. Native entrance and retraction results, the loaded-land cost sample, and the rendered screenshots were pending at that point.
+
 ## Previous wind-down (2026-12-14, Claude)
 
 Codex usage ran out before Track B reached B1. Claude committed the uncommitted work as found, unchanged, so nothing is lost. **Not natively verified.**
