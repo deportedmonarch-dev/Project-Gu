@@ -66,8 +66,8 @@ Rather than inventing an isolated crafting tier, Chunk 8's initial 15-Gu lineup 
 | 5 | **Jade Skin Gu** | 1 | Earth | `[C·V 62, 63, 100]` | Top Rank 1 defense & dual fusion base | Station / Upgrade `[A]` | Yes `[I]` |
 | 6 | **White Jade Gu** | 2 | Earth / Strength | `[C·V 64, 99, 100]` | Premier Rank 2 defense | Personal Fusion + Tusk catalyst `[C·V 99]` | Yes `[I]` |
 | 7 | **Four Flavors Liquor Worm** | 2 | Food | `[C·V 105, 121, 326]` | Rank 2 essence-quality converter (`I16`) | Vessel-Immersion Sequential `[C·V 121]` | Yes (via `Liquor Worm` `[I]`) |
-| 8 | **Nine Leaf Vitality Grass** | 2 | Wood | `[C·V 106, 112]` | Medical & economic leaf producer | Rare acquisition / Botanical `[A]` | Yes `[I]` |
-| 9 | **Vitality Leaf** | 1 | Wood | `[C·V 106, 112]` | Expendable healing Gu & trade good | Produced by #8 `[C·V 106]` / Station `[A]` | No (expendable `[C·V 494]`) |
+| 8 | **Nine Leaf Vitality Grass** | 2 | Wood | `[C·V 106, 112]` | Medical & economic leaf producer | Scarce vault / rare trade / inheritance (`[C·V 106]`; workshop self-replication `[A-deferred]`/`[R]`, was: Rare acquisition / Botanical `[A]`; C3) | Yes `[I]` |
+| 9 | **Vitality Leaf** | 1 | Wood | `[C·V 106, 112]` | Expendable healing Gu & trade good | Produced by #8 (`[C·V 106]`; generic Station fallback `[A-deferred]`/`[R]`, was: Produced by #8 / Station `[A]`; C3) | No (expendable `[C·V 494]`) |
 | 10 | **Earth Communication Ear Grass** | 2 | Earth / Info | `[C·V 128, 129]` | 300-pace underground/surface scout | Rare / Botanical `[A]` + Bodily Graft `[C·V 128]` | Yes `[I]` |
 | 11 | **Tusita Flower** | 3 | Wood / Space `[I]` | `[C·V 160, 163]` | Portable caravan & item storage | Station / Botanical `[A]` | Yes `[I]` |
 | 12 | **Water Shield Gu** | 2 | Water | `[C·V 155]` | Water-barrier defense & Sky Canopy input | Station / Spring-side `[A]` | Yes `[I]` |
@@ -221,7 +221,7 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 ### 4.7 Four Flavors Liquor Worm (`GU_FourFlavorsLiquorWorm`)
 - **Rank, Path & Canon:** Rank 2, Food Path (`[C·V 105, 121, 326]`).
 - **Diet & Feeding:** `[I]` Four-flavor wines / fine wines (`[C·V 121]`). `[A]` `1× Fine Wine` (`Redberry/Honey/Bitter/White` `[C·V 121]`) or `2× Green Bamboo Wine` every `8` days (or `4× Beer` poor substitute `[A]`, following `[C·V 100]` longer-interval rule for Rank 2).
-- **Abilities & Users:** **Systemic Rank 2 essence-quality converter (`I16`):** refines **Rank 2 Red Steel primeval essence** by one minor stage (`[C·V 121, 326]`) at canon `4:1` volume (`[C·V 29]` pattern `[I]`), giving 2× wall-nourishment potency and stronger Rank 2 Gu activation when backed by primeval stones (`[I]`, `C6-D1`). Useless at Rank 1 or Rank 3+ (`[I]`, `[C·V 44, 326]`). Used by ambitious Rank 2 cultivators (`[C·V 121]`).
+- **Abilities & Users:** **Systemic Rank 2 essence-quality converter (`I16`):** refines **Rank 2 Red Steel primeval essence** upward by one minor **quality** stage only (`[C·V 121, 326]`); **consumers** (aperture-wall nourishment, Rank 2 Gu abilities) determine the resulting potency gain, while Rank 2+ conversion ratios (`4:1` extrapolated from Rank 1 `[C·V 29]`) and Rank 2+ potency multipliers (`e.g., 2×`) are **`[A-provisional]` / `[R]`** (was: canon `4:1` volume giving `2×` wall-nourishment potency; C5). Useless at Rank 1 or Rank 3+ (`[I]`, `[C·V 44, 326]`). Used by ambitious Rank 2 cultivators (`[C·V 121]`).
 - **Refinement Recipe & Method:**
   - *Canon Recipe (`[C·V 105, 121, 326]`):* **`2× GU_LiquorWorm` + `4× Distinct Wines` (`Redberry Wine` [sour], `Golden Honey Wine` [sweet], `Bitter Shell Wine` [bitter], `White Grains Liquid` [spicy]) + `~400+` Primeval Stones** (`[C·V 121]`).
   - *Method (`[C·V 121]`):* **Sequential Vessel-Immersion Refinement** — the two Liquor Worms fuse inside the first wine jar; as ~100 stones shrink the light ball, each subsequent wine is poured in to swell and sustain the reaction until all four wines are consumed (`[C·V 121]`). Needs a **Refinement Station / Vat** (`[A]`) or dedicated jars.
@@ -233,7 +233,7 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Art Needs:** New dormant sprite (plump silkworm flickering four neon-like colors: red, blue, green, yellow `[C·V 121]`); recoloured `GU_Fx_LiquorWormOrbit` (`Textures/ProjectGU/Effects/LiquorWorm/Manifest.png` tinted/cycled in four colors `[A]`).
 - **S27 Functional Significance:**
   - *Why valued:* Extends Chunk 6's `Liquor Worm` converter economy into Rank 2 (`C6-D1`, `I16`, candidate partial answer to `CR50`!), turning wealthy stone reserves into Rank 2 speed and stronger Rank 2 abilities (`[C·V 121]`).
-  - *Advantages:* Doubles effective Rank 2 combat/nourishment efficiency per essence unit (`[C·V 121]`).
+  - *Advantages:* Upgrades Rank 2 essence **quality** one minor stage (`[C·V 121]`), allowing consumer systems (walls/abilities) to realize stronger nourishment and combat output (`Rank 2+ potency multipliers [A-provisional] / [R]`; was: Doubles effective Rank 2 combat/nourishment efficiency; C5).
   - *Costs:* Brutally expensive — consumes **two** precious Liquor Worms, `~400` stones, and **four regionally scarce wines** (especially bitter wine `[C·V 105, 111]`), creating huge incentives for colony brewing diversity and caravan trade!
   - *Connections:* `GU_LiquorWorm` `[impl]`, `I16` converter contract, `C6-D2` brewing, caravan trade (`Bitter Shell Wine`!), Rank 3 `Seven Fragrances Liquor Worm`.
 
@@ -245,8 +245,9 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Abilities & Users:** Stored as a green grass tattoo on the palm (`[C·V 106]`). By channeling Rank 2 primeval essence (`20%` per leaf; `~4` stones/half-day for 9 leaves `[C·V 106, 112]`), regrows up to **9× `Vitality Leaf` (Rank 1)** which are plucked (`minor pain moodlet/scratch` `[C·V 106, A]`). Used by clan economic/medical specialists (`5` clan-owned grasses in Gu Yue village `[C·V 106]`) and self-reliant cultivators (`[C·V 112]`).
 - **Refinement Recipe & Method:**
   - *Canon status:* `[R]` No mortal ingredient recipe given in Ch. 106/112; inherited or clan-held (`[C·V 106]`).
-  - *Proposed `[A]` Recipe (Botanical Station + Spring):* `3× Vitality Leaf + 10× Healroot + 5× Moon Orchid Petals + 120 Primeval Stones` (`[A]`, requires Wood/Botanical research & sunlight `[A]`).
-  - *Failure outcome:* Consumes materials and stones; `Healroot`/`Vitality Leaves` lost `[A]`.
+  - *Initial Chunk 8 Acquisition (`C3`):* Enters play **only from scarce, justified sources** — clan vaults (`[C·V 106]`), rare high-value trade/auctions, or inheritance/quest rewards; self-replication from its own leaves is **disabled initially** (`C3`).
+  - *Deferred Self-Replicating Recipe (`[A-deferred]` / `[R]`; was: Proposed `[A]` Recipe; C3):* `3× Vitality Leaf + 10× Healroot + 5× Moon Orchid Petals + 120 Primeval Stones` (`[A-deferred]`, requires Wood/Botanical research & sunlight `[A]`; kept as deferred design reference only).
+  - *Failure outcome:* Consumes materials and stones if the deferred recipe is ever enabled; `Healroot`/`Vitality Leaves` lost `[A-deferred]`.
 - **Vital-Gu & Rank-Gap (`MC8`):** Vital-Gu eligible (`[I]`). Rank 2 essence required for efficient leaf regrowth (`[C·V 106]`); Rank 1 cannot efficiently regrow leaves (`[A]`, `MC8`).
 - **Wild Sources & Habitat:** `[I]` Rare wild/inherited botanical Gu (`[C·V 106]`).
 - **Managed Production:** Its core purpose IS **managed industrial production of `Vitality Leaf`** (`[C·V 106]`)!
@@ -265,8 +266,8 @@ Identical across `01`, `03`, and `05`: Moon Path petal consumption rises monoton
 - **Diet & Feeding:** `[I]` Expendable/consumable leaf Gu harvested from `Nine Leaf Vitality Grass` (`[C·V 106]`). `[A]` Shelf-stable for ~`30` days (`[A]`, or indefinite in `GU_FeedingPillar` / dry storage), no active feeding needed while stockpiled as a consumable (`[A]`).
 - **Abilities & Users:** Single-use healing Gu (`[C·V 106, 112]`) usable by any Rank 1+ cultivator (or applied by a medic `[A]`) to rapidly seal wounds and restore blood loss (`[I]`, equivalent to high-potency herbal/industrial heal `[A]`).
 - **Refinement Recipe & Method:**
-  - *Canon Production (`[C·V 106]`):* Harvested from `Nine Leaf Vitality Grass` (`20%` Rank 2 essence + ~1.3h work per leaf `[C·V 106, 112]`).
-  - *Optional `[A]` Fallback Recipe:* `3× Healroot + 25 Primeval Stones` at `GU_RefinementWorkbench` (`[A]`, much less efficient than owning `Nine Leaf Vitality Grass`).
+  - *Canon Production (`[C·V 106]`):* Harvested exclusively from `Nine Leaf Vitality Grass` (`20%` Rank 2 essence + ~1.3h work per leaf `[C·V 106, 112]`).
+  - *Deferred Fallback Recipe (`[A-deferred]` / `[R]`; was: Optional `[A]` Fallback Recipe; C3):* `3× Healroot + 25 Primeval Stones` at `GU_RefinementWorkbench` (`[A-deferred]`, kept as a deferred note only — disabled initially so `Nine Leaf Vitality Grass` retains exclusive `Vitality Leaf` supply `[C·V 106]`, `C3`).
   - *Failure outcome:* Materials/stones wasted `[A]`.
 - **Vital-Gu & Rank-Gap (`MC8`):** **Not** vital-Gu eligible (expendable single-use Gu `[C·V 494]`). Usable by Rank 1+ with minimal essence (`[I]`).
 - **Wild Sources & Habitat:** Produced by `Nine Leaf Vitality Grass` (`[C·V 106]`), not wild-spawning independently.

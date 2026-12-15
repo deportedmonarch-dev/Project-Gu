@@ -28,7 +28,7 @@ Canon advancement is **never a linear XP bar**: fusing lower-rank Gu into a high
 | **5** | **Moonlight Treasure King Gu** | From `Moon Raiment Gu (2)` lineage + `[R]` `[C·V 106]` | Rank 5 apex of the rare `Moon Raiment` line `[C·V 106]` |
 
 ### 1.2 Liquor Worm Family (`[impl]`, `[C·V 105, 121, 326]`)
-- **Rule (`[C·V 44, 326]`):** Each tier refines **only its matching rank's primeval essence** by one minor stage (`4:1` at R1 `[C·V 29]`). **No Rank 5 exists** because its creator died prematurely (`[C·V 326]`).
+- **Rule (`[C·V 44, 326]`):** Each tier refines **only its matching rank's primeval essence quality** upward by one minor stage (`4:1` at R1 `[C·V 29]`; **consumers** determine potency, and Rank 2–4 conversion ratios and Rank 2+ potency multipliers are **`[A-provisional]` / `[R]`**; `C5`). **No Rank 5 exists** because its creator died prematurely (`[C·V 326]`).
 
 | Rank | Species | Canon Recipe / Branch | Notes & Trap Branches |
 |---|---|---|---|
