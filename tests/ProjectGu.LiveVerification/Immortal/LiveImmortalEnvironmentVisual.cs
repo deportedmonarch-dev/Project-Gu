@@ -54,7 +54,13 @@ public sealed partial class LiveLifecycleChecks
         yield return Frames(24);
         ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, abstractView));
         yield return Frames(8);
+        // ScreenCapture writes asynchronously after the frame ends; wait (bounded) until each file is complete.
         foreach (string name in new[] { surface, landView, abstractView })
-            Check(new FileInfo(Path.Combine(GenFilePaths.SaveDataFolderPath, name)).Length > 0, $"Captured {name}.");
+        {
+            string file = Path.Combine(GenFilePaths.SaveDataFolderPath, name);
+            int deadline = Time.frameCount + 600;
+            yield return () => Time.frameCount >= deadline || (File.Exists(file) && new FileInfo(file).Length > 0);
+            Check(File.Exists(file) && new FileInfo(file).Length > 0, $"Captured {name}.");
+        }
     }
 }

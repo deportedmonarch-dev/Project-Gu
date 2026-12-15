@@ -1151,7 +1151,23 @@ $slotsFree = New-Object System.Collections.Generic.Queue[int]
 for ($i = 0; $i -lt $Parallel; $i++) { $slotsFree.Enqueue($i) }
 $active = New-Object System.Collections.Generic.List[object]
 
+# A rendered stage can exit while Waylith is still writing an atlas-page texture cache, leaving '<name>.zip.lock'
+# without '<name>.zip'. The next process in the same save-data folder then stalls in static atlas baking
+# (2026-12-15: both observed stalls had exactly one such lock; 24 non-stalled stage folders had none).
+# The previous stage process has exited before any launch, so an orphaned lock has no live owner: remove it.
+function Clear-OrphanTextureCacheLocks($Unit, $Step) {
+    $cache = Join-Path $Unit.SaveData 'TextureCache'
+    if (!(Test-Path -LiteralPath $cache)) { return }
+    foreach ($lock in @(Get-ChildItem -LiteralPath $cache -Recurse -File -Filter '*.zip.lock' -ErrorAction SilentlyContinue)) {
+        $archive = $lock.FullName.Substring(0, $lock.FullName.Length - '.lock'.Length)
+        if (!(Test-Path -LiteralPath $archive)) {
+            Remove-Item -LiteralPath $lock.FullName -Force
+            Write-Output "Removed orphaned texture-cache lock before $($Unit.Name)/$($Step.Stage): $($lock.FullName.Substring($cache.Length + 1))"
+        }
+    }
+}
 function Start-Launch($Unit, $Step) {
+    Clear-OrphanTextureCacheLocks $Unit $Step
     $game = $games[[math]::Min($Unit.Slot, $games.Count - 1)]
     if ($Step.Stage -eq 'visual' -and $Unit.Name -in @('SpringCultivation', 'ManagedProduction')) {
         # Waylith defaults to fullscreen even when Start-Process uses a normal window style.
