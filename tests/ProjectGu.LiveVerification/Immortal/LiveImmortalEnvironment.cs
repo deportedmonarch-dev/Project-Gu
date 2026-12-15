@@ -32,6 +32,9 @@ public sealed partial class LiveLifecycleChecks
         IGuImmortalTransfers transfers = directory;
         var baseline = SampleEnvironmentTicks();
         foreach (var pawn in colonists.Take(3)) GuImmortalDevelopment.GiveBlessedLand(pawn);
+        Prefs.DevMode = false;
+        GuImmortalDevelopment.GiveBlessedLand(hauler);
+        Check(directory.FindOwnedBy(hauler) == null, "The development action cannot grant a land in ordinary gameplay.");
         var loaded = SampleEnvironmentTicks();
         File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, "immortal-environment-cost.json"),
             JsonSerializer.Serialize(new { baseline, loaded }));
@@ -67,7 +70,7 @@ public sealed partial class LiveLifecycleChecks
         AdvanceEnvironmentUntil(() => hauler.Map == inside, 5000, "The native haul job crosses the carried entrance.");
         Check(inside.listerThings.ThingsOfDef(ThingDefOf.Steel).Sum(stack => stack.stackCount) == FixtureCargo
             && owner.Map == home, "The complete cargo passes while the owner stays outside.");
-        Order(hauler, carried.Inside, "Leave blessed land");
+        Order(hauler, carried.Inside, "Leave blessed land", job: false);
         AdvanceEnvironmentUntil(() => hauler.Map == home, 5000, "The colonist leaves through the ordinary job.");
         RequireTransfer(transfers.CloseEntrance(new("carried-close"), land.Id, owner, carried.Id));
         Check(land.OpenEntrances.Count == 0 && carried.Inside.Destroyed && carried.Outside.Destroyed,
@@ -83,15 +86,15 @@ public sealed partial class LiveLifecycleChecks
             "Placement has one world marker and preserves the hidden map address, even on replay.");
         RequireTransfer(transfers.OpenEntrance(new("placed-open"), land.Id, owner, Entrance(PlacedRoute)));
         var placed = land.Routes.Single();
-        Order(owner, placed.Outside, "Enter blessed land");
+        Order(owner, placed.Outside, "Enter blessed land", job: false);
         AdvanceEnvironmentUntil(() => owner.Map == inside, 5000, "The owner enters only after placement.");
-        Order(owner, placed.Inside, "Leave blessed land");
+        Order(owner, placed.Inside, "Leave blessed land", job: false);
         AdvanceEnvironmentUntil(() => owner.Map == home, 5000, "The placed owner can leave normally.");
-        Order(owner, placed.Outside, "Enter blessed land");
+        Order(owner, placed.Outside, "Enter blessed land", job: false);
         AdvanceEnvironmentUntil(() => owner.Map == inside, 5000, "The placed owner can reenter.");
-        Order(hauler, placed.Outside, "Enter blessed land");
+        Order(hauler, placed.Outside, "Enter blessed land", job: false);
         AdvanceEnvironmentUntil(() => hauler.Map == inside, 5000, "A companion can enter the placed land.");
-        Order(visitor, placed.Outside, "Enter blessed land");
+        Order(visitor, placed.Outside, "Enter blessed land", job: false);
         AdvanceEnvironmentUntil(() => visitor.Map == inside, 5000, "Another visitor can stay in the land during retraction.");
 
         VerifyEnvironmentLocation(owner, inside);
@@ -105,6 +108,7 @@ public sealed partial class LiveLifecycleChecks
 
     private static void VerifyImmortalEnvironmentReload()
     {
+        Prefs.DevMode = false;
         var census = ReadEnvironmentCensus();
         var directory = GuImmortalEnvironments.Instance;
         var land = directory.Record(new(census.Land));
@@ -142,6 +146,7 @@ public sealed partial class LiveLifecycleChecks
 
     private static void VerifyImmortalRetractionReload()
     {
+        Prefs.DevMode = false;
         var census = ReadEnvironmentCensus();
         var directory = GuImmortalEnvironments.Instance;
         var land = directory.Record(new(census.Land));

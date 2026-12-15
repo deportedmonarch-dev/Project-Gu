@@ -48,3 +48,9 @@ Codex usage ran out before Track B reached B1. Claude committed the uncommitted 
 ## Traps
 - `verify-priority0-live.ps1` ValidateSet line conflicts with Track A (`CultivationFoundation`, `StoneAbsorption`); Claude resolves at integration. Keep runner changes additive.
 - If a command waits more than 10 minutes, report `--needs-input` naming it; AO lost two approvals in this session.
+
+## Claude addendum at wind-down (2026-12-15)
+
+- Codex usage ran out mid-task. Claude committed the two uncommitted test edits as **WIP, not built or verified** (`verify-priority0-live.ps1`: environment launches no longer rendered; `LiveImmortalEnvironment.cs`: DevMode off, a check that the development action cannot grant land in ordinary play, travel orders issued without jobs).
+- **Native results this campaign (canonical, all five DLCs):** `ImmortalFoundation` generation and fresh-process reload PASS (`track-b-2026-12-14-231850-i1a-native.log`); legacy run on the archived fixture: see `track-b-2026-12-14-232101-i1a-legacy-native.log`; **environment stage FAIL twice** with `InvalidOperationException: Clear both entrance cells.` from `GuImmortalEnvironments.Transfers` via `LiveLifecycleChecks.PrepareImmortalEnvironment` (`track-b-2026-12-14-233055-i1e-native.log`, rendered `track-b-2026-12-15-001118-i1e-rendered-native.log`; evidence `tests/obj/Priority0-6fdc3449…`). The test's entrance placement picks cells that are not clear; it is deterministic, not intermittent.
+- **B1 remains incomplete:** fix entrance placement in the environment fixture (choose verified-clear standable cells, or clear them first), then run the environment stage (non-rendered, then rendered for screenshots), the five conditions and section 25.4 functions. B1 is the priority for the next combined acceptance candidate.
