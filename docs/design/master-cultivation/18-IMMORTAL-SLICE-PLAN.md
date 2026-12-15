@@ -121,6 +121,8 @@ Settling twice at the same tick adds nothing. Every settlement is logged in the 
 
 ## 18.4 Gameplay decisions still open
 
+**Decided 2026-12-14 ([S30](../../DECISIONS.md#master-cultivation-consolidated-ratification)):** G1–G10 below are ratified as recorded in the decision register; the recommendations column is historical, and the register wins where they differ.
+
 These are the owner's. Each has a recommendation; the plan proceeds with the recommendation until told otherwise.
 
 | # | Question | Needed by | Recommendation |

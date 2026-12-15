@@ -1,5 +1,7 @@
 # Project GU — Master Cultivation Design Specification
 
+**Current status (2026-12-14): RATIFIED; the master design phase is closed ([S30](../../DECISIONS.md#strategy-and-process)).** All 40 questions, C6-D1–C6-D8 and G1–G10 are decided ([consolidated ratification](../../DECISIONS.md#master-cultivation-consolidated-ratification)); standing doctrines S31 (observer-oriented simulation) and S32 (visual completion) apply to every deliverable; the Q40 [content catalog](content-catalog/00-README.md) is accepted with [amendments](content-catalog/08-AMENDMENTS.md) (S33). Production follows [file 25](25-PRODUCTION-HANDOFFS.md). The status line below is the historical record of how this specification began.
+
 **Status:** PROPOSED, 2026-12-14; **provisionally accepted as a planning foundation by the independent review, and amended (Amendment 1, same day)**. Prepared for owner and ChatGPT review. **This specification authorizes no implementation.** Ratified decisions stay in the [decision register](../../DECISIONS.md). Nothing here becomes a decision until the owner confirms it there.
 
 **Scope of this work:** design, research, architecture and dependency planning only. No production code or Defs were changed. No native game was run, nothing was installed, pushed or merged, and no other agent was mobilized. The work lives on the local branch `research/master-cultivation-design`, created from the combined candidate's harness head `f945666`. The installed combined candidate is untouched.
