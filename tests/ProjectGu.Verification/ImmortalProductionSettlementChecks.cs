@@ -17,7 +17,18 @@ internal static class ImmortalProductionSettlementChecks
         CheckBoundedCatchUp();
         CheckNativeSpanAndRejectedCommit();
         CheckImmortalEssenceStock();
+        CheckBlessedSpringReserve();
         Console.WriteLine("PASS immortal production settlement, ratio history, conservation, bounded catch-up and replay.");
+    }
+
+    private static void CheckBlessedSpringReserve()
+    {
+        var spring = new GuBlessedLandSpring(new("fixture"), reserve: 20, capacity: 12);
+        if (!spring.TryRecordOutput(15) || spring.Reserve != 5 || spring.StoredStones != 12
+            || spring.LostStones != 3 || spring.LifetimeProduced != 15)
+            throw new InvalidOperationException("The spring failed to conserve its provisional reserve and overflow.");
+        if (spring.TryRecordOutput(6) || spring.Reserve != 5 || spring.StoredStones != 12 || spring.LifetimeProduced != 15)
+            throw new InvalidOperationException("The spring credited output after a rejected reserve debit.");
     }
 
     private static void CheckImmortalEssenceStock()

@@ -102,6 +102,8 @@ B1 lands with a missing essence child initialize empty at the saved game tick du
 
 The dedicated essence fixture is queued as `-Profile ImmortalFoundation -ImmortalFoundationEconomy -Parallel 1`. It saves a loaded and an abstract land with the same grade, condition, ratio, capped stock, partial progress and reservation, then uses a fresh-process reload and materialization to check replay. It compiled but has yet to run natively.
 
+The economy fixture also checks the Track B spring anchor and native harvest job after a fresh-process reload. Only the development formation and the fixture provision the provisional grade-based spring reserve (20/40/60). The land ledger composes `GuSpringResource`, preserves the reserve and stored stones while abstract, and binds its physical anchor on materialization. The fixture debits three reserve units to seed three stones directly, then checks harvest places those stones as native haulable stacks without a second reserve debit. This case covers anchor custody and harvest. Timed stone production awaits the I15 qi input representation. Roslyn compiled all three assemblies, both changed Defs parsed, and all 178 focused groups passed. Logs are `~/.projectgu/logs/track-b-20261217-143519-i1d-spring-anchor-*.log`.
+
 After the producer and consumers are wired and the .NET 10 SDK is restored, run a dedicated all-DLC I-1d profile under the native lock with `-Parallel 1`.
 
 1. Compare loaded and abstract accrual with the owner inside and outside. Check event boundaries for inspection, entry, harvest, materialization, and changes to ratio, condition, inputs, and ownership once each transition is implemented. Confirm that native pawn and crop ticks still run at 1×.

@@ -16,7 +16,8 @@ namespace ProjectGu.Immortal
 
             int seed = Gen.HashCombineInt(Find.World.info.Seed, pawn.thingIDNumber);
             var formation = new GuImmortalFormation(seed, GuImmortalGrade.Low, 1, 1);
-            if (!environments.TryCreate(pawn, formation, out var land, out var reason))
+            var economy = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy");
+            if (!environments.TryCreate(pawn, formation, economy.ProvisionalSpringReserve, out var land, out var reason))
             {
                 Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
                 return;

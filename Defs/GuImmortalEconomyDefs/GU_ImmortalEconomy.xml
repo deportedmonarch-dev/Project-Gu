@@ -7,5 +7,10 @@
     <mediumEssencePerInternalDay>2</mediumEssencePerInternalDay>
     <highEssencePerInternalDay>3</highEssencePerInternalDay>
     <essenceCapacity>60</essenceCapacity>
+    <!-- Development and fixture qi only. Ascension will supply the real reserve. -->
+    <lowSpringReserve>20</lowSpringReserve>
+    <mediumSpringReserve>40</mediumSpringReserve>
+    <highSpringReserve>60</highSpringReserve>
+    <springOutputCapacity>12</springOutputCapacity>
   </ProjectGu.Immortal.GuImmortalEconomyDef>
 </Defs>

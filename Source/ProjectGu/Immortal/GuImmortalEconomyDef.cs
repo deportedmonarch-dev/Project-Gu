@@ -9,12 +9,24 @@ namespace ProjectGu.Immortal
         public double mediumEssencePerInternalDay;
         public double highEssencePerInternalDay;
         public int essenceCapacity;
+        public int lowSpringReserve;
+        public int mediumSpringReserve;
+        public int highSpringReserve;
+        public int springOutputCapacity;
 
         internal double EssencePerInternalDay(GuImmortalGrade grade) => grade switch
         {
             GuImmortalGrade.Low => lowEssencePerInternalDay,
             GuImmortalGrade.Medium => mediumEssencePerInternalDay,
             GuImmortalGrade.High => highEssencePerInternalDay,
+            _ => throw new ArgumentOutOfRangeException(nameof(grade))
+        };
+
+        internal int ProvisionalSpringReserve(GuImmortalGrade grade) => grade switch
+        {
+            GuImmortalGrade.Low => lowSpringReserve,
+            GuImmortalGrade.Medium => mediumSpringReserve,
+            GuImmortalGrade.High => highSpringReserve,
             _ => throw new ArgumentOutOfRangeException(nameof(grade))
         };
     }

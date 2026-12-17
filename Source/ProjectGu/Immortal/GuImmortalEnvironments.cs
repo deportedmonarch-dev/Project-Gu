@@ -36,7 +36,12 @@ namespace ProjectGu.Immortal
         public IGuImmortalEnvironment FindOwnedBy(Pawn owner) => owner == null ? null : byOwner.GetValueOrDefault(owner.GetUniqueLoadID());
         internal GuImmortalEnvironmentRecord Record(GuImmortalEnvironmentId id) => byId.GetValueOrDefault(id);
 
-        public bool TryCreate(Pawn owner, GuImmortalFormation formation, out IGuImmortalEnvironment environment, out string reason)
+        public bool TryCreate(Pawn owner, GuImmortalFormation formation, out IGuImmortalEnvironment environment, out string reason) =>
+            TryCreate(owner, formation, null, out environment, out reason);
+
+        // Formation owns provisioning. Until I-1b supplies this provider, only development and fixtures seed qi.
+        internal bool TryCreate(Pawn owner, GuImmortalFormation formation, Func<GuImmortalGrade, int> springReserveProvider,
+            out IGuImmortalEnvironment environment, out string reason)
         {
             environment = null;
             if (!UnityData.IsInMainThread || generating || LongEventHandler.AnyEventNowOrWaiting)
@@ -65,6 +70,17 @@ namespace ProjectGu.Immortal
             var id = new GuImmortalEnvironmentId(Guid.NewGuid().ToString("N"));
             var record = new GuImmortalEnvironmentRecord(id, owner, formation, now);
             record.InitializeEssenceProduction(now);
+            if (springReserveProvider != null)
+            {
+                int reserve = springReserveProvider(formation.Grade);
+                int capacity = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy").springOutputCapacity;
+                if (reserve < 0 || capacity < 0)
+                {
+                    reason = "Blessed land spring provisioning requires a nonnegative reserve and storage capacity.";
+                    return false;
+                }
+                record.InitializeSpring(reserve, capacity);
+            }
             records.Add(record);
             byId.Add(id, record);
             byOwner.Add(record.OwnerId, record);
@@ -113,6 +129,7 @@ namespace ProjectGu.Immortal
                 parent.SetFaction(record.Owner?.Faction);
                 var map = GenStep_GuImmortalLand.GenerateLand(parent, record.Seed);
                 GuImmortalMaterialization.ApplyCredits(map, record.Ledger);
+                record.Spring?.Attach(map);
                 record.CompleteMaterialization(GenTicks.TicksGame);
                 reason = null;
                 return true;

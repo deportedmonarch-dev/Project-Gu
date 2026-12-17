@@ -58,6 +58,7 @@ namespace ProjectGu.Immortal
             ? Parent.Map : null;
 
         internal GuImmortalEssenceProduction EssenceProduction => ledger.EssenceProduction;
+        internal GuBlessedLandSpring Spring => ledger.Spring;
 
         internal void InitializeEssenceProduction(int now)
         {
@@ -67,6 +68,9 @@ namespace ProjectGu.Immortal
             ledger.EssenceProduction = new GuImmortalEssenceProduction(
                 now, timeRatio, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
         }
+
+        internal void InitializeSpring(int reserve, int outputCapacity) =>
+            ledger.Spring ??= new GuBlessedLandSpring(Id, reserve, outputCapacity);
 
         internal void CompleteMaterialization(int now)
         {
@@ -111,6 +115,7 @@ namespace ProjectGu.Immortal
         private List<Structure> structures = new();
         private ReadOnlyDictionary<string, long> resourceView;
         internal GuImmortalEssenceProduction EssenceProduction;
+        internal GuBlessedLandSpring Spring;
 
         public GuImmortalLedger() { }
 
@@ -122,6 +127,7 @@ namespace ProjectGu.Immortal
             Scribe_Collections.Look(ref resources, "guImmortalResourceCredits", LookMode.Value, LookMode.Value);
             Scribe_Collections.Look(ref structures, "guImmortalStructureCredits", LookMode.Deep);
             Scribe_Deep.Look(ref EssenceProduction, "guImmortalEssenceProduction");
+            Scribe_Deep.Look(ref Spring, "guImmortalSpring");
             if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
             resources ??= new();
             structures ??= new();
