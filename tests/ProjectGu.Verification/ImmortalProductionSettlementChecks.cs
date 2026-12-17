@@ -1,0 +1,108 @@
+using ProjectGu.Immortal;
+using Verse;
+
+internal static class ImmortalProductionSettlementChecks
+{
+    private static readonly GuProductionResource Input = new GuProductionResource.Item(new ThingDef { defName = "Input" });
+    private static readonly GuProductionResource Output = new GuProductionResource.Item(new ThingDef { defName = "Output" });
+    private static readonly GuImmortalProductionSettlement Settlement = new();
+
+    internal static void Run()
+    {
+        CheckRatioHistoryAndReplay();
+        CheckExhaustionAndResupply();
+        CheckBoundedCatchUp();
+        CheckNativeSpanAndRejectedCommit();
+        Console.WriteLine("PASS immortal production settlement, ratio history, conservation, bounded catch-up and replay.");
+    }
+
+    private static void CheckRatioHistoryAndReplay()
+    {
+        var initial = new GuProductionState(1, 100, 0.25, GuProductionPath.Settlement,
+            new([new(Input, 2)], [new(Output, 3)], 0.25), [new(100, 2), new(102, 4)],
+            [new(new(Input, 10), null)], []);
+        var process = new ImmortalProductionProcessDouble("ratio", initial);
+        var next = initial with
+        {
+            Revision = 2, SettledThroughOutsideTick = 104, InputStorage = [new(new(Input, 4), null)],
+            OutputStorage = [new(new(Output, 5), null)], Ratios = [new(102, 4)]
+        };
+        process.ExpectCommit(new(1, 104, 0.25, [new(Input, 6)], [new(Output, 9)]),
+            next, new([new(Output, 5)], [new(Output, 4)]));
+        Expect(Settlement.Settle(process, 104), GuProductionSettlementStatus.Current, 104);
+        Expect(Settlement.Settle(process, 104), GuProductionSettlementStatus.Current, 104);
+        Expect(Settlement.Settle(process, 101), GuProductionSettlementStatus.Current, 104);
+        if (process.ReadState() != next)
+            throw new InvalidOperationException("Replaying settlement modified the process.");
+    }
+
+    private static void CheckExhaustionAndResupply()
+    {
+        var initial = new GuProductionState(1, 0, 0, GuProductionPath.Settlement,
+            new([new(Input, 2)], [new(Output, 1)], 0.5), [new(0, 1)], [new(new(Input, 3), null)], []);
+        var process = new ImmortalProductionProcessDouble("exhaustion", initial);
+        var exhausted = initial with
+        {
+            Revision = 2, SettledThroughOutsideTick = 100, InputStorage = [new(new(Input, 1), null)],
+            OutputStorage = [new(new(Output, 1), null)]
+        };
+        process.ExpectCommit(new(1, 100, 0, [new(Input, 2)], [new(Output, 1)]), exhausted, new([new(Output, 1)], []));
+        Expect(Settlement.Settle(process, 100), GuProductionSettlementStatus.Current, 100);
+        var resupplied = exhausted with { Revision = 3, InputStorage = [new(new(Input, 5), null)] };
+        var funded = new ImmortalProductionProcessDouble("exhaustion", resupplied);
+        var next = resupplied with
+        {
+            Revision = 4, SettledThroughOutsideTick = 102, InputStorage = [new(new(Input, 3), null)],
+            OutputStorage = [new(new(Output, 2), null)]
+        };
+        funded.ExpectCommit(new(3, 102, 0, [new(Input, 2)], [new(Output, 1)]), next, new([new(Output, 1)], []));
+        Expect(Settlement.Settle(funded, 102), GuProductionSettlementStatus.Current, 102);
+    }
+
+    private static void CheckBoundedCatchUp()
+    {
+        // One ratio segment can cover a very long gap. The bound is on segments, never on elapsed ticks.
+        var ratios = Enumerable.Range(0, 40).Select(index => new GuProductionRatioSegment(index * 10000000, 1)).ToArray();
+        var initial = new GuProductionState(1, 0, 0, GuProductionPath.Settlement,
+            new([], [new(Output, 1)], 0.125), ratios, [], []);
+        var process = new ImmortalProductionProcessDouble("bounded", initial);
+        var partial = initial with
+        {
+            Revision = 2, SettledThroughOutsideTick = 320000000, Ratios = ratios[32..],
+            OutputStorage = [new(new(Output, 40000000), null)]
+        };
+        process.ExpectCommit(new(1, 320000000, 0, [], [new(Output, 40000000)]), partial,
+            new([new(Output, 40000000)], []));
+        Expect(Settlement.Settle(process, 400000000), GuProductionSettlementStatus.Partial, 320000000);
+        var next = partial with
+        {
+            Revision = 3, SettledThroughOutsideTick = 400000000, Ratios = ratios[^1..],
+            OutputStorage = [new(new(Output, 50000000), null)]
+        };
+        process.ExpectCommit(new(2, 400000000, 0, [], [new(Output, 10000000)]), next,
+            new([new(Output, 10000000)], []));
+        Expect(Settlement.Settle(process, 400000000), GuProductionSettlementStatus.Current, 400000000);
+    }
+
+    private static void CheckNativeSpanAndRejectedCommit()
+    {
+        var initial = new GuProductionState(1, 10, 0.5, GuProductionPath.Native,
+            new([], [new(Output, 1)], 5), [new(10, 3)], [], []);
+        var process = new ImmortalProductionProcessDouble("native", initial);
+        var next = initial with { Revision = 2, SettledThroughOutsideTick = 20 };
+        process.ExpectCommit(new(1, 20, 0.5, [], []), next, new([], []));
+        Expect(Settlement.Settle(process, 20), GuProductionSettlementStatus.Current, 20);
+
+        var invalid = initial with { Path = GuProductionPath.Settlement, Ratios = [new(10, 0)] };
+        process = new ImmortalProductionProcessDouble("invalid", invalid);
+        Expect(Settlement.Settle(process, 20), GuProductionSettlementStatus.Blocked, 10);
+        if (process.ReadState() != invalid)
+            throw new InvalidOperationException("An invalid ratio modified the process.");
+    }
+
+    private static void Expect(GuProductionSettlementResult actual, GuProductionSettlementStatus status, int through)
+    {
+        if (actual.Status != status || actual.SettledThroughOutsideTick != through)
+            throw new InvalidOperationException($"Expected {status} through {through}, got {actual}.");
+    }
+}

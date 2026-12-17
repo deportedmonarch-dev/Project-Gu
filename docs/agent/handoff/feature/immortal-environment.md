@@ -89,3 +89,15 @@ After the gameplay decisions and implementation, run these cases with `scripts/v
 2. `ImmortalFoundation` generation and fresh-process reload, then the separate environment campaign with its fresh-process reloads.
 3. `ImmortalFoundationLegacy` with SocietyCore, using the existing hash-verified archived save on a disposable copy. Verify the old save loads with an empty immortal component and its underground address intact.
 4. A rendered death continuity stage. Capture the land and entrance after death, the notification or letter, and the ownership state as displayed to the player.
+
+## I-1d internal time and economy verification queue (2026-12-17)
+
+K-E is frozen at `7bc8cee` with the clarifications recorded in the shared interfaces freeze log. That row was committed in `0f517b4`. The settlement engine passed the focused managed suite under Roslyn, including historical ratios, input exhaustion and resupply, replay, native production spans, and a 400-million-tick gap processed across bounded updates. The production, managed, and live fixture assemblies all compiled. Logs are `~/.projectgu/logs/track-b-20261217-135343-i1d-settlement-*.log`.
+
+After the producer and consumers are wired and the .NET 10 SDK is restored, run a dedicated all-DLC I-1d profile under the native lock with `-Parallel 1`.
+
+1. Compare loaded and abstract accrual with the owner inside and outside. Check event boundaries for inspection, entry, harvest, materialization, and changes to ratio, condition, inputs, and ownership once each transition is implemented. Confirm that native pawn and crop ticks still run at 1×.
+2. Save with partial progress and accrued output, then reload in a fresh process. Repeat an already-settled event, fill storage, and verify archived saves initialize without retroactive output. Check the persisted watermark, exact input debits, retained output, explicit overflow, and physical harvest against the same accounting.
+3. Harvest the blessed spring, stockpile the stones, and haul them through a working entrance. Capture the spring harvest and storage and the player-facing essence stock and spend. Run the existing foundation and hash-verified legacy regressions after the new native profile.
+
+I-1b is absent from this branch, so the ascension grant has no production call site. G5 still depends on approved CR53 evidence and a selected mortal Gu ability. I-1f remains paused on the separately reported owner decisions.
