@@ -117,6 +117,7 @@ namespace ProjectGu.Immortal
 
             generating = true;
             record.Materializing = true;
+            GuBlessedLandSpring attachedSpring = null;
             try
             {
                 if (!addresses.TryClaim(record.Id, out _, out reason)) return false;
@@ -133,6 +134,7 @@ namespace ProjectGu.Immortal
                 if (record.Spring is { } spring)
                 {
                     spring.Attach(map);
+                    attachedSpring = spring;
                     if (!spring.TryActivateNative(now))
                         throw new InvalidOperationException("The blessed land spring could not settle before switching to native production.");
                 }
@@ -144,6 +146,7 @@ namespace ProjectGu.Immortal
             {
                 reason = "Blessed land generation failed. The abstract record and its credits were retained.";
                 Log.Error($"[Project GU] {reason} {error}");
+                attachedSpring?.DetachRejectedAnchor();
                 if (record.Parent?.Map is { } map && !map.mapPawns.AllPawns.Any())
                     GuUndergroundLifecycleGuards.CleanupRejectedLevel(record.Parent);
                 if (record.Parent?.Destroyed == true) record.Parent = null;

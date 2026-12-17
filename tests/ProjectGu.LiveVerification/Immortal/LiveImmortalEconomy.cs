@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Xml.Linq;
+using HarmonyLib;
 using ProjectGu.Cultivation;
 using ProjectGu.Immortal;
 using RimWorld;
@@ -71,12 +72,42 @@ public sealed partial class LiveLifecycleChecks
         var before = SnapshotEconomy(abstractLand);
         var springBefore = SnapshotSpring(abstractLand);
         directory.LoadedAllowance = 2;
+        VerifyRejectedSpringMaterialization(directory, abstractLand, springBefore);
         Check(directory.TryMaterialize(abstractLand, out var refusal), refusal);
         Check(SnapshotEconomy(abstractLand) == before with { Representation = GuImmortalRepresentation.Loaded },
             "Materialization preserves the accounting and does not credit output twice.");
         Check(SnapshotSpring(abstractLand) == springBefore with { Path = GuProductionPath.Native },
             "Materialization changes the spring path at the settled watermark and keeps fractional progress.");
         VerifyBlessedSpringHarvest(abstractLand);
+    }
+
+    private static Thing rejectedSpringAnchor;
+
+    private static void VerifyRejectedSpringMaterialization(GuImmortalEnvironments directory,
+        GuImmortalEnvironmentRecord land, SpringSnapshot before)
+    {
+        var harmony = new Harmony("projectgu.priority0test.immortal-spring-rollback");
+        var activate = AccessTools.DeclaredMethod(typeof(GuBlessedLandSpring), nameof(GuBlessedLandSpring.TryActivateNative));
+        rejectedSpringAnchor = null;
+        harmony.Patch(activate, prefix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(RejectSpringActivation)));
+        try
+        {
+            Check(!directory.TryMaterialize(land, out _), "An exception during spring activation rejects materialization.");
+            Check(rejectedSpringAnchor is { Destroyed: true } && land.Spring.Anchor == null && land.LiveMap == null
+                && land.Representation == GuImmortalRepresentation.Abstract && SnapshotSpring(land) == before,
+                "Rollback destroys the provisional anchor, clears its binding and preserves abstract production.");
+        }
+        finally
+        {
+            harmony.Unpatch(activate, HarmonyPatchType.Prefix, harmony.Id);
+            rejectedSpringAnchor = null;
+        }
+    }
+
+    private static void RejectSpringActivation(GuBlessedLandSpring __instance)
+    {
+        rejectedSpringAnchor = __instance.Anchor;
+        throw new InvalidOperationException("Fixture failure after attaching the blessed land spring.");
     }
 
     private static void VerifyBlessedSpringHarvest(GuImmortalEnvironmentRecord land)

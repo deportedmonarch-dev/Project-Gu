@@ -106,6 +106,14 @@ namespace ProjectGu.Immortal
             resource.Anchor = anchor;
         }
 
+        internal void DetachRejectedAnchor()
+        {
+            var anchor = Anchor;
+            resource.Anchor = null;
+            resource.Cell = IntVec3.Invalid;
+            if (anchor is { Destroyed: false }) anchor.Destroy(DestroyMode.Vanish);
+        }
+
         public bool TryCommitSettlement(GuProductionSettlement settlement, out GuProductionReceipt receipt)
         {
             receipt = null;
