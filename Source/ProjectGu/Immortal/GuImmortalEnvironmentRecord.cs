@@ -69,8 +69,17 @@ namespace ProjectGu.Immortal
                 now, timeRatio, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
         }
 
-        internal void InitializeSpring(int reserve, int outputCapacity) =>
-            ledger.Spring ??= new GuBlessedLandSpring(Id, reserve, outputCapacity);
+        internal void InitializeSpring(int reserve, GuImmortalEconomyDef economy, int now)
+        {
+            ledger.Spring ??= new GuBlessedLandSpring(Id, reserve, economy.springOutputCapacity);
+            InitializeSpringProduction(now, economy);
+        }
+
+        private void InitializeSpringProduction(int now, GuImmortalEconomyDef economy)
+        {
+            ledger.Spring?.InitializeProduction(now, timeRatio, condition / economy.springTicksPerStone,
+                representation == GuImmortalRepresentation.Loaded ? GuProductionPath.Native : GuProductionPath.Settlement);
+        }
 
         internal void CompleteMaterialization(int now)
         {
@@ -101,6 +110,8 @@ namespace ProjectGu.Immortal
             {
                 ledger ??= new();
                 InitializeEssenceProduction(GenTicks.TicksGame);
+                if (ledger.Spring != null)
+                    InitializeSpringProduction(GenTicks.TicksGame, DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy"));
                 daoMarks ??= new();
                 daoView = null;
             }

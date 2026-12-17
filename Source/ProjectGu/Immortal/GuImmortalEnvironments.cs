@@ -73,13 +73,13 @@ namespace ProjectGu.Immortal
             if (springReserveProvider != null)
             {
                 int reserve = springReserveProvider(formation.Grade);
-                int capacity = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy").springOutputCapacity;
-                if (reserve < 0 || capacity < 0)
+                var economy = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy");
+                if (reserve < 0 || economy.springOutputCapacity < 0 || economy.springTicksPerStone <= 0)
                 {
-                    reason = "Blessed land spring provisioning requires a nonnegative reserve and storage capacity.";
+                    reason = "Blessed land spring provisioning requires a nonnegative reserve and capacity and a positive production interval.";
                     return false;
                 }
-                record.InitializeSpring(reserve, capacity);
+                record.InitializeSpring(reserve, economy, now);
             }
             records.Add(record);
             byId.Add(id, record);
@@ -129,8 +129,14 @@ namespace ProjectGu.Immortal
                 parent.SetFaction(record.Owner?.Faction);
                 var map = GenStep_GuImmortalLand.GenerateLand(parent, record.Seed);
                 GuImmortalMaterialization.ApplyCredits(map, record.Ledger);
-                record.Spring?.Attach(map);
-                record.CompleteMaterialization(GenTicks.TicksGame);
+                int now = GenTicks.TicksGame;
+                if (record.Spring is { } spring)
+                {
+                    spring.Attach(map);
+                    if (!spring.TryActivateNative(now))
+                        throw new InvalidOperationException("The blessed land spring could not settle before switching to native production.");
+                }
+                record.CompleteMaterialization(now);
                 reason = null;
                 return true;
             }
@@ -153,6 +159,9 @@ namespace ProjectGu.Immortal
         internal static bool SettleEconomy(GuImmortalEnvironmentRecord record, int now, out string reason)
         {
             var result = record.EssenceProduction?.Settle(now);
+            if ((result == null || result.Value.Status == GuProductionSettlementStatus.Current)
+                && record.Spring is { Path: GuProductionPath.Settlement } spring)
+                result = spring.SettleAbstract(now);
             bool current = result == null || result.Value.Status == GuProductionSettlementStatus.Current;
             reason = current ? null : result.Value.Reason ?? "Blessed land production is still settling.";
             return current;

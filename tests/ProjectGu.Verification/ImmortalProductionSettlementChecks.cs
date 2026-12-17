@@ -24,11 +24,33 @@ internal static class ImmortalProductionSettlementChecks
     private static void CheckBlessedSpringReserve()
     {
         var spring = new GuBlessedLandSpring(new("fixture"), reserve: 20, capacity: 12);
-        if (!spring.TryRecordOutput(15) || spring.Reserve != 5 || spring.StoredStones != 12
+        spring.InitializeProduction(10, 2, 0.125, GuProductionPath.Settlement, ((GuProductionResource.Item)Output).Def);
+        var initial = spring.ReadState();
+        if (initial.InputStorage.Single() != new GuProductionInput(new(new GuProductionResource.Reserve("guImmortalSpringQi"), 20), null)
+            || initial.Recipe.Inputs.Single() != new GuProductionAmount(initial.InputStorage.Single().Available.Resource, 1)
+            || spring.TryAdvanceNative(70))
+            throw new InvalidOperationException("The abstract spring did not expose its finite non-haulable reserve.");
+
+        Expect(spring.SettleAbstract(70), GuProductionSettlementStatus.Current, 70);
+        if (spring.Reserve != 5 || spring.StoredStones != 12
             || spring.LostStones != 3 || spring.LifetimeProduced != 15)
             throw new InvalidOperationException("The spring failed to conserve its provisional reserve and overflow.");
-        if (spring.TryRecordOutput(6) || spring.Reserve != 5 || spring.StoredStones != 12 || spring.LifetimeProduced != 15)
-            throw new InvalidOperationException("The spring credited output after a rejected reserve debit.");
+
+        if (!spring.TryActivateNative(71) || spring.ReadState().FractionalCycles != 0.25
+            || !spring.TryAdvanceNative(76) || !spring.TryAdvanceNative(76)
+            || spring.ReadState().FractionalCycles != 0.5 || spring.LifetimeProduced != 16)
+            throw new InvalidOperationException("The spring did not preserve partial progress across the path switch.");
+
+        var native = spring.ReadState();
+        if (spring.TryCommitSettlement(new(initial.Revision, 77, 0.5, [], []), out _)
+            || spring.TryCommitSettlement(new(native.Revision, 77, 0.5, native.Recipe.Inputs, native.Recipe.Outputs), out _))
+            throw new InvalidOperationException("The native spring accepted a stale commit or abstract output.");
+        Expect(Settlement.Settle(spring, 80), GuProductionSettlementStatus.Current, 80);
+        if (spring.LifetimeProduced != 16 || spring.ReadState().FractionalCycles != 0.5
+            || !spring.TryAdvanceNative(94) || !spring.TryAdvanceNative(400_000_000)
+            || spring.Reserve != 0 || spring.StoredStones != 12 || spring.LifetimeProduced != 20
+            || spring.LostStones != 8 || spring.ReadState().FractionalCycles != 0)
+            throw new InvalidOperationException("The native spring did not preserve conservation and discard time after exhaustion.");
     }
 
     private static void CheckImmortalEssenceStock()

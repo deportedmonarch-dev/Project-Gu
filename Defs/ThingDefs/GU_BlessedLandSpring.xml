@@ -5,6 +5,7 @@
     <label>blessed land spring</label>
     <description>A spirit spring rooted in a blessed land. Its reserve supplies primeval stones that colonists can harvest and haul.</description>
     <thingClass>Building</thingClass>
+    <tickerType>Rare</tickerType>
     <graphicData>
       <texPath>ProjectGU/SpiritSpringSeep</texPath>
       <graphicClass>Graphic_Single</graphicClass>

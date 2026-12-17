@@ -20,6 +20,11 @@ namespace ProjectGu.Immortal
 
         internal void Bind(string landId) => environmentId = landId;
 
+        public override void CompTickRare()
+        {
+            if (parent.Spawned) Spring?.TryAdvanceNative(GenTicks.TicksGame);
+        }
+
         public override string CompInspectStringExtra() => Spring is { } spring
             ? $"Spring reserve: {spring.Reserve}\nPrimeval stones ready: {spring.StoredStones}"
             : "The spring has no active land binding.";

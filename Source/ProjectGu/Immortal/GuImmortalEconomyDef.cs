@@ -13,6 +13,7 @@ namespace ProjectGu.Immortal
         public int mediumSpringReserve;
         public int highSpringReserve;
         public int springOutputCapacity;
+        public int springTicksPerStone = 60000;
 
         internal double EssencePerInternalDay(GuImmortalGrade grade) => grade switch
         {

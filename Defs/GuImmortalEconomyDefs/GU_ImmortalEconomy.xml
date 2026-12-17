@@ -12,5 +12,6 @@
     <mediumSpringReserve>40</mediumSpringReserve>
     <highSpringReserve>60</highSpringReserve>
     <springOutputCapacity>12</springOutputCapacity>
+    <springTicksPerStone>60000</springTicksPerStone>
   </ProjectGu.Immortal.GuImmortalEconomyDef>
 </Defs>
