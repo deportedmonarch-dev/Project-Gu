@@ -10,10 +10,39 @@ internal static class ImmortalProductionSettlementChecks
     internal static void Run()
     {
         CheckRatioHistoryAndReplay();
+        CheckRetainedRatioHistory();
         CheckExhaustionAndResupply();
         CheckBoundedCatchUp();
         CheckNativeSpanAndRejectedCommit();
         Console.WriteLine("PASS immortal production settlement, ratio history, conservation, bounded catch-up and replay.");
+    }
+
+    private static void CheckRetainedRatioHistory()
+    {
+        GuProductionRatioSegment[] history = [new(100, 2), new(102, 4), new(105, 2)];
+        var initial = new GuProductionState(1, 100, 0.25, GuProductionPath.Settlement,
+            new([new(Input, 2)], [new(Output, 3)], 0.25), history, [new(new(Input, 12), null)], []);
+        var afterFirst = initial with
+        {
+            Revision = 2, SettledThroughOutsideTick = 104, InputStorage = [new(new(Input, 6), null)],
+            OutputStorage = [new(new(Output, 9), null)]
+        };
+        var afterSecond = afterFirst with
+        {
+            Revision = 3, SettledThroughOutsideTick = 107, InputStorage = [new(new(Input, 2), null)],
+            OutputStorage = [new(new(Output, 13), null)]
+        };
+
+        foreach (bool prune in new[] { false, true })
+        {
+            var process = new ImmortalProductionProcessDouble("retained-history", initial);
+            process.ExpectCommit(new(1, 104, 0.25, [new(Input, 6)], [new(Output, 9)]),
+                afterFirst with { Ratios = prune ? history[1..] : history }, new([new(Output, 9)], []));
+            Expect(Settlement.Settle(process, 104), GuProductionSettlementStatus.Current, 104);
+            process.ExpectCommit(new(2, 107, 0.25, [new(Input, 4)], [new(Output, 6)]),
+                afterSecond with { Ratios = prune ? history[2..] : history }, new([new(Output, 4)], [new(Output, 2)]));
+            Expect(Settlement.Settle(process, 107), GuProductionSettlementStatus.Current, 107);
+        }
     }
 
     private static void CheckRatioHistoryAndReplay()
@@ -68,7 +97,7 @@ internal static class ImmortalProductionSettlementChecks
         var process = new ImmortalProductionProcessDouble("bounded", initial);
         var partial = initial with
         {
-            Revision = 2, SettledThroughOutsideTick = 320000000, Ratios = ratios[32..],
+            Revision = 2, SettledThroughOutsideTick = 320000000,
             OutputStorage = [new(new(Output, 40000000), null)]
         };
         process.ExpectCommit(new(1, 320000000, 0, [], [new(Output, 40000000)]), partial,
@@ -76,7 +105,7 @@ internal static class ImmortalProductionSettlementChecks
         Expect(Settlement.Settle(process, 400000000), GuProductionSettlementStatus.Partial, 320000000);
         var next = partial with
         {
-            Revision = 3, SettledThroughOutsideTick = 400000000, Ratios = ratios[^1..],
+            Revision = 3, SettledThroughOutsideTick = 400000000,
             OutputStorage = [new(new(Output, 50000000), null)]
         };
         process.ExpectCommit(new(2, 400000000, 0, [], [new(Output, 10000000)]), next,
@@ -93,11 +122,20 @@ internal static class ImmortalProductionSettlementChecks
         process.ExpectCommit(new(1, 20, 0.5, [], []), next, new([], []));
         Expect(Settlement.Settle(process, 20), GuProductionSettlementStatus.Current, 20);
 
-        var invalid = initial with { Path = GuProductionPath.Settlement, Ratios = [new(10, 0)] };
-        process = new ImmortalProductionProcessDouble("invalid", invalid);
-        Expect(Settlement.Settle(process, 20), GuProductionSettlementStatus.Blocked, 10);
-        if (process.ReadState() != invalid)
-            throw new InvalidOperationException("An invalid ratio modified the process.");
+        GuProductionRatioSegment[][] invalidHistories =
+        [
+            [new(10, 0)],
+            [new(11, 1)],
+            [new(1, 1), new(5, 2), new(4, 3), new(10, 4)]
+        ];
+        foreach (var ratios in invalidHistories)
+        {
+            var invalid = initial with { Path = GuProductionPath.Settlement, Ratios = ratios };
+            process = new ImmortalProductionProcessDouble("invalid", invalid);
+            Expect(Settlement.Settle(process, 20), GuProductionSettlementStatus.Blocked, 10);
+            if (process.ReadState() != invalid)
+                throw new InvalidOperationException("An invalid ratio history modified the process.");
+        }
     }
 
     private static void Expect(GuProductionSettlementResult actual, GuProductionSettlementStatus status, int through)

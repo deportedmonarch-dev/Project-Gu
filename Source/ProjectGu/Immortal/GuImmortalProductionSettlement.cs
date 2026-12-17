@@ -66,15 +66,25 @@ namespace ProjectGu.Immortal
                 throw new InvalidOperationException("The ratio history does not cover the production watermark.");
 
             double ticks = 0;
-            for (int index = 0; index < ratios.Count && index < MaxRatioSegmentsPerCall && through < target; index++)
+            int settledSegments = 0;
+            for (int index = 0; index < ratios.Count && settledSegments < MaxRatioSegmentsPerCall && through < target; index++)
             {
-                double ratio = ratios[index].Ratio;
-                int end = index + 1 < ratios.Count ? Math.Min(target, ratios[index + 1].FromOutsideTick) : target;
-                if (!double.IsFinite(ratio) || ratio <= 0 || end <= through)
+                var segment = ratios[index];
+                if (!double.IsFinite(segment.Ratio) || segment.Ratio <= 0)
                     throw new InvalidOperationException("The production ratio history is invalid or out of order.");
+                int end = target;
+                if (index + 1 < ratios.Count)
+                {
+                    int successor = ratios[index + 1].FromOutsideTick;
+                    if (successor <= segment.FromOutsideTick)
+                        throw new InvalidOperationException("The production ratio history is invalid or out of order.");
+                    if (successor <= through) continue;
+                    end = Math.Min(target, successor);
+                }
 
-                ticks += ((long)end - through) * ratio;
+                ticks += ((long)end - through) * segment.Ratio;
                 through = end;
+                settledSegments++;
             }
             if (!double.IsFinite(ticks))
                 throw new InvalidOperationException("The production interval exceeds the supported range.");

@@ -94,6 +94,8 @@ After the gameplay decisions and implementation, run these cases with `scripts/v
 
 K-E is frozen at `7bc8cee` with the clarifications recorded in the shared interfaces freeze log. That row was committed in `0f517b4`. The settlement engine passed the focused managed suite under Roslyn, including historical ratios, input exhaustion and resupply, replay, native production spans, and a 400-million-tick gap processed across bounded updates. The production, managed, and live fixture assemblies all compiled. Logs are `~/.projectgu/logs/track-b-20261217-135343-i1d-settlement-*.log`.
 
+The review follow-up verifies that consecutive settlements debit and produce the same amounts with retained or pruned ratio history. Retained entries also survive the bounded catch-up case, while unordered and uncovered histories are refused. Roslyn compilation and all 178 focused managed checks passed. Logs are `~/.projectgu/logs/track-b-20261217-140352-i1d-ratio-history-*.log`.
+
 After the producer and consumers are wired and the .NET 10 SDK is restored, run a dedicated all-DLC I-1d profile under the native lock with `-Parallel 1`.
 
 1. Compare loaded and abstract accrual with the owner inside and outside. Check event boundaries for inspection, entry, harvest, materialization, and changes to ratio, condition, inputs, and ownership once each transition is implemented. Confirm that native pawn and crop ticks still run at 1×.
