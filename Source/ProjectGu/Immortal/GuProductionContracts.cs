@@ -7,7 +7,7 @@ namespace ProjectGu.Immortal
 {
     public enum GuProductionPath { Settlement, Native }
 
-    /// <summary>The resource fixes the unit of account. The two cases carry a Def or an I1 stock kind and quality.</summary>
+    /// <summary>The resource fixes the unit of account.</summary>
     public abstract record GuProductionResource
     {
         private GuProductionResource() { }
@@ -17,6 +17,10 @@ namespace ProjectGu.Immortal
 
         /// <summary>Amounts use <see cref="IGuEssenceStock.UnitsPerEssence"/> raw units per unit of essence.</summary>
         public sealed record Essence(GuEssenceKind Kind, GuEssenceQuality Quality) : GuProductionResource;
+
+        /// <summary>A finite, producer-owned reserve measured in the producer's own units (for example a land spring's qi reserve).
+        /// Not physical, not transferable, never essence. Depletion stops output without backlog (I12).</summary>
+        public sealed record Reserve(string Key) : GuProductionResource;
     }
 
     /// <summary>A nonnegative quantity in the resource's units. A list contains each resource at most once.</summary>
