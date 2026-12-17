@@ -64,7 +64,7 @@ namespace ProjectGu.Immortal
             int now = GenTicks.TicksGame;
             var id = new GuImmortalEnvironmentId(Guid.NewGuid().ToString("N"));
             var record = new GuImmortalEnvironmentRecord(id, owner, formation, now);
-            record.InitializeEssenceProduction(DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy"), now);
+            record.InitializeEssenceProduction(now);
             records.Add(record);
             byId.Add(id, record);
             byOwner.Add(record.OwnerId, record);

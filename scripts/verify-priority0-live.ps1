@@ -1082,6 +1082,11 @@ Measure-Phase 'planning' {
                 Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
                 $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
                 Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+                $economyLegacy = Join-Path $testRoot 'ImmortalFoundationEconomyLegacy'
+                New-ProfileConfig $economyLegacy $name
+                $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
+                Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
+                Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
             } elseif ($ImmortalFoundationEconomy) {
                 $unit = New-Unit $name $saveData "PASS $name internal economy and fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'

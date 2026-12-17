@@ -59,8 +59,10 @@ namespace ProjectGu.Immortal
 
         internal GuImmortalEssenceProduction EssenceProduction => ledger.EssenceProduction;
 
-        internal void InitializeEssenceProduction(GuImmortalEconomyDef economy, int now)
+        internal void InitializeEssenceProduction(int now)
         {
+            if (ledger.EssenceProduction != null) return;
+            var economy = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy");
             double rate = economy.EssencePerInternalDay(grade) * condition / GenDate.TicksPerDay;
             ledger.EssenceProduction = new GuImmortalEssenceProduction(
                 now, timeRatio, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
@@ -94,6 +96,7 @@ namespace ProjectGu.Immortal
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 ledger ??= new();
+                InitializeEssenceProduction(GenTicks.TicksGame);
                 daoMarks ??= new();
                 daoView = null;
             }

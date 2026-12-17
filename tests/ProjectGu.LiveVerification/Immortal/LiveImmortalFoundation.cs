@@ -36,6 +36,8 @@ public sealed partial class LiveLifecycleChecks
             case "environment-retracted": Run(VerifyImmortalRetractionReload, "environment-retracted"); break;
             case "economy": Run(PrepareImmortalEconomy, "economy"); break;
             case "economy-reload": Run(VerifyImmortalEconomyReload, "economy-reload"); break;
+            case "economy-legacy-prepare": Run(PrepareLegacyImmortalEconomy, "economy-legacy-prepare"); break;
+            case "economy-legacy-reload": Run(VerifyLegacyImmortalEconomy, "economy-legacy-reload"); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;
