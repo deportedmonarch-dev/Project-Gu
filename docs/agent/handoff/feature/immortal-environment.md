@@ -76,3 +76,16 @@ Results (logs in `~/.projectgu/logs`, local only):
 - Mod DLL built for that run: SHA-256 `ED74C0D7544D8EC2D0751136740384BB19A5124A16E97A70FEC30CD946A5BB78` (not packaged; an acceptance candidate needs `verify-install.ps1` on the exact payload).
 
 Visual review (S32): the abstract-land dialog is clear. The surface entrance reads only as a small dark marker under the selection brackets, and the land interior is a featureless dark ground in which the inside entrance cannot be distinguished; both are functional but presentation-incomplete.
+
+## I-1f death continuity verification queue (2026-12-17)
+
+`feature/immortal-i1f` starts at `a441d73`. The owner decisions about location when death supplies no valid tile, and visitor access to sealed lands before I-3, are pending. A native caravan can supply a tile. A free world pawn without a holder cannot.
+
+Both the managed verifier and the native fixture build require the .NET 10 SDK. The installed .NET 10 runtimes are present, but `dotnet --list-sdks` returned no SDKs. Resume managed compilation and tests after the SDK is restored. Retain full logs in `~/.projectgu/logs` using `track-b-<yyyyMMdd-HHmmss>-<what>.log`.
+
+After the gameplay decisions and implementation, run these cases with `scripts/verify-priority0-live.ps1` under the native lock, all five DLCs, and `-Parallel 1`:
+
+1. Death continuity with a fresh-process reload for each outcome. Cover death inside a placed land, death outside with a placed land, carried death with open and closed entrances, and off-map death with and without a known tile. Cover an abstract land, witnessed versus undiscovered death, and visitor entry and exit under the approved rules. Compare owner history, placement, routes, map identity, terrain, inhabitants, physical goods and Gu, ledger, Dao marks, and clock before and after the relevant transitions.
+2. `ImmortalFoundation` generation and fresh-process reload, then the separate environment campaign with its fresh-process reloads.
+3. `ImmortalFoundationLegacy` with SocietyCore, using the existing hash-verified archived save on a disposable copy. Verify the old save loads with an empty immortal component and its underground address intact.
+4. A rendered death continuity stage. Capture the land and entrance after death, the notification or letter, and the ownership state as displayed to the player.
