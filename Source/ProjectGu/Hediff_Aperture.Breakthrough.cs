@@ -70,15 +70,72 @@ namespace ProjectGu
             return null;
         }
 
+        internal string AutonomousBreakthroughRefusal()
+        {
+            if (BreakthroughRefusal() is { } refusal) return refusal;
+            var rules = GuBreakthroughDef.Current;
+            long allowance = AssaultAllowance(rules, NourishmentPulseTicks);
+            if (allowance <= 0) return "The cultivator cannot apply enough essence per pulse.";
+
+            var policy = AssaultSpendOrder().Value;
+            int low = GuPrimevalStock.Index(policy.Minimum.Value);
+            int high = policy.Maximum is { } maximum ? GuPrimevalStock.Index(maximum) : GuPrimevalStock.QualityCount - 1;
+            int step = policy.Order == GuEssenceSpendOrder.LowestFirst ? 1 : -1;
+            int slot = step > 0 ? low : high;
+            long remaining = 0;
+            double required = AssaultResistance(rules);
+            double repair = rules.Repair(Rank, NourishmentPulseTicks);
+            double concentration = pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness);
+            double integrity = ApertureIntegrity;
+            double progress = 0;
+            int sinceImprovement = 0;
+            double bestProgress = 0;
+            for (int elapsed = NourishmentPulseTicks; elapsed <= 4 * GenDate.TicksPerDay; elapsed += NourishmentPulseTicks)
+            {
+                long available = allowance;
+                double impact = 0;
+                while (available > 0 && slot >= low && slot <= high)
+                {
+                    var quality = GuPrimevalStock.QualityAt(slot);
+                    if (remaining == 0) remaining = Stock.UnitsAt(quality, includeReserved: false);
+                    long spent = Math.Min(remaining, available);
+                    impact += AssaultImpact(quality, spent);
+                    available -= spent;
+                    remaining -= spent;
+                    if (remaining == 0) slot += step;
+                }
+                progress = Math.Max(0, progress + AssaultPressure(impact, concentration, integrity) - repair);
+                if (progress >= required) return null;
+                if (slot < low || slot > high) break;
+                if (progress > bestProgress)
+                {
+                    bestProgress = progress;
+                    sinceImprovement = 0;
+                }
+                else if ((sinceImprovement += NourishmentPulseTicks) >= GenDate.TicksPerDay) break;
+            }
+            return "The available essence will run out or fail to overcome wall repair. Build up usable essence or nourish the wall further.";
+        }
+
+        private double AssaultResistance(GuBreakthroughDef rules) =>
+            rules.Wall(Rank) * (1 + (1 - (double)wallNourishment / WallGoal) * 0.5);
+
+        private long AssaultAllowance(GuBreakthroughDef rules, int elapsed) =>
+            (long)(Capacity * (elapsed / (rules.fullSeaPourHours * GenDate.TicksPerHour)));
+
+        private static double AssaultPressure(double impact, double concentration, double integrity) =>
+            impact * concentration * (0.5 + 0.5 * integrity);
+
+        private double AssaultImpact(GuEssenceQuality quality, long units) =>
+            ToEssence(units) * Math.Pow(2, (quality.Rank - Rank) * 4 + (int)quality.Stage - 3);
+
         internal bool TryStartBreakthrough(bool allowStones, string methodId = OrdinaryMethod)
         {
             if (string.IsNullOrWhiteSpace(methodId) || BreakthroughRefusal() != null) return false;
             var rules = GuBreakthroughDef.Current;
             int now = Find.TickManager.TicksGame;
-            double nourishment = (double)wallNourishment / WallGoal;
-            double resistance = rules.Wall(Rank) * (1 + (1 - nourishment) * 0.5);
             var snapshot = new GuCultivationSessionSnapshot(pawn.GetUniqueLoadID(), Guid.NewGuid().ToString("N"),
-                "mortal-breakthrough", "assault", GuCultivationSessionStatus.Active, 0, resistance, now, now);
+                "mortal-breakthrough", "assault", GuCultivationSessionStatus.Active, 0, AssaultResistance(rules), now, now);
             (breakthrough ??= new()).Attempt = new GuBreakthroughAttemptSave
             {
                 Session = snapshot, SourceRank = Rank, SourceStage = stage, MethodId = methodId,
@@ -146,7 +203,7 @@ namespace ProjectGu
             int elapsed = now - attempt.Session.SettledThroughTick;
             if (elapsed < NourishmentPulseTicks) return true;
 
-            long allowance = (long)(Capacity * (elapsed / (rules.fullSeaPourHours * GenDate.TicksPerHour)));
+            long allowance = AssaultAllowance(rules, elapsed);
             double impact = SpendForAssault(allowance, out long spent);
             attempt.EssenceSpentUnits += spent;
             if (attempt.AllowStones && GuStoneAbsorptionDef.Current is { } stones)
@@ -157,7 +214,7 @@ namespace ProjectGu
                     attempt.StoneEssenceAllowance + rate * elapsed / GenDate.TicksPerHour);
             }
             double concentration = pawn.health.capacities.GetLevel(PawnCapacityDefOf.Consciousness);
-            double progress = Math.Max(0, attempt.Session.Progress + impact * concentration * (0.5 + 0.5 * ApertureIntegrity)
+            double progress = Math.Max(0, attempt.Session.Progress + AssaultPressure(impact, concentration, ApertureIntegrity)
                 - rules.Repair(Rank, elapsed));
             attempt.Session = attempt.Session with { Progress = progress, SettledThroughTick = now };
             if (spent > 0) RecordCultivationPractice(elapsed);
@@ -267,7 +324,7 @@ namespace ProjectGu
                 long units = Math.Min(allowance - spent, Stock.UnitsAt(quality, includeReserved: false));
                 if (units <= 0 || !Stock.TrySpend(units, new(Minimum: quality, Maximum: quality))) continue;
                 spent += units;
-                if (forAssault) impact += ToEssence(units) * Math.Pow(2, (quality.Rank - Rank) * 4 + (int)quality.Stage - 3);
+                if (forAssault) impact += AssaultImpact(quality, units);
             }
             return impact;
         }

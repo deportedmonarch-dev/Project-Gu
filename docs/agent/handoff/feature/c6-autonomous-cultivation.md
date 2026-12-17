@@ -15,3 +15,10 @@
 ## Verification
 
 Run managed verification, focused T2 behaviour and T3 fresh-process reload and migration on all five DLCs. Re-run RankOne, StoneAbsorption and MortalBreakthrough. Capture the Cultivate schedule block, a pawn walking to and sitting at cultivation, the four permission controls and a feasibility refusal in place of a hopeless attempt.
+
+## Implementation checkpoint
+
+- The native Cultivate picker uses the installed Waylith 1.7.5028 rev893 timetable controls. The work priority fallback matches Meditate. Rest and joy retain their Anything thresholds. If the assembly is loaded and `GU_Cultivate` is missing, its saved name resolves to Anything.
+- Autonomous rank assaults use essence already in the sea. They can follow scheduled stone absorption under the B budget and reserve. A started assault retains C1 continuation semantics across routine needs and interruptions. Rare aids have a saved opt-in ready for the F content.
+- `AutonomousCultivation` adds an exercise, fresh-process reload, rendered screenshots and migration/reload for the four historical inputs. The source fixture SHA-256 checks passed. The XML, PowerShell parse and managed verification passed using the installed Visual Studio Roslyn compiler and .NET 10 reference pack/runtime. The standard verification script stops at its .NET SDK check because `dotnet --list-sdks` is empty on this host.
+- Native T2/T3, the three regression profiles and screenshot evidence are pending a .NET 10 SDK for the native runner's `dotnet build`. Run `AutonomousCultivation`, `RankOne`, `StoneAbsorption` and `MortalBreakthrough` through the native lock with all five DLCs, Society Core for the historical fixtures, and one worker. No native launch was attempted at this checkpoint.

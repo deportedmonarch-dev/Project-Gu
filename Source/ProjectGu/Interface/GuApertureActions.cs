@@ -12,7 +12,9 @@ using Verse.AI;
 
 namespace ProjectGu.Interface
 {
-    public enum GuApertureActionKind { NourishWalls, AdvanceStage, Channel, EnforceWill, ResumeWill, AbandonWill, Store, Withdraw, Feed, StartBreakthrough, AbandonBreakthrough }
+    public enum GuApertureActionKind { NourishWalls, AdvanceStage, Channel, EnforceWill, ResumeWill, AbandonWill, Store, Withdraw, Feed, StartBreakthrough, AbandonBreakthrough, SetCultivationPermission }
+
+    internal enum GuCultivationPermission { Cultivate, AbsorbStones, Breakthrough, RareAids }
 
     /// <summary>
     /// One player action on an aperture or one of its Gu, described from the authoritative state at the moment it was
@@ -86,6 +88,35 @@ namespace ProjectGu.Interface
             && aperture.def == GuWorldComponent.ApertureDef && host.health?.hediffSet?.hediffs.Contains(aperture) == true;
 
         // ---- Cultivation -----------------------------------------------------------------------------------------
+
+        internal static GuApertureAction SetCultivationPermission(Pawn host, Hediff_Aperture aperture,
+            GuCultivationPermission permission, bool allowed) => new(GuApertureActionKind.SetCultivationPermission,
+                "Change cultivation permission", null, () =>
+                {
+                    if (!CanManage(host, aperture)) return "The aperture is unavailable.";
+                    switch (permission)
+                    {
+                        case GuCultivationPermission.Cultivate:
+                            aperture.AutonomousCultivationAllowed = allowed;
+                            break;
+                        case GuCultivationPermission.AbsorbStones:
+                            if (GuStoneAbsorption.Settings is not { } stones) return "The stone policy is unavailable.";
+                            string id = host.GetUniqueLoadID();
+                            var settings = stones.ForPawn(id);
+                            if (!settings.Allowed) return "Stone use is disabled for this pawn.";
+                            stones.SetForPawn(id, settings with { Automatic = allowed });
+                            break;
+                        case GuCultivationPermission.Breakthrough:
+                            aperture.AutonomousBreakthroughAllowed = allowed;
+                            break;
+                        case GuCultivationPermission.RareAids:
+                            aperture.AutonomousRareAidsAllowed = allowed;
+                            break;
+                        default:
+                            return "The cultivation permission is unavailable.";
+                    }
+                    return null;
+                });
 
         internal static GuApertureAction Breakthrough(Pawn host, Hediff_Aperture aperture, bool allowStones)
         {

@@ -66,6 +66,7 @@ namespace ProjectGu.Interface
         public GuApertureVitality Vitality { get; private set; }
         public float CrackSeverity { get; private set; }
         public string ActivityLabel { get; private set; }
+        internal string AutonomousBreakthroughRefusal { get; private set; }
         public int Claims { get; private set; }
         public int ClaimCapacity => GuIndividualRegistry.MortalApertureCapacity;
         public GuChannelSession ActiveChannel { get; private set; }
@@ -120,6 +121,7 @@ namespace ProjectGu.Interface
             ActiveRefinement = null;
             Activity = GuApertureActivity.None;
             ActivityLabel = null;
+            AutonomousBreakthroughRefusal = null;
             Array.Clear(Amounts, 0, Amounts.Length);
             if (Aperture == null) return;
 
@@ -146,6 +148,9 @@ namespace ProjectGu.Interface
             WallNourishment = Aperture.WallNourishment;
             WallRequired = Aperture.WallNourishmentRequired;
             CanAdvance = Aperture.CanAdvanceMinorStage;
+            if (CanManage && AtPeak && Rank < GuPrimevalStock.RankCount && Aperture.AutonomousCultivationAllowed
+                && Aperture.AutonomousBreakthroughAllowed && !Aperture.HasUnresolvedBreakthrough)
+                AutonomousBreakthroughRefusal = Aperture.AutonomousBreakthroughRefusal();
             ReadActivity(pawn);
 
             var registry = Current.Game?.GetComponent<GuIndividualRegistry>();

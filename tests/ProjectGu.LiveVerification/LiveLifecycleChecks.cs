@@ -159,6 +159,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         else if (CultivationFoundationStage is { } cultivationStage) Run(VerifyCultivationFoundationSave, cultivationStage);
         else if (StoneAbsorptionStage is { } stoneStage) DispatchStoneAbsorption(stoneStage);
         else if (BreakthroughStage is { } breakthroughStage) DispatchBreakthrough(breakthroughStage);
+        else if (AutonomousCultivationStage is { } autonomyStage) DispatchAutonomousCultivation(autonomyStage);
         else if (GenCommandLine.CommandLineArgPassed("guslice3b4released")) Run(VerifyReleasedReload, "released");
         else Run(ReloadCheck, "reload");
     }

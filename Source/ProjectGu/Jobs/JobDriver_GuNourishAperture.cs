@@ -18,8 +18,15 @@ namespace ProjectGu.Jobs
             && Current.Game?.GetComponent<GuIndividualRegistry>() is { } registry
             && registry.TryGetAbilityCaster(host, out _, out var aperture) && aperture.Rank is >= 1 and <= GuPrimevalStock.RankCount ? aperture : null;
 
-        public override bool TryMakePreToilReservations(bool errorOnFailed) =>
-            TryBind() && aperture.CanNourishWalls;
+        private bool Autonomous => job.targetA.IsValid;
+
+        public override bool TryMakePreToilReservations(bool errorOnFailed)
+        {
+            if (!TryBind()) return false;
+            if (!Autonomous) return aperture.CanNourishWalls;
+            return JobGiver_GuCultivate.CanCultivateNow(pawn, aperture) && (aperture.CanNourishWalls || aperture.CanAdvanceMinorStage)
+                && pawn.ReserveSittableOrSpot(job.targetA.Cell, job, errorOnFailed);
+        }
 
         private bool TryBind()
         {
@@ -31,9 +38,18 @@ namespace ProjectGu.Jobs
 
         protected override IEnumerable<Toil> MakeNewToils()
         {
+            if (Autonomous)
+            {
+                this.FailOn(() => pawn.IsHashIntervalTick(30) && !CanKeepCultivating());
+                yield return Toils_Goto.GotoCell(TargetIndex.A, PathEndMode.OnCell);
+            }
             var cultivate = ToilMaker.MakeToil("GuNourishAperture");
             cultivate.defaultCompleteMode = ToilCompleteMode.Never;
-            cultivate.initAction = () => pawn.pather?.StopDead();
+            cultivate.initAction = () =>
+            {
+                if (Autonomous && !CanKeepCultivating()) EndJobWith(JobCondition.Incompletable);
+                else pawn.pather?.StopDead();
+            };
             cultivate.tickAction = () =>
             {
                 if ((aperture == null && !TryBind()) || aperture.ApertureId != apertureId
@@ -46,6 +62,11 @@ namespace ProjectGu.Jobs
 
                 if (!aperture.CanAdvanceMinorStage && !aperture.TickWallNourishment())
                 {
+                    if (Autonomous)
+                    {
+                        EndJobWith(JobCondition.Succeeded);
+                        return;
+                    }
                     if (aperture.CultivationState.AtPeak && aperture.WallNourishment >= aperture.WallNourishmentRequired)
                     {
                         Messages.Message($"{pawn.LabelShort}'s rank wall is fully nourished.", pawn, MessageTypeDefOf.PositiveEvent, false);
@@ -58,7 +79,16 @@ namespace ProjectGu.Jobs
                     return;
                 }
 
+                if (Autonomous && pawn.IsHashIntervalTick(100) && pawn.Map == Find.CurrentMap && !pawn.Position.Fogged(pawn.Map))
+                    FleckMaker.ThrowMetaIcon(pawn.Position, pawn.Map, FleckDefOf.Meditating);
+
                 if (!aperture.CanAdvanceMinorStage) return;
+                if (Autonomous)
+                {
+                    aperture.TryAdvanceMinorStage(aperture.CultivationState);
+                    EndJobWith(JobCondition.Succeeded);
+                    return;
+                }
                 Messages.Message($"{pawn.LabelShort}'s aperture is ready. Advance to {aperture.CultivationState.Stage + 1} from the Aperture tab or Manage aperture Gu.",
                     new LookTargets(pawn), MessageTypeDefOf.PositiveEvent, false);
                 EndJobWith(JobCondition.Succeeded);
@@ -67,6 +97,8 @@ namespace ProjectGu.Jobs
                 ? 0f : (float)(aperture.WallNourishment / aperture.WallNourishmentRequired));
             yield return cultivate;
         }
+
+        private bool CanKeepCultivating() => (aperture != null || TryBind()) && JobGiver_GuCultivate.CanCultivateNow(pawn, aperture);
 
         public override void ExposeData()
         {

@@ -20,6 +20,14 @@ namespace ProjectGu
         /// <summary>The durable aperture ID, or null until a coordinator operation assigns it. Reads never assign it.</summary>
         public string ApertureId => apertureId;
 
+        private bool autonomousCultivationAllowed = true;
+        private bool autonomousBreakthroughAllowed;
+        private bool autonomousRareAidsAllowed;
+
+        internal bool AutonomousCultivationAllowed { get => autonomousCultivationAllowed; set => autonomousCultivationAllowed = value; }
+        internal bool AutonomousBreakthroughAllowed { get => autonomousBreakthroughAllowed; set => autonomousBreakthroughAllowed = value; }
+        internal bool AutonomousRareAidsAllowed { get => autonomousRareAidsAllowed; set => autonomousRareAidsAllowed = value; }
+
         /// <summary>Assigns the ID once. Called only by registry operations and migration.</summary>
         internal string EnsureApertureId() => apertureId ??= Guid.NewGuid().ToString("N");
 
@@ -114,6 +122,9 @@ namespace ProjectGu
             Scribe_Values.Look(ref rank, "guRank", 1);
             Scribe_Values.Look(ref physique, "guExtremePhysiqueId", "");
             Scribe_Values.Look(ref apertureId, "guApertureId");
+            Scribe_Values.Look(ref autonomousCultivationAllowed, "guAutonomousCultivationAllowed", true);
+            Scribe_Values.Look(ref autonomousBreakthroughAllowed, "guAutonomousBreakthroughAllowed");
+            Scribe_Values.Look(ref autonomousRareAidsAllowed, "guAutonomousRareAidsAllowed");
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
                 // Preserve previously saved aptitude and essence. Old 0.1 grades

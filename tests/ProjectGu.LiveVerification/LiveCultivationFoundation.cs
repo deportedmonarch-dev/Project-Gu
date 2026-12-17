@@ -30,6 +30,12 @@ public sealed partial class LiveLifecycleChecks
             Check(!source.Descendants(GuBreakthroughSave.ScribeKey).Any() && actual.All(aperture =>
                 aperture.ApertureIntegrity == 1 && aperture.Breakthrough == null),
                 "Historical apertures without a breakthrough child retain full integrity and have no attempt");
+        if (Environment.GetCommandLineArgs().Contains("-guc6autonomymigration"))
+            Check(actual.All(aperture => aperture.AutonomousCultivationAllowed && !aperture.AutonomousBreakthroughAllowed
+                && !aperture.AutonomousRareAidsAllowed && GuStoneAbsorption.Settings.ForPawn(aperture.pawn.GetUniqueLoadID()).Automatic
+                && (aperture.pawn.timetable == null || aperture.pawn.timetable.times.All(assignment =>
+                    assignment != null && !GuCultivationSchedule.IsCultivate(assignment)))),
+                "Historical apertures use the default permissions and their schedules contain only existing assignments");
         foreach (var pair in expected.Zip(actual))
         {
             var saved = pair.First;
