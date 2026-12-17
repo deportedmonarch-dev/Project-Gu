@@ -121,6 +121,7 @@ namespace ProjectGu.Immortal
                 if (!TryArrival(pawn, point, null, out var map, out var cell)
                     && (inbound || !TryArrival(pawn, route.Anchor, null, out map, out cell)))
                     return "Clear the landing area on the other side.";
+                if (inbound && !SettleEconomy(land, GenTicks.TicksGame, out refusal)) return refusal;
                 var origin = new GuImmortalMapAnchor(pawn.Map, pawn.Position);
                 var move = new GuImmortalPawnMove(pawn, origin, new GuImmortalMapAnchor(map, cell));
                 if (!TryMoves(operation, new() { move }, () => route.IsOpen(land), out refusal)) return refusal;

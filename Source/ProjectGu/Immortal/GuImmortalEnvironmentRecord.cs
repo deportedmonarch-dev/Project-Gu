@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using ProjectGu.Cultivation;
 using ProjectGu.Underground;
+using RimWorld;
 using RimWorld.Planet;
 using Verse;
 
@@ -55,6 +57,15 @@ namespace ProjectGu.Immortal
         internal Map LiveMap => !Materializing && representation == GuImmortalRepresentation.Loaded && Parent is { Spawned: true }
             ? Parent.Map : null;
 
+        internal GuImmortalEssenceProduction EssenceProduction => ledger.EssenceProduction;
+
+        internal void InitializeEssenceProduction(GuImmortalEconomyDef economy, int now)
+        {
+            double rate = economy.EssencePerInternalDay(grade) * condition / GenDate.TicksPerDay;
+            ledger.EssenceProduction = new GuImmortalEssenceProduction(
+                now, timeRatio, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
+        }
+
         internal void CompleteMaterialization(int now)
         {
             internalTicks += Math.Max(0L, (long)now - outsideTick) * timeRatio;
@@ -96,6 +107,7 @@ namespace ProjectGu.Immortal
         private Dictionary<string, long> resources = new();
         private List<Structure> structures = new();
         private ReadOnlyDictionary<string, long> resourceView;
+        internal GuImmortalEssenceProduction EssenceProduction;
 
         public GuImmortalLedger() { }
 
@@ -106,6 +118,7 @@ namespace ProjectGu.Immortal
         {
             Scribe_Collections.Look(ref resources, "guImmortalResourceCredits", LookMode.Value, LookMode.Value);
             Scribe_Collections.Look(ref structures, "guImmortalStructureCredits", LookMode.Deep);
+            Scribe_Deep.Look(ref EssenceProduction, "guImmortalEssenceProduction");
             if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
             resources ??= new();
             structures ??= new();

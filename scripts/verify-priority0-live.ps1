@@ -17,6 +17,7 @@ param(
     [string]$MortalBreakthroughReplayData = '',
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
+    [switch]$ImmortalFoundationEconomy,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -115,6 +116,9 @@ if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' 
 }
 if ($ImmortalFoundationEnvironment -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy)) {
     throw 'ImmortalFoundationEnvironment requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationEconomy -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment)) {
+    throw 'ImmortalFoundationEconomy requires its own ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1078,6 +1082,10 @@ Measure-Phase 'planning' {
                 Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
                 $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
                 Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+            } elseif ($ImmortalFoundationEconomy) {
+                $unit = New-Unit $name $saveData "PASS $name internal economy and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
+                Add-Launch $unit 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
             } elseif ($ImmortalFoundationEnvironment) {
                 $unit = New-Unit $name $saveData "PASS $name entrances, transfers, placement and retraction. Evidence in $saveData"
                 Add-Launch $unit 'environment' $true $false '-guclanstart -guimmortalfoundation=environment'

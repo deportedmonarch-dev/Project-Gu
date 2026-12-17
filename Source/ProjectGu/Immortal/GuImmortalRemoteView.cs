@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ProjectGu.Cultivation;
 using RimWorld;
 using Verse;
 
@@ -10,10 +11,17 @@ namespace ProjectGu.Immortal
         {
             if (land.Representation == GuImmortalRepresentation.Loaded && map != null)
             {
+                if (land is GuImmortalEnvironmentRecord record)
+                    GuImmortalEnvironments.SettleEconomy(record, GenTicks.TicksGame, out _);
                 CameraJumper.TryJump(map.Center, map, CameraJumper.MovementMode.Cut);
                 return;
             }
 
+            Inspect(land);
+        }
+
+        internal static void Inspect(IGuImmortalEnvironment land)
+        {
             var lines = new List<string>
             {
                 $"Grade: {land.Grade}",
@@ -28,9 +36,17 @@ namespace ProjectGu.Immortal
             if (land.DaoMarks.Count > 0)
                 lines.Add($"Dao mark paths: {land.DaoMarks.Count}");
 
-            lines.Add(land.Representation == GuImmortalRepresentation.Abstract
-                ? "This land has no physical map yet. Entry and hauling require a free loaded-land slot."
-                : "The physical map is unavailable.");
+            if (land is GuImmortalEnvironmentRecord record && record.EssenceProduction is { } essence)
+            {
+                if (!GuImmortalEnvironments.SettleEconomy(record, GenTicks.TicksGame, out var reason))
+                    lines.Add(reason);
+                decimal unit = IGuEssenceStock.UnitsPerEssence;
+                lines.Add($"Immortal essence: {essence.TotalUnits / unit:0.##} / {essence.CapacityUnits / unit:0.##}");
+            }
+            if (land.Representation == GuImmortalRepresentation.Abstract)
+                lines.Add("This land has no physical map yet. Entry and hauling require a free loaded-land slot.");
+            else if (land is GuImmortalEnvironmentRecord { LiveMap: null })
+                lines.Add("The physical map is unavailable.");
             Find.WindowStack.Add(new Dialog_MessageBox(string.Join("\n", lines),
                 title: land.Owner == null ? "Blessed land" : $"{land.Owner.LabelShort}'s blessed land"));
         }

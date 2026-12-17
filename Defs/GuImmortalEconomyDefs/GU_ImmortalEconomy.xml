@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Provisional I-1d rates and storage capacity pending ascension and economy balance. -->
+  <ProjectGu.Immortal.GuImmortalEconomyDef>
+    <defName>GU_ImmortalEconomy</defName>
+    <lowEssencePerInternalDay>1</lowEssencePerInternalDay>
+    <mediumEssencePerInternalDay>2</mediumEssencePerInternalDay>
+    <highEssencePerInternalDay>3</highEssencePerInternalDay>
+    <essenceCapacity>60</essenceCapacity>
+  </ProjectGu.Immortal.GuImmortalEconomyDef>
+</Defs>

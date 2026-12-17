@@ -18,6 +18,7 @@ namespace ProjectGu.Immortal
         private List<GuImmortalEnvironmentRecord> records = new();
         private int loadedAllowance = DefaultAllowance;
         private bool generating;
+        private int nextEconomyRecord;
 
         public GuImmortalEnvironments(Game game) { }
 
@@ -60,8 +61,10 @@ namespace ProjectGu.Immortal
                 return false;
             }
 
+            int now = GenTicks.TicksGame;
             var id = new GuImmortalEnvironmentId(Guid.NewGuid().ToString("N"));
-            var record = new GuImmortalEnvironmentRecord(id, owner, formation, GenTicks.TicksGame);
+            var record = new GuImmortalEnvironmentRecord(id, owner, formation, now);
+            record.InitializeEssenceProduction(DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy"), now);
             records.Add(record);
             byId.Add(id, record);
             byOwner.Add(record.OwnerId, record);
@@ -94,6 +97,7 @@ namespace ProjectGu.Immortal
                 reason = "Every loaded blessed land slot is occupied. Physical access requires a free slot.";
                 return false;
             }
+            if (!SettleEconomy(record, GenTicks.TicksGame, out reason)) return false;
 
             generating = true;
             record.Materializing = true;
@@ -126,6 +130,29 @@ namespace ProjectGu.Immortal
             {
                 record.Materializing = false;
                 generating = false;
+            }
+        }
+
+        internal static bool SettleEconomy(GuImmortalEnvironmentRecord record, int now, out string reason)
+        {
+            var result = record.EssenceProduction?.Settle(now);
+            bool current = result == null || result.Value.Status == GuProductionSettlementStatus.Current;
+            reason = current ? null : result.Value.Reason ?? "Blessed land production is still settling.";
+            return current;
+        }
+
+        public override void GameComponentTick()
+        {
+            const int interval = 250;
+            const int recordsPerPass = 8;
+            int now = GenTicks.TicksGame;
+            if (now % interval != 0) return;
+            int count = Math.Min(recordsPerPass, records.Count);
+            for (int i = 0; i < count; i++)
+            {
+                if (nextEconomyRecord >= records.Count) nextEconomyRecord = 0;
+                var record = records[nextEconomyRecord++];
+                if (record != null && !record.Materializing) SettleEconomy(record, now, out _);
             }
         }
 

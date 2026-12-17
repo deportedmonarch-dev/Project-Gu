@@ -28,6 +28,9 @@ namespace ProjectGu.Immortal
                     }));
                     continue;
                 }
+                if (land.EssenceProduction != null)
+                    options.Add(new FloatMenuOption($"Inspect {owner.LabelShort}'s blessed land", () =>
+                        GuImmortalRemoteView.Inspect(land)));
                 if (!owner.Spawned || owner.Downed) continue;
                 AddPlacementOptions(options, environments, land, owner);
             }

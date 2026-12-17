@@ -1,4 +1,6 @@
 using ProjectGu.Immortal;
+using ProjectGu.Cultivation;
+using ProjectGu.Interface;
 using Verse;
 
 internal static class ImmortalProductionSettlementChecks
@@ -14,7 +16,37 @@ internal static class ImmortalProductionSettlementChecks
         CheckExhaustionAndResupply();
         CheckBoundedCatchUp();
         CheckNativeSpanAndRejectedCommit();
+        CheckImmortalEssenceStock();
         Console.WriteLine("PASS immortal production settlement, ratio history, conservation, bounded catch-up and replay.");
+    }
+
+    private static void CheckImmortalEssenceStock()
+    {
+        const long unit = IGuEssenceStock.UnitsPerEssence;
+        var production = new GuImmortalEssenceProduction(now: 10, ratio: 2, cyclesPerTick: 0.125, capacity: 2 * unit);
+        IGuEssenceStock stock = production;
+        var quality = GuImmortalEssenceProduction.GreenGrape;
+
+        Expect(production.Settle(11), GuProductionSettlementStatus.Current, 11);
+        if (stock.TotalUnits != 0 || production.ReadState().FractionalCycles != 0.25)
+            throw new InvalidOperationException("A partial essence cycle credited stock or lost progress.");
+
+        Expect(production.Settle(26), GuProductionSettlementStatus.Current, 26);
+        Expect(production.Settle(26), GuProductionSettlementStatus.Current, 26);
+        if (stock.Kind != GuEssenceKind.Immortal || stock.TotalUnits != 2 * unit
+            || production.LifetimeAccrued != 2 * unit || production.LifetimeOverflow != 2 * unit)
+            throw new InvalidOperationException("The immortal stock did not conserve accrual and overflow.");
+
+        var mortalQuality = new GuEssenceQuality(5, GuMinorStage.Peak);
+        if (stock.TryDeposit(mortalQuality, 1) || stock.TrySpend(1, new(Maximum: mortalQuality))
+            || !stock.TryReserve("held", unit, default) || stock.TrySpend(unit + 1, default)
+            || stock.UnitsAt(quality, includeReserved: false) != unit || !stock.TryCommitReservation("held")
+            || stock.TryCommitReservation("held") || stock.TotalUnits != unit)
+            throw new InvalidOperationException("Immortal essence quality or reservation accounting was violated.");
+
+        Expect(production.Settle(30), GuProductionSettlementStatus.Current, 30);
+        if (stock.TotalUnits != 2 * unit || production.LifetimeAccrued != 3 * unit || production.LifetimeOverflow != 2 * unit)
+            throw new InvalidOperationException("Clearing storage credited past overflow again.");
     }
 
     private static void CheckRetainedRatioHistory()
