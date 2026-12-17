@@ -21,4 +21,15 @@ Run managed verification, focused T2 behaviour and T3 fresh-process reload and m
 - The native Cultivate picker uses the installed Waylith 1.7.5028 rev893 timetable controls. The work priority fallback matches Meditate. Rest and joy retain their Anything thresholds. If the assembly is loaded and `GU_Cultivate` is missing, its saved name resolves to Anything.
 - Autonomous rank assaults use essence already in the sea. They can follow scheduled stone absorption under the B budget and reserve. A started assault retains C1 continuation semantics across routine needs and interruptions. Rare aids have a saved opt-in ready for the F content.
 - `AutonomousCultivation` adds an exercise, fresh-process reload, rendered screenshots and migration/reload for the four historical inputs. The source fixture SHA-256 checks passed. The XML, PowerShell parse and managed verification passed using the installed Visual Studio Roslyn compiler and .NET 10 reference pack/runtime. The standard verification script stops at its .NET SDK check because `dotnet --list-sdks` is empty on this host.
-- Native T2/T3, the three regression profiles and screenshot evidence are pending a .NET 10 SDK for the native runner's `dotnet build`. Run `AutonomousCultivation`, `RankOne`, `StoneAbsorption` and `MortalBreakthrough` through the native lock with all five DLCs, Society Core for the historical fixtures, and one worker. No native launch was attempted at this checkpoint.
+- The last direct build and managed rerun on `f5a8b73` passed with 177 PASS lines. Full logs are under `C:/Users/monve/.projectgu/logs/`, with prefix `track-a-20261217-122026-d-` and suffixes `roslyn-build.log`, `managed.log` and `standard-verification.log`.
+
+## Queued native verification
+
+Wait for confirmation that the owner's SDK repair is complete, then confirm `dotnet --list-sdks` shows .NET 10. Check the lock holder and for a running RimWorld process before each acquisition. Run `scripts/verify-priority0-live.ps1` through `~/.projectgu/Invoke-NativeLocked.ps1`, one profile per acquisition, with `-Parallel 1 -SocietyCore -Expansions royalty,ideology,biotech,anomaly,odyssey`. Write the full campaign logs to `C:/Users/monve/.projectgu/logs/track-a-<yyyyMMdd-HHmmss>-d-<profile>.log`.
+
+1. `AutonomousCultivation` at T2/T3. Check scheduled and voluntary behaviour, stone limits, feasibility and the four permission values. Retain the fresh-process timetable and permission results, all four hash-verified migration and reload pairs, and the rendered timetable, permissions, walking, seated cultivation and feasibility frames.
+2. `RankOne`. Check stage advancement, wall nourishment and the Peak regression.
+3. `StoneAbsorption`. Check conservation, the treasury reserve and daily budget across fresh-process loads.
+4. `MortalBreakthrough`. Check the existing C1 session lifecycle, outcomes, needs interruptions and fresh-process migration against the same implementation revision.
+
+No native launch has been attempted. The stacked PR targets `integration/foundation-candidate` after native verification and the assignment checkpoint report.
