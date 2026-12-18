@@ -2,9 +2,9 @@
 
 Goal: make both phases visible and resolve success with exactly one land, owner and starting grant.
 
-- Commit for this heading: visible channeling, inspect progress and instability, and required frame captures without the cancel message.
+- `8f398d0` adds visible channeling, inspect progress and instability, and required frame captures without the cancel message.
 - Managed `20261218-143702-track-b-verify`: 184 PASS. Initial invocation `20261218-143653-track-b-verify` could not write the log.
-- Native visual follow-up `track-b-i1b-s3a-visual-20261218` uses the existing S2 profile. Its result and rendered review are pending.
+- Native all-DLC `track-b-i1b-s3a-visual-20261218`: rendered capture and fresh-process S2 lifecycle, economy and death regressions PASS. Three nonempty PNGs exported to `~/.projectgu/evidence/track-b-i1b-s3a-visual-20261218` with manifest. Visual review pending.
 - The S2 fixture reached the job. The channel report suppressed the custom inspect line by design. The bar fix attaches and updates an enlarged native mote on channel ticks. The previous frame's exact render failure remains unconfirmed.
 - Success is blocked on custody. `GuContainerKind` only has MortalAperture, WorldSite and Habitat. `TryWithdrawDormant` requires a live aperture, supports dormant item projections, and places them in inventory. The S2 hook preserves the records on the shattered aperture only while the session lives. Closing it without a destination would break custody.
 - Next: supply the Track A I5 transfer seam for immortal held Gu, or have the owner authorize a specific alternative that preserves IM7. Then implement the attempt-keyed success transaction, grade inputs, time flow and ledger changes, and run the all-grade fresh-process and legacy verification with the four required captures.
