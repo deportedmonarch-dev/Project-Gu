@@ -19,6 +19,8 @@ public sealed partial class LiveLifecycleChecks
         Check(!Prefs.DevMode && aperture.Stage == RankOneStage.Initial && aperture.Rank == 1
             && aperture.WallNourishment == 0 && aperture.EssenceOfQuality(RankOneStage.Middle) == 0,
             "The newly founded elder starts at Rank 1 Initial with ordinary essence");
+        // This fixture measures player-ordered nourishment and advancement.
+        aperture.AutonomousCultivationAllowed = false;
         Check(!GuApertureGizmos.BuildOptions(elder).Any(o => o.Label.StartsWith("Advance to", StringComparison.Ordinal)),
             "The player must nourish the walls to unlock advancement");
         OrderRankOneCultivation(elder, "Nourish aperture walls");
