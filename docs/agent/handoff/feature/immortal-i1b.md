@@ -12,7 +12,8 @@ Goal: commit Rank 5 Peak ascension from readiness, channel through shattering an
 - Managed `20261218-134345-track-b-verify` passed with 184 PASS lines. Earlier attempts stopped on log permissions, then managed fixture preferences and pawn equality. The fixture now runs with native Scribe initialization and sessions are indexed by pawn reference.
 - Native T3 `track-b-i1b-s2-20261218`: rendered stage, economy and death passed. Shattering reload failed the census comparison; balancing and pending reloads were skipped.
 - Native retry `track-b-i1b-s2-20261218-r2`: exact fresh-process Phase 1 census passed. The later combined damage and presentation-job assertion failed. Rendered, economy and death stages passed.
-- Native retry `track-b-i1b-s2-20261218-r3`: pending. The fixture separately proves health loss, instability during a drafted interruption, and job resumption after recovery.
+- Native retry `track-b-i1b-s2-20261218-r3`: rendered and economy passed. Shattering reload printed identical serialized censuses but failed record equality. Death fixture failed to find an endpoint in its local search radius.
+- Native retry `track-b-i1b-s2-20261218-r4`: pending. Compare the two exact serialized censuses and allow the death fixture a wider endpoint search.
 
 ## Open issues and next step
 

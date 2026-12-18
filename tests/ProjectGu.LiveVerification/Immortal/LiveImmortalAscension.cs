@@ -11,7 +11,7 @@ using Verse.AI;
 public sealed partial class LiveLifecycleChecks
 {
     private static string AscensionCensusPath => Path.Combine(GenFilePaths.SaveDataFolderPath, "ascension-session.json");
-    private AscensionCensus loadedAscensionCensus;
+    private string loadedAscensionCensus;
 
     private sealed record AscensionCensus(string Pawn, string Attempt, string Map, string Tile, string Cell,
         string Aperture, string ApertureLoadId, AscensionPhase Phase, int Shattering, int Balancing, bool Destroyed,
@@ -49,7 +49,7 @@ public sealed partial class LiveLifecycleChecks
         var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
         var record = IndividualRegistry.Resolve(saved.Gu.Id);
         if (session != null && record != null)
-            loadedAscensionCensus = AscensionState(session, record);
+            loadedAscensionCensus = JsonSerializer.Serialize(AscensionState(session, record));
     }
 
     private static AscensionCensus ReadAscensionCensus() =>
@@ -60,9 +60,10 @@ public sealed partial class LiveLifecycleChecks
         Find.TickManager.Pause();
         DisableFixtureAutosave();
         DebugSettings.enableStoryteller = false;
-        var census = ReadAscensionCensus();
-        Check(loadedAscensionCensus == census,
-            $"Fresh-process {phase} census. Expected {JsonSerializer.Serialize(census)}, loaded {JsonSerializer.Serialize(loadedAscensionCensus)}.");
+        string expected = File.ReadAllText(AscensionCensusPath);
+        Check(string.Equals(expected, loadedAscensionCensus, StringComparison.Ordinal),
+            $"Fresh-process {phase} census. Expected {expected}, loaded {loadedAscensionCensus}.");
+        var census = JsonSerializer.Deserialize<AscensionCensus>(expected);
         var pawn = Find.CurrentMap.mapPawns.FreeColonistsSpawned.Single(candidate => candidate.GetUniqueLoadID() == census.Pawn);
         var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
         var record = IndividualRegistry.Resolve(census.Gu.Id);

@@ -224,9 +224,21 @@ public sealed partial class LiveLifecycleChecks
     private static GuImmortalRoute OpenDeathEntrance(GuImmortalEnvironments directory, GuImmortalEnvironmentRecord land, bool place)
     {
         var owner = land.Owner;
-        var anchor = new GuImmortalMapAnchor(owner.Map, Near(owner.Map, owner.Position, 1.5f));
+        var surface = owner.Map;
+        var outside = GenRadial.RadialCellsAround(owner.Position, 14f, false)
+            .Where(cell => GuImmortalEnvironments.CanBuildEndpoint(surface, cell))
+            .SelectMany(cell => GenRadial.RadialCellsAround(cell, 1.5f, false)
+                .Where(neighbor => neighbor == owner.Position || GuImmortalEnvironments.CanBuildEndpoint(surface, neighbor))
+                .Select(neighbor => (Entrance: cell, Owner: neighbor)))
+            .First();
+        if (owner.Position != outside.Owner)
+        {
+            owner.DeSpawn();
+            GenSpawn.Spawn(owner, outside.Owner, surface);
+        }
+        var anchor = new GuImmortalMapAnchor(surface, outside.Entrance);
         if (place) RequireTransfer(directory.Place(new($"{land.Id.Value}-place"), land.Id, owner, anchor.Location));
-        var entrance = new GuImmortalEntrance("death-route", anchor.Location, Near(land.LiveMap, land.LiveMap.Center, 4f));
+        var entrance = new GuImmortalEntrance("death-route", anchor.Location, Near(land.LiveMap, land.LiveMap.Center, 14f));
         RequireTransfer(directory.OpenEntrance(new($"{land.Id.Value}-open"), land.Id, owner, entrance));
         return land.Routes.Single();
     }
