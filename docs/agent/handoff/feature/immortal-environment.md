@@ -81,7 +81,7 @@ Visual review (S32): the abstract-land dialog is clear. The surface entrance rea
 
 `feature/immortal-i1f` starts at `a441d73`. The owner decisions about location when death supplies no valid tile, and visitor access to sealed lands before I-3, are pending. A native caravan can supply a tile. A free world pawn without a holder cannot.
 
-The native fixture uses the .NET 10 SDK. Managed checks ran using installed Roslyn, the .NET 10 reference pack and the .NET 10 runtime during the SDK outage. The timed-spring checkpoint detected SDK 10.0.405. Native runs await the orchestrator's confirmation that the runner is available. Retain full logs in `~/.projectgu/logs` using `track-b-<yyyyMMdd-HHmmss>-<what>.log`.
+The native fixture uses the .NET 10 SDK. Managed checks ran using installed Roslyn, the .NET 10 reference pack and the .NET 10 runtime during the SDK outage. SDK 10.0.405 is restored. The native I-1d campaign results are below. Retain full logs in `~/.projectgu/logs` using `track-b-<yyyyMMdd-HHmmss>-<what>.log`.
 
 After the gameplay decisions and implementation, run these cases with `scripts/verify-priority0-live.ps1` under the native lock, all five DLCs, and `-Parallel 1`:
 
@@ -108,9 +108,15 @@ The economy fixture queues both spring paths, explicit overflow, fresh-process r
 
 Under E1, inhabited lands stay loaded, so the spring has no Native-to-Settlement transition. A future unload implementation must settle native production through the unload tick before detaching the anchor and switching to abstract settlement.
 
-The spring rollback follow-up compiled under Roslyn, and all 178 focused managed groups passed. The injected materialization failure and retry await a native run. Logs are `~/.projectgu/logs/track-b-20261217-150117-i1d-spring-rollback-*.log`.
+The spring rollback follow-up compiled under Roslyn, and all 178 focused managed groups passed. Logs are `~/.projectgu/logs/track-b-20261217-150117-i1d-spring-rollback-*.log`.
 
-After the producer and consumers are wired and the .NET 10 SDK is restored, run a dedicated all-DLC I-1d profile under the native lock with `-Parallel 1`.
+### Restored SDK and native results
+
+The normal `scripts/verify.ps1 -Focused` passed with SDK 10.0.405. At `db1e0fa`, the native-lock campaigns passed with all five DLCs and `-Parallel 1`: economy including fresh-process replay, failed spring activation and retry, native harvest and depletion; hash-verified archive and generated B1/pre-clock legacy reload; generation and reload; and environment transfers, placement, retraction and reload. All five units passed across ten native processes. PowerShell initially rejected the wrapper before any native launch. The retry used its documented execution-policy invocation.
+
+Full logs are in `~/.projectgu/logs/track-b-20261217-202226-i1d-verify-focused.log` and `~/.projectgu/logs/track-b-20261217-202342-i1d-native-{economy,legacy,generation,environment}.log`. Each native log links to its disposable campaign directory and per-process evidence.
+
+The remaining gameplay and visual checks are:
 
 1. Compare loaded and abstract accrual with the owner inside and outside. Check event boundaries for inspection, entry, harvest, materialization, and changes to ratio, condition, inputs, and ownership once each transition is implemented. Confirm that native pawn and crop ticks still run at 1×.
 2. Save with partial progress and accrued output, then reload in a fresh process. Repeat an already-settled event, fill storage, and verify archived saves initialize without retroactive output. Check the persisted watermark, exact input debits, retained output, explicit overflow, and physical harvest against the same accounting.
