@@ -131,13 +131,26 @@ public sealed partial class LiveLifecycleChecks
         Check(session.ApertureDestroyed && GuApertureActions.FindAperture(pawn) == null
             && !aperture.RemoveForCommittedAscension() && HeldGu(record) == held,
             "Committed removal is idempotent and leaves the held Gu record unchanged.");
-        pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+        pawn.drafter.Drafted = true;
+        if (pawn.CurJobDef == JobDriver_GuAscension.Def)
+            pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
         var torso = pawn.RaceProps.body.AllParts.First(part => part.def == BodyPartDefOf.Torso);
-        pawn.TakeDamage(new DamageInfo(DamageDefOf.Blunt, 8f, hitPart: torso));
+        float before = pawn.health.summaryHealth.SummaryHealthPercent;
+        var priorInjuries = pawn.health.hediffSet.hediffs.OfType<Hediff_Injury>().ToHashSet();
+        pawn.TakeDamage(new DamageInfo(DamageDefOf.Blunt, 8f, armorPenetration: 100f, hitPart: torso));
+        float after = pawn.health.summaryHealth.SummaryHealthPercent;
+        Check(after < before, $"Forced blunt damage lowered summary health from {before:R} to {after:R}.");
+        TickUntil(() => session.Damage > 0f, 31, "Phase 2 samples the injury while the pawn is drafted.");
+        Check(session.Damage <= GuAscension.Balance.damageCap && pawn.CurJobDef != JobDriver_GuAscension.Def,
+            $"Accumulated {session.Damage:R} damage instability while the native job was interrupted.");
+        foreach (var injury in pawn.health.hediffSet.hediffs.OfType<Hediff_Injury>().Where(injury => !priorInjuries.Contains(injury)).ToArray())
+            pawn.health.RemoveHediff(injury);
+        pawn.drafter.Drafted = false;
+        SustainColonists();
+        Check(Hediff_Aperture.InterruptionReason(pawn) == null, "The cultivator can channel again after recovery.");
+        TickUntil(() => pawn.CurJobDef == JobDriver_GuAscension.Def, 120, "The Phase 2 presentation job returns automatically.");
         TickUntil(() => session.BalancingTicks >= 1050, 800, "Phase 2 progresses through interruption and damage.");
-        Check(session.Damage > 0f && session.Damage <= GuAscension.Balance.damageCap
-            && pawn.CurJobDef == JobDriver_GuAscension.Def && HeldGu(record) == held,
-            "Damage contributes bounded instability and the presentation job returns.");
+        Check(HeldGu(record) == held, $"Phase 2 preserves the held Gu after damage. Expected {held}, actual {HeldGu(record)}.");
         SaveAscension(session, record);
     }
 
