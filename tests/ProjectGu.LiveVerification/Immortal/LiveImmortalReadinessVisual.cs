@@ -8,7 +8,7 @@ using Verse;
 
 public sealed partial class LiveLifecycleChecks
 {
-    private static IEnumerable<Func<bool>> ImmortalReadinessVisual()
+    private static (Pawn Favorable, Pawn Risky) PrepareAscensionPawns()
     {
         Find.TickManager.Pause();
         Prefs.DevMode = true;
@@ -73,7 +73,12 @@ public sealed partial class LiveLifecycleChecks
         Check(tileAssessment.Heaven.Contributors[1].Reason.StartsWith("Tile estimate")
             && tileAssessment.Earth.Contributors.Last().Points == 0,
             "An explicit tile-only context ignores the map and nearby spring, even for a spawned pawn.");
+        return (favorable, risky);
+    }
 
+    private static IEnumerable<Func<bool>> ImmortalReadinessVisual()
+    {
+        var (favorable, risky) = PrepareAscensionPawns();
         foreach (var (pawn, shot) in new[] { (favorable, "ascension-ready"), (risky, "ascension-lacking") })
         {
             CameraJumper.TryJumpAndSelect(pawn, CameraJumper.MovementMode.Cut);
@@ -83,6 +88,11 @@ public sealed partial class LiveLifecycleChecks
             Check(ApertureTab.View.Pawn == pawn, "The cultivation tab shows the readiness fixture pawn.");
             var dialog = Dialog_GuAscensionReadiness.Open(pawn);
             foreach (var frame in CaptureSpringScreen(shot, requireOutput: true)) yield return frame;
+            if (pawn == favorable)
+            {
+                dialog.ShowContributors = true;
+                foreach (var frame in CaptureSpringScreen("ascension-contributors", requireOutput: true)) yield return frame;
+            }
             if (pawn == risky)
             {
                 dialog.ShowFatalWarning();

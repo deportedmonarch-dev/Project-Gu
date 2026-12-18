@@ -9,7 +9,7 @@ internal static class ManagedEngineChecks
 {
     private const BindingFlags PrivateInstance = BindingFlags.Instance | BindingFlags.NonPublic;
 
-    internal static void Run(XDocument defs, string rimWorldPath, List<GuCavernFloraTarget> targets)
+    internal static void Run(XDocument defs, string rimWorldPath, List<GuCavernFloraTarget> targets, string root)
     {
         var directory = Directory.CreateTempSubdirectory("project-gu-engine-");
         const BindingFlags privateStatic = BindingFlags.Static | BindingFlags.NonPublic;
@@ -32,6 +32,7 @@ internal static class ManagedEngineChecks
             CultivatorFoundationChecks.Run(game, directory.FullName);
             CultivationFoundationChecks.CheckScribe(directory.FullName);
             CultivationSessionContractChecks.Run(directory.FullName);
+            AscensionChecks.CheckLifecycle(root, directory.FullName);
             RefinementManagedChecks.Run(directory.FullName);
             CombatManagedChecks.Run(directory.FullName);
             RankOneCultivationChecks.Run();

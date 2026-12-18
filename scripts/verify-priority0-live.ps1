@@ -21,6 +21,7 @@ param(
     [switch]$ImmortalFoundationDaylight,
     [switch]$ImmortalFoundationDeath,
     [switch]$ImmortalFoundationReadiness,
+    [switch]$ImmortalFoundationAscension,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -133,6 +134,11 @@ if ($ImmortalFoundationReadiness -and ($profiles -notcontains 'ImmortalFoundatio
     $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or
     $ImmortalFoundationDaylight -or $ImmortalFoundationDeath)) {
     throw 'ImmortalFoundationReadiness requires its own rendered ImmortalFoundation run.'
+}
+if ($ImmortalFoundationAscension -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or !$Rendered -or
+    $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or
+    $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or $ImmortalFoundationReadiness)) {
+    throw 'ImmortalFoundationAscension requires its own rendered ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1101,6 +1107,22 @@ Measure-Phase 'planning' {
                 $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
                 Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
                 Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
+            } elseif ($ImmortalFoundationAscension) {
+                $unit = New-Unit $name $saveData "PASS $name ascension lifecycle and fresh-process reloads. Evidence in $saveData"
+                Add-Launch $unit 'ascension-prepare' $true $true '-guclanstart -guimmortalfoundation=ascension-prepare'
+                Add-Launch $unit 'ascension-shattering-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-shattering-reload'
+                Add-Launch $unit 'ascension-balancing-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-balancing-reload'
+                Add-Launch $unit 'ascension-pending-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-pending-reload'
+                $economyData = Join-Path $testRoot 'ImmortalFoundationAscensionEconomy'
+                New-ProfileConfig $economyData $name
+                $economy = New-Unit 'ImmortalFoundationAscensionEconomy' $economyData "PASS $name ascension economy regression. Evidence in $economyData"
+                Add-Launch $economy 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
+                Add-Launch $economy 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
+                $deathData = Join-Path $testRoot 'ImmortalFoundationAscensionDeath'
+                New-ProfileConfig $deathData $name
+                $death = New-Unit 'ImmortalFoundationAscensionDeath' $deathData "PASS $name ascension death regression. Evidence in $deathData"
+                Add-Launch $death 'death' $true $false '-guclanstart -guimmortalfoundation=death'
+                Add-Launch $death 'death-reload' $false $false '-guclanstart -guimmortalfoundation=death-reload'
             } elseif ($ImmortalFoundationReadiness) {
                 $unit = New-Unit $name $saveData "PASS $name ascension readiness. Evidence in $saveData"
                 Add-Launch $unit 'readiness-visual' $true $true '-guclanstart -guimmortalfoundation=readiness-visual'
@@ -1409,12 +1431,28 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
             }
         }
     }
-    if (!$Problem -and $Step.Stage -eq 'readiness-visual') {
-        foreach ($name in 'ascension-ready', 'ascension-lacking', 'ascension-fatal-warning') {
+    if (!$Problem -and $Step.Stage -in @('readiness-visual', 'ascension-prepare')) {
+        $ascensionScreens = if ($Step.Stage -eq 'readiness-visual') {
+            'ascension-ready', 'ascension-lacking', 'ascension-fatal-warning', 'ascension-contributors'
+        } else {
+            'ascension-contributors', 'ascension-shattering', 'ascension-balancing'
+        }
+        foreach ($name in $ascensionScreens) {
             $image = Get-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -ErrorAction SilentlyContinue
             if (!$image -or $image.Length -eq 0) {
                 $Problem = "Rendered evidence missing: $name.png. See $($Unit.SaveData)"
                 break
+            }
+        }
+        if (!$Problem -and $Step.Stage -eq 'ascension-prepare') {
+            $evidence = Join-Path $Unit.SaveData 'ascension-evidence'
+            New-Item -ItemType Directory -Path $evidence | Out-Null
+            foreach ($name in $ascensionScreens) {
+                Copy-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -Destination $evidence
+            }
+            foreach ($name in 'stdout.txt', 'stderr.txt', 'player.log') {
+                $log = Join-Path $Unit.SaveData "ascension-prepare.$name"
+                if (Test-Path -LiteralPath $log) { Copy-Item -LiteralPath $log -Destination $evidence }
             }
         }
     }

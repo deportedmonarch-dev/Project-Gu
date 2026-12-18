@@ -107,7 +107,7 @@ var profiles = XDocument.Load(Path.Combine(root, "Defs/SpringProfileDefs/GU_Spri
 var authored = profiles.Root!.Elements().Single(node => node.Element("defName")?.Value == "GU_AuthoredMoonOrchidSpring");
 var botanicalTargets = ReadTargets(authored.Element("flora")!);
 int botanicalRadius = (int)springSettings.Element("botanicalHabitatRadius")!;
-ManagedEngineChecks.Run(springDef, args[1], targets);
+ManagedEngineChecks.Run(springDef, args[1], targets, root);
 VerifyHuntingBudget();
 VerifyHunterDefinitions(root);
 ClanStartChecks.Run(root, args[1]);

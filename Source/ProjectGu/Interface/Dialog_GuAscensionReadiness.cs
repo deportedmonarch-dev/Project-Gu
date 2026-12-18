@@ -1,5 +1,6 @@
 using System.Linq;
 using ProjectGu.Immortal;
+using RimWorld;
 using UnityEngine;
 using Verse;
 
@@ -7,17 +8,17 @@ namespace ProjectGu.Interface
 {
     internal sealed class Dialog_GuAscensionReadiness : Window
     {
-        private readonly string pawnName;
+        private readonly AscensionContext context;
         private readonly AscensionAssessment assessment;
-        private bool showContributors;
+        internal bool ShowContributors { get; set; }
         private Vector2 scroll;
         private float contentHeight;
 
-        public override Vector2 InitialSize => new(630f, 620f);
+        public override Vector2 InitialSize => new(630f, 442f);
 
-        private Dialog_GuAscensionReadiness(Pawn pawn, AscensionAssessment assessment)
+        private Dialog_GuAscensionReadiness(AscensionContext context, AscensionAssessment assessment)
         {
-            pawnName = pawn.LabelShortCap;
+            this.context = context;
             this.assessment = assessment;
             forcePause = true;
             doCloseX = true;
@@ -36,7 +37,7 @@ namespace ProjectGu.Interface
         {
             Map map = pawn.Map;
             var context = new AscensionContext(pawn, pawn.Tile, map, map == null ? null : pawn.Position);
-            var window = new Dialog_GuAscensionReadiness(pawn, GuAscension.Assess(context));
+            var window = new Dialog_GuAscensionReadiness(context, GuAscension.Assess(context));
             Find.WindowStack.Add(window);
             return window;
         }
@@ -46,8 +47,8 @@ namespace ProjectGu.Interface
             Text.Font = GameFont.Medium;
             Widgets.Label(new Rect(0f, 0f, rect.width - 26f, 32f), "Ascension readiness");
             Text.Font = GameFont.Small;
-            Widgets.Label(new Rect(0f, 34f, rect.width, 24f), pawnName);
-            var viewport = new Rect(0f, 67f, rect.width, rect.height - 124f);
+            Widgets.Label(new Rect(0f, 34f, rect.width, 24f), context.Pawn.LabelShortCap);
+            var viewport = new Rect(0f, 60f, rect.width, rect.height - 109f);
             var content = new Rect(0f, 0f, viewport.width - 18f, contentHeight);
             Widgets.BeginScrollView(viewport, ref scroll, content);
             float y = 0f;
@@ -73,13 +74,26 @@ namespace ProjectGu.Interface
             DrawQi(width, ref y, "Earth Qi", assessment.Earth,
                 assessment.Earth.Contributors.First(item => item.Label == "Terrain").Reason + " "
                 + assessment.Earth.Contributors.First(item => item.Label == "Spirit spring").Reason);
-            if (Widgets.ButtonText(new Rect(0f, y, 175f, 28f), showContributors ? "Hide contributors" : "Show contributors"))
-                showContributors = !showContributors;
-            if (assessment.Risk == AscensionRiskBand.Extreme
-                && Widgets.ButtonText(new Rect(width - 175f, y, 175f, 28f), "Review fatal risk"))
-                ShowFatalWarning();
+            var owner = GuImmortalEnvironments.Instance;
+            string refusal = owner.AscensionRefusal(context, assessment);
+            if (refusal != null && assessment.ProjectedQuality > 0) ReadLine(width, ref y, refusal);
+            if (Widgets.ButtonText(new Rect(0f, y, 175f, 28f), ShowContributors ? "Hide contributors" : "Show contributors"))
+                ShowContributors = !ShowContributors;
+            bool extreme = assessment.Risk == AscensionRiskBand.Extreme;
+            if (refusal == null && Widgets.ButtonText(new Rect(width - 175f, y, 175f, 28f),
+                    extreme ? "Review fatal risk" : "Begin ascension"))
+            {
+                if (extreme) ShowFatalWarning();
+                else Commit(false);
+            }
             contentHeight = y + 34f;
             Widgets.EndScrollView();
+            float height = Mathf.Min(UI.screenHeight - 30f, contentHeight + 109f + Margin * 2f);
+            if (!Mathf.Approximately(height, windowRect.height))
+            {
+                windowRect.height = height;
+                windowRect.y = Mathf.Clamp(windowRect.y, 0f, UI.screenHeight - height);
+            }
         }
 
         private void DrawQi(float width, ref float y, string label, AscensionQi qi, string advice)
@@ -88,7 +102,7 @@ namespace ProjectGu.Interface
             y += 6f;
             ReadLine(width, ref y, $"{label}   ·   {qi.Condition}   ({qi.Available} / {GuAscension.MaximumQi})");
             ReadLine(width, ref y, advice);
-            if (showContributors)
+            if (ShowContributors)
             {
                 foreach (var entry in qi.Contributors)
                     ReadLine(width, ref y, $"{entry.Label}  {entry.Points:+0.#;-0.#;0}   {entry.Reason}");
@@ -99,9 +113,26 @@ namespace ProjectGu.Interface
         internal void ShowFatalWarning()
         {
             if (assessment.Risk != AscensionRiskBand.Extreme) return;
-            Find.WindowStack.Add(new Dialog_MessageBox(
-                "This ascension can kill the cultivator. A catastrophic failure can destroy their cultivation and cause severe injury or death. Improve the weakest qi or choose a safer site before attempting ascension.",
-                buttonAText: "I understand", buttonBText: "Back", title: "Fatal ascension risk", buttonADestructive: true));
+            Find.WindowStack.Add(new FatalRiskDialog(() => Commit(true)));
+        }
+
+        private void Commit(bool confirmedFatalRisk)
+        {
+            if (GuImmortalEnvironments.Instance.TryCommitAscension(context, confirmedFatalRisk, out string reason))
+                Close();
+            else
+            {
+                Messages.Message(reason, context.Pawn, MessageTypeDefOf.RejectInput, false);
+                Close();
+                Open(context.Pawn);
+            }
+        }
+
+        private sealed class FatalRiskDialog(System.Action commit) : Dialog_MessageBox(
+            "This ascension can kill the cultivator. A catastrophic failure can destroy their cultivation and cause severe injury or death. Improve the weakest qi or choose a safer site before attempting ascension.",
+            buttonAText: "Begin ascension", buttonAAction: commit, buttonBText: "Back", title: "Fatal ascension risk", buttonADestructive: true)
+        {
+            public override Vector2 InitialSize => new(530f, 220f);
         }
 
         private static void ReadLine(float width, ref float y, string text)

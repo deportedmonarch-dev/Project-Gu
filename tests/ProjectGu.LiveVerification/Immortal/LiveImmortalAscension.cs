@@ -1,0 +1,148 @@
+using System.Text.Json;
+using ProjectGu;
+using ProjectGu.Domain;
+using ProjectGu.Immortal;
+using ProjectGu.Interface;
+using ProjectGu.Jobs;
+using RimWorld;
+using Verse;
+using Verse.AI;
+
+public sealed partial class LiveLifecycleChecks
+{
+    private static string AscensionCensusPath => Path.Combine(GenFilePaths.SaveDataFolderPath, "ascension-session.json");
+
+    private sealed record AscensionCensus(string Pawn, string Attempt, string Map, string Tile, string Cell,
+        string Aperture, string ApertureLoadId, AscensionPhase Phase, int Shattering, int Balancing, bool Destroyed,
+        int Human, int Heaven, int Earth, float HumanAbsorbed, float HeavenAbsorbed, float EarthAbsorbed,
+        float Imbalance, float Damage, float MentalBreak, float Physique, float Health, int Seed, AscensionOutcome Outcome,
+        HeldAscensionGu Gu);
+
+    private sealed record HeldAscensionGu(string Id, int Revision, GuPlacementKind Placement, GuContainerKind Container,
+        string ContainerId, string Anchor, GuUnresolvedCause Unresolved, int HistoryCount);
+
+    private static HeldAscensionGu HeldGu(GuRecord record) =>
+        new(record.Id, record.CustodyRevision, record.Placement, record.ContainerKind, record.ContainerId, record.AnchorHint,
+            record.Unresolved, record.History.Count);
+
+    private static AscensionCensus AscensionState(GuAscensionSession session, GuRecord record) =>
+        new(session.Pawn.GetUniqueLoadID(), session.AttemptId, session.Map.GetUniqueLoadID(), session.Tile.ToString(),
+            session.Cell.ToString(), session.ApertureId, session.ApertureLoadId, session.Phase, session.ShatteringTicks,
+            session.BalancingTicks, session.ApertureDestroyed, session.HumanAvailable, session.HeavenAvailable,
+            session.EarthAvailable, session.HumanAbsorbed, session.HeavenAbsorbed, session.EarthAbsorbed, session.Imbalance,
+            session.Damage, session.MentalBreak, session.Physique, session.LastHealth, session.Seed, session.Outcome, HeldGu(record));
+
+    private static void SaveAscension(GuAscensionSession session, GuRecord record)
+    {
+        File.WriteAllText(AscensionCensusPath, JsonSerializer.Serialize(AscensionState(session, record)));
+        GameDataSaveLoader.SaveGame(SaveName);
+    }
+
+    private static (GuAscensionSession Session, GuRecord Record) ReloadAscension(AscensionPhase phase)
+    {
+        Find.TickManager.Pause();
+        DisableFixtureAutosave();
+        DebugSettings.enableStoryteller = false;
+        var census = JsonSerializer.Deserialize<AscensionCensus>(File.ReadAllText(AscensionCensusPath));
+        var pawn = Find.CurrentMap.mapPawns.FreeColonistsSpawned.Single(candidate => candidate.GetUniqueLoadID() == census.Pawn);
+        var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
+        var record = IndividualRegistry.Resolve(census.Gu.Id);
+        Check(session != null && record != null && session.Phase == phase && AscensionState(session, record) == census,
+            $"Fresh-process reload preserves all {phase} fields and held Gu custody.");
+        return (session, record);
+    }
+
+    private static IEnumerable<Func<bool>> PrepareAscensionLifecycle()
+    {
+        DisableFixtureAutosave();
+        var (pawn, _) = PrepareAscensionPawns();
+        var owner = GuImmortalEnvironments.Instance;
+        var aperture = GuApertureActions.FindAperture(pawn);
+        EnsureInventoryFixtureSpace(pawn);
+        var registry = IndividualRegistry;
+        var species = DefDatabase<GuSpeciesDef>.GetNamed("GU_DevTestSpringGu");
+        var cell = OpenInventoryCell(pawn);
+        Prefs.DevMode = true;
+        Check(registry.TrySpawnDevelopmentGu(species, pawn.Map, cell, out var wild), "Spawned a Gu for the custody assertion.");
+        var record = registry.Resolve(wild);
+        Check(registry.TryMakeDormant(wild, record.CustodyRevision, cell, out var dormant, out var reason), reason);
+        Check(registry.TryTakeDormant(dormant, dormant.GuRevision, pawn, out reason), reason);
+        BindFixtureRefinement(record, pawn);
+        Check(registry.TryStoreDormant(dormant, dormant.GuRevision, pawn, aperture, out reason), reason);
+        Prefs.DevMode = false;
+        var held = HeldGu(record);
+
+        SustainColonists();
+        var context = new AscensionContext(pawn, pawn.Tile, pawn.Map, pawn.Position);
+        CameraJumper.TryJumpAndSelect(pawn, CameraJumper.MovementMode.Cut);
+        var dialog = Dialog_GuAscensionReadiness.Open(pawn);
+        dialog.ShowContributors = true;
+        foreach (var frame in CaptureSpringScreen("ascension-contributors", requireOutput: true)) yield return frame;
+        dialog.Close(doCloseSound: false);
+
+        Check(owner.TryCommitAscension(context, false, out reason), reason);
+        TickUntil(() => owner.AscensionFor(pawn)?.ShatteringTicks >= 150, 300, "Phase 1 channels.");
+        owner.CancelShattering(pawn, playerCanceled: true);
+        Check(owner.AscensionFor(pawn) == null && GuApertureActions.FindAperture(pawn) == aperture
+            && HeldGu(record) == held, "Cancel removes the attempt and preserves the aperture and held Gu.");
+        Check(owner.TryCommitAscension(context, false, out reason), reason);
+        var session = owner.AscensionFor(pawn);
+        TickUntil(() => session.ShatteringTicks >= 850, 950, "Reached mid-Phase 1.");
+        Check(!session.ApertureDestroyed && pawn.jobs.curDriver is JobDriver_GuAscension,
+            "Phase 1 still has its mortal aperture and native channeling job.");
+        foreach (var frame in CaptureSpringScreen("ascension-shattering", requireOutput: true)) yield return frame;
+        SaveAscension(session, record);
+        TickUntil(() => session.BalancingTicks >= 950, 2300, "Reached mid-Phase 2.");
+        Check(session.ApertureDestroyed && pawn.jobs.curDriver is JobDriver_GuAscension,
+            "Phase 2 displays the channeling job after aperture destruction.");
+        foreach (var frame in CaptureSpringScreen("ascension-balancing", requireOutput: true)) yield return frame;
+    }
+
+    private static void ContinueAscensionShattering()
+    {
+        var (session, record) = ReloadAscension(AscensionPhase.Shattering);
+        var pawn = session.Pawn;
+        var held = HeldGu(record);
+        var aperture = GuApertureActions.FindAperture(pawn);
+        Check(aperture != null && !session.ApertureDestroyed, "Mid-Phase 1 reload retains the aperture.");
+        TickUntil(() => session.BalancingTicks >= 350, 2300, "Phase 1 resumes and enters Phase 2.");
+        var owner = GuImmortalEnvironments.Instance;
+        owner.FinishApertureDestruction(session);
+        owner.FinishApertureDestruction(session);
+        Check(session.ApertureDestroyed && GuApertureActions.FindAperture(pawn) == null
+            && !aperture.RemoveForCommittedAscension() && HeldGu(record) == held,
+            "Committed removal is idempotent and leaves the held Gu record unchanged.");
+        pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
+        var torso = pawn.RaceProps.body.AllParts.First(part => part.def == BodyPartDefOf.Torso);
+        pawn.TakeDamage(new DamageInfo(DamageDefOf.Blunt, 8f, hitPart: torso));
+        TickUntil(() => session.BalancingTicks >= 1050, 800, "Phase 2 progresses through interruption and damage.");
+        Check(session.Damage > 0f && session.Damage <= GuAscension.Balance.damageCap
+            && pawn.CurJobDef == JobDriver_GuAscension.Def && HeldGu(record) == held,
+            "Damage contributes bounded instability and the presentation job returns.");
+        SaveAscension(session, record);
+    }
+
+    private static void ContinueAscensionBalancing()
+    {
+        var (session, record) = ReloadAscension(AscensionPhase.Balancing);
+        var held = HeldGu(record);
+        var pawn = session.Pawn;
+        Check(session.ApertureDestroyed && GuApertureActions.FindAperture(pawn) == null && session.Damage > 0f,
+            "Mid-Phase 2 reload retains damage and the destroyed-aperture flag.");
+        pawn.drafter.Drafted = true;
+        TickUntil(() => session.Phase == AscensionPhase.Pending, 3100, "Phase 2 resolves while the pawn cannot channel.");
+        Check(session.BalancingTicks == GuAscensionSession.BalancingDuration && session.Outcome != AscensionOutcome.Unresolved
+            && HeldGu(record) == held && GuImmortalEnvironments.Instance.FindOwnedBy(pawn) == null,
+            "Pending resolution stores one outcome and preserves the held Gu.");
+        SaveAscension(session, record);
+    }
+
+    private static void VerifyPendingAscension()
+    {
+        var (session, _) = ReloadAscension(AscensionPhase.Pending);
+        var outcome = session.Outcome;
+        Find.TickManager.DoSingleTick();
+        Check(session.Outcome == outcome && session.Phase == AscensionPhase.Pending,
+            "A pending outcome remains immutable after fresh-process reload.");
+    }
+}

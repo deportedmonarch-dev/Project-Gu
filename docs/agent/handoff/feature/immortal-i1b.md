@@ -1,3 +1,29 @@
+# 2026-12-18 · I-1b S2
+
+Goal: commit Rank 5 Peak ascension from readiness, channel through shattering and balancing, and persist a pending outcome.
+
+## Commits
+
+- Base `81373c5` completed S1. This checkpoint adds S2 lifecycle, the S1 readiness corrections, and checkpoint 2 fixtures.
+
+## Verification
+
+- Managed `20261218-134345-track-b-verify` passed with 184 PASS lines. Earlier attempts stopped on log permissions, then managed fixture preferences and pawn equality. The fixture now runs with native Scribe initialization and sessions are indexed by pawn reference.
+- Native T3 all-DLC campaign ID `track-b-i1b-s2-20261218`. Read its run JSON first. Results and export are pending.
+
+## Open issues and next step
+
+- Confirm shattering and balancing reloads, resolved replay, and the I-1d/I-1f regression stages. Validate the three non-empty PNGs against the visible contributor rows, native phase bar, and inspect phase labels. Export the PNG/log directory using the assigned evidence export name after the run passes.
+- S2 keeps the exact held Gu record at its original aperture address across the transient destruction/reload gap. S3 owns custody transfer and outcome consequences. This checkpoint installs no replacement aperture and grants no rewards.
+
+## Files
+
+- `Source/ProjectGu/Immortal/GuImmortalEnvironments.Ascension.cs:13–179` owns commitment, cancellation, active ticks, and saves.
+- `Source/ProjectGu/Immortal/GuAscensionSession.cs:10–124` holds the durable fields, disruption math, and write-once outcome.
+- `Source/ProjectGu/Hediff_Aperture.Ascension.cs:5–19` guards removal. `Source/ProjectGu/Immortal/GuAscensionHooks.cs:11–61` records mental breaks and holds existing Gu custody.
+- `Source/ProjectGu/Jobs/JobDriver_GuAscension.cs:9–48` provides both phases' channeling presentation. `Source/ProjectGu/Interface/Dialog_GuAscensionReadiness.cs:9–148` provides readiness and confirmed commitment.
+- `tests/ProjectGu.LiveVerification/Immortal/LiveImmortalAscension.cs:13–158` covers fresh-process reloads and captures. `tests/ProjectGu.Verification/AscensionChecks.cs:63–156` covers the managed lifecycle.
+
 # 2026-12-18 · I-1b S1
 
 Goal: provide on-demand ascension suitability and readiness before S2 commitment.

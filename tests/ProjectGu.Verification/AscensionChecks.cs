@@ -60,6 +60,98 @@ internal static class AscensionChecks
         Console.WriteLine("PASS ascension contributors, best lifestyles, grade and risk boundaries, tile-only assessment and determinism.");
     }
 
+    internal static void CheckLifecycle(string root, string directory)
+    {
+        var balance = ReadBalance(root);
+        string Refusal(int rank = 5, bool peak = true, bool immortal = false, bool land = false,
+            bool breakthrough = false, int quality = 40) =>
+            GuImmortalEnvironments.AscensionRefusal(rank, peak, immortal, land, breakthrough, quality);
+        Check(Refusal() == null && Refusal(immortal: true).Contains("immortal") && Refusal(rank: 6).Contains("immortal")
+            && Refusal(land: true).Contains("blessed land") && Refusal(breakthrough: true).Contains("breakthrough")
+            && Refusal(quality: 0).Contains("each qi pool") && Refusal(rank: 4).Contains("Rank 5 Peak")
+            && Refusal(peak: false).Contains("Rank 5 Peak"), "Ascension has a single Rank 5 Peak eligibility rule.");
+
+        var session = new GuAscensionSession
+        {
+            AttemptId = "fixture-attempt", Tile = new PlanetTile(11, 1), Cell = new IntVec3(3, 0, 7),
+            ApertureId = "fixture-aperture", ApertureLoadId = "Hediff_17",
+            HumanAvailable = 95, HeavenAvailable = 82, EarthAvailable = 51,
+            BalancingTicks = 2719,
+            LastHealth = 1f, Physique = balance.physiqueVolatility, Seed = 1729
+        };
+        session.ShatteringTicks = 1000;
+        session.AbsorbQi();
+        Check(session.HumanAbsorbed == 47.5f && session.HeavenAbsorbed == 41f && session.EarthAbsorbed == 25.5f
+            && session.Imbalance == 22f, "Half of shattering absorbs half of each pool.");
+        var owner = new GuImmortalEnvironments(null);
+        var pawn = new Pawn();
+        session.Pawn = pawn;
+        owner.TrackAscension(session);
+        int removals = 0;
+        bool Remove() { removals++; return true; }
+        Check(!session.TryDestroyAperture(Remove) && owner.DiscardShattering(pawn) && owner.AscensionFor(pawn) == null
+            && !session.ApertureDestroyed && removals == 0, "Cancellation removes only the reversible attempt.");
+        session.Pawn = null;
+        session.ShatteringTicks = GuAscensionSession.ShatteringDuration;
+        session.AbsorbQi();
+        session.Phase = AscensionPhase.Balancing;
+        Check(!session.TryDestroyAperture(() => false) && !session.ApertureDestroyed
+            && session.TryDestroyAperture(Remove) && !session.TryDestroyAperture(Remove) && removals == 1,
+            "Committed destruction can retry an incomplete removal and invokes successful removal exactly once.");
+        session.SampleHealth(0.75f, balance);
+        Check(session.Damage == 12.5f, "Health loss contributes one point per two percent.");
+        session.SampleHealth(0.9f, balance);
+        Check(session.Damage == 12.5f, "Healing does not reverse instability.");
+        session.SampleHealth(0.2f, balance);
+        for (int i = 0; i < 4; i++) session.RecordMentalBreak(balance);
+        Check(session.Damage == balance.damageCap && session.MentalBreak == balance.mentalBreakCap,
+            "Disruption accumulates only to its configured caps.");
+        foreach (int edge in new[] { 29, 30, 59, 60, 100 })
+        {
+            var result = GuAscensionSession.EvaluateOutcome(balance, session.Seed, edge, 50);
+            Check(result == GuAscensionSession.EvaluateOutcome(balance, session.Seed, edge, 50)
+                && (edge > 30 || result == AscensionOutcome.Success)
+                && (edge >= 60 || result is AscensionOutcome.Success or AscensionOutcome.Failure)
+                && (edge > 60 || result != AscensionOutcome.Death), $"Deterministic outcome at instability {edge}.");
+        }
+        Check(GuAscensionSession.EvaluateOutcome(balance, session.Seed, 0, 0) == AscensionOutcome.Failure,
+            "An empty absorbed pool fails even at low instability.");
+        session.Resolve(balance);
+        session.Phase = AscensionPhase.Pending;
+        var outcome = session.Outcome;
+        var alteredBalance = new GuAscensionBalanceDef { moderateAt = 101 };
+        session.Resolve(alteredBalance);
+        Check(session.Outcome == outcome && outcome != AscensionOutcome.Unresolved, "Resolution is write-once.");
+        CheckSessionScribe(session, directory);
+        Console.WriteLine("PASS ascension eligibility, absorption, disruption caps, seeded outcomes and session persistence.");
+    }
+
+    private static void CheckSessionScribe(GuAscensionSession session, string directory)
+    {
+        string path = Path.Combine(directory, "ascension-scribe.xml");
+        try
+        {
+            File.WriteAllText(path, "<verification><owner /></verification>");
+            GuImmortalEnvironments legacy = null;
+            Scribe.loader.InitLoading(path);
+            Scribe_Deep.Look(ref legacy, "owner", (object)null);
+            Scribe.loader.FinalizeLoading();
+            Check(legacy.AscensionFor(new Pawn()) == null, "A missing session key loads as no ascension.");
+
+            Scribe.saver.InitSaving(path, "verification");
+            Scribe_Deep.Look(ref session, "session");
+            Scribe.saver.FinalizeSaving();
+            GuAscensionSession restored = null;
+            Scribe.loader.InitLoading(path);
+            Scribe_Deep.Look(ref restored, "session");
+            Scribe.loader.FinalizeLoading();
+            foreach (var field in typeof(GuAscensionSession).GetFields(
+                         System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic))
+                Check(Equals(field.GetValue(session), field.GetValue(restored)), $"Round-trip ascension field {field.Name}.");
+        }
+        finally { File.Delete(path); }
+    }
+
     private static AscensionQi Pool(int available) => new(available, AscensionQiCondition.Sufficient, []);
 
     private static bool Same(AscensionQi first, AscensionQi second) => first.Available == second.Available

@@ -21,12 +21,13 @@ namespace ProjectGu.Immortal
     public static class GuAscension
     {
         public const int MaximumQi = 100;
+        internal static GuAscensionBalanceDef Balance => DefDatabase<GuAscensionBalanceDef>.GetNamed("GU_AscensionBalance");
 
         public static AscensionAssessment Assess(AscensionContext context)
         {
             var grid = context.Tile.Valid ? Find.World?.grid : null;
             var tile = grid != null && grid.InBounds(context.Tile) ? grid[context.Tile] : null;
-            return Assess(context, DefDatabase<GuAscensionBalanceDef>.GetNamed("GU_AscensionBalance"), tile);
+            return Assess(context, Balance, tile);
         }
 
         /// <summary>Environmental qi is currently non-depletable. Amounts here are absorbed pools, not availability.</summary>
@@ -103,9 +104,10 @@ namespace ProjectGu.Immortal
                 heaven.Add(new("Sky exposure", roof == null ? balance.openSky
                     : roof.isThickRoof ? balance.thickRoof : balance.constructedRoof,
                     roof == null ? "This cell is open to the sky." : "Move to an unroofed cell for more Heaven Qi."));
-                heaven.Add(new("Weather", balance.clearWeather - balance.precipitationPenalty
-                    * Math.Clamp(Math.Max(weather.rainRate, weather.snowRate), 0f, 1f),
-                    $"{weather.LabelCap}. Rain and snow reduce Heaven Qi. Wait for clear weather."));
+                float penalty = balance.precipitationPenalty * Math.Clamp(Math.Max(weather.rainRate, weather.snowRate), 0f, 1f);
+                heaven.Add(new("Weather", balance.clearWeather - penalty, penalty > 0f
+                    ? $"{weather.LabelCap}. Wait for clear weather for more Heaven Qi."
+                    : $"{weather.LabelCap}."));
                 earth.Add(new("Terrain", terrain.IsFloor ? balance.floorTerrain : balance.fertileTerrain
                     * Math.Clamp(terrain.fertility / balance.fertilityForFullTerrain, 0f, 1f),
                     $"{terrain.LabelCap}. Fertile natural ground strengthens Earth Qi."));

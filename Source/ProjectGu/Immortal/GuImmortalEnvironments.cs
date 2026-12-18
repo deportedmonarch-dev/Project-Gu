@@ -180,6 +180,7 @@ namespace ProjectGu.Immortal
 
         public override void GameComponentTick()
         {
+            TickAscensions();
             const int interval = 250;
             const int recordsPerPass = 8;
             int now = GenTicks.TicksGame;
@@ -209,6 +210,7 @@ namespace ProjectGu.Immortal
             Scribe_Collections.Look(ref records, "guImmortalRecords", LookMode.Deep);
             Scribe_Values.Look(ref loadedAllowance, "guImmortalLoadedAllowance", DefaultAllowance);
             ExposeTransfers();
+            ExposeAscensions();
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 records ??= new();

@@ -46,6 +46,10 @@ public sealed partial class LiveLifecycleChecks
             case "death-reload": Run(VerifyImmortalDeathReload, "death-reload"); break;
             case "death-visual": immortalEnvironmentVisual = ImmortalDeathVisual().GetEnumerator(); break;
             case "readiness-visual": immortalEnvironmentVisual = ImmortalReadinessVisual().GetEnumerator(); break;
+            case "ascension-prepare": immortalEnvironmentVisual = PrepareAscensionLifecycle().GetEnumerator(); break;
+            case "ascension-shattering-reload": Run(ContinueAscensionShattering, "ascension-shattering-reload"); break;
+            case "ascension-balancing-reload": Run(ContinueAscensionBalancing, "ascension-balancing-reload"); break;
+            case "ascension-pending-reload": Run(VerifyPendingAscension, "ascension-pending-reload"); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;
