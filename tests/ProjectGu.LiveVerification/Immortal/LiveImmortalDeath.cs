@@ -29,7 +29,9 @@ public sealed partial class LiveLifecycleChecks
         var rows = new List<DeathRow>();
         var neighbors = new List<PlanetTile>();
         Find.WorldGrid.GetTileNeighbors(home.Tile, neighbors);
-        var caravanTile = neighbors.First(tile => !Find.WorldObjects.AnyWorldObjectAt(tile) && TileFinder.IsValidTileForNewSettlement(tile));
+        var caravanTile = neighbors.FirstOrDefault(tile => !Find.WorldObjects.AnyWorldObjectAt(tile) && Find.WorldPathGrid.Passable(tile),
+            PlanetTile.Invalid);
+        Check(caravanTile.Valid, "The fixture needs an unoccupied, passable tile beside the colony for caravan cases.");
 
         var insideOwner = SpawnDeathColonist(home);
         var insideLand = CreateDeathLand(directory, insideOwner, "placed-inside");
