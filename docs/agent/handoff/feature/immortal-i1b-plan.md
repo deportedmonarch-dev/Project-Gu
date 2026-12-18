@@ -12,23 +12,32 @@ I-1c owns calamities, tribulations and Dao-mark awards. G5 essence spending rema
    Leave zero-contribution providers for absent systems. Show site, capability, warnings and safe abandon before commitment.
    Coordinate the player entry point with Track C. Reuse its existing UI surface and avoid duplicating aperture controls.
 2. **Commit, gather and balance.** Propose `Immortal/GuAscensionSession.cs` and `Immortal/JobDriver_GuAscend.cs`. Reuse I4's durable session semantics.
-   Revalidate eligibility, location and custody at commitment. Record the irreversible phase before consuming the mortal aperture.
-   Drive gathering through a native channeling job and capability-based balance. Persist progress and disruption across pause and reload.
+   Revalidate eligibility, site and custody at commitment. An existing owned land blocks preparation and commitment. Preserve its identity and contents.
+   Record the irreversible phase before consuming the mortal aperture. Drive gathering and balance autonomously through one native channeling job.
+   S25 duration proposal is 600 active game ticks (10 seconds at 1×), with gathering in the first 300 and balancing in the next 300. Persist progress across reload.
+   Preparation, site and disruption affect balance and consequences. Use a bounded channel with no repeated inputs or extra time to improve the outcome.
    Derive collapse from the observed disruption and phase. Distinguish severe injury and permanent loss from late lethal collapse.
-   Coordinate the aperture transition with the Track A owner of `Hediff_Aperture*.cs` and copy the existing breakthrough precedents.
 3. **Resolve and form.** Propose `Immortal/GuAscensionResolution.cs` beside `GuImmortalEnvironments.cs`.
    Use a stable resolution ID and one ordered, recoverable transaction for environment formation, aperture conversion, Gu custody and initial essence.
    Classify grade from the amount of successfully balanced qi. Provision size, resource budget, time ratio and essence from approved grade data.
    Use the provider seam on `TryCreate` and the I-1d ledger for spring and initial essence. Publish I2 outcomes after committed state changes.
    Keep each Gu's identity, allegiance, vital link where present, feeding state and properties. For permanent loss, apply an explicit outcome per Gu.
-   Reuse I5 and the owning track's custody transaction. Coordinate before touching `GuIndividualRegistry*.cs` or `Domain/GuRecord.cs`.
+   Reuse I5 and the owning track's custody transaction. Obtain cross-track review before making the changes below.
 
 ## Save and recovery
 
-- Add an optional `guImmortalAscension*` session child on a reviewed save owner. Absent data means no session.
-- Persist phase, stable pawn and resolution IDs, site anchor, progress and committed custody recovery data. Keep a bounded resolution receipt.
+- `Immortal/GuImmortalEnvironments.cs` owns the optional deep-scribed `guImmortalAscensionSessions` list and bounded `guImmortalAscensionReceipts` list. Missing keys mean empty lists.
+- Session keys: `guImmortalAscensionPawn`, `guImmortalAscensionId`, `guImmortalAscensionPhase`, `guImmortalAscensionSite`, `guImmortalAscensionProgressTicks`, `guImmortalAscensionQi`, `guImmortalAscensionDisruption`, `guImmortalAscensionCustody`. Receipts key by `guImmortalAscensionId` and retain `guImmortalAscensionOutcome` and `guImmortalAscensionLandId`.
 - Preserve existing Def names, aperture keys, registry links and land records. A save from before I-1b loads with its existing aperture and Gu custody.
 - Reload must resume or reconcile the same resolution. Retries must preserve exactly one owner, land, aperture outcome and initial grant.
+
+## Cross-track file changes for review (paths relative to `Source/ProjectGu`)
+
+- Track A `Hediff_Aperture.cs`: add a guarded committed-removal path after custody staging. Keep ordinary removal behavior.
+- Track A `Hediff_Aperture.Breakthrough.cs`: expose the existing breakthrough-active gate for mutual exclusion. `Hediff_Aperture.Cultivation.cs` needs no edit.
+- Track A `GuIndividualRegistry.Aperture.cs`: stage, commit and reconcile per-Gu custody using the resolution ID and expected placement. `GuIndividualRegistry.cs` and other partials need no planned edits.
+- Track A `Domain/GuRecord.cs`: reuse existing identity and placement transitions. No planned record or Scribe edits.
+- Track C `Interface/ITab_Pawn_Aperture.Cultivation.cs`: add preview and confirmation on its cultivation surface. Keep job and transaction logic in Track B.
 
 ## Verification and visual criteria
 
@@ -41,7 +50,8 @@ I-1c owns calamities, tribulations and Dao-mark awards. G5 essence spending rema
 
 ## Owner questions
 
-- CR52: Which provisional contributor weights, site factors and balance thresholds are acceptable while canon research remains open?
-- G1 and CR56: What numerical grade bands and map-size, resource, time and essence budgets should be tested? Which values may be provisional?
-- G10: Which explicit custody outcomes apply to refined and vital Gu on catastrophic loss, and what decides release, escape or loss?
-- IM2 and IM5: What injury and lethal-collapse thresholds and initial green grape grant should anchor the first balance pass?
+- CR52: Approve a provisional 0–100 scale? Average the six normalized human contributors at equal weights (absent providers contribute zero and are excluded from the average). Score heaven from sky exposure and earth from local natural terrain. Propose balanced qi as the minimum of the three, with spread above 25 causing injury and above 50 causing collapse.
+- G1/CR56: Approve low/medium/high bands 1–39, 40–69, 70–100 balanced qi? Propose 50/60/70-square maps, initial spring reserves of 20/40/60, time ratios of 1×/1.5×/2× and existing essence rates of 1/2/3 per internal day.
+- G10: Approve releasing each refined Gu from the lost aperture through the existing custody transaction? Preserve identity and feeding, clear refinement and vital links, and place surviving Gu at the site with recoverable custody if placement fails. Propose no additional random escape or loss.
+- IM2/IM5: Approve severe injury at spread >25, permanent loss at >50 or zero balanced qi, and lethal collapse at >75 during the final 300 ticks? Propose an initial green grape grant of 1/2/3 by grade, once per resolution.
+- Keep approved provisional values together in `Defs/GuAscensionDefs/GU_AscensionBalance.xml` for tuning. Owner review gates implementation.
