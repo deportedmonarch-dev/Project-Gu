@@ -6,42 +6,40 @@
     <!-- S1 provisional availability values. Each record earns half its cap at halfSaturation. -->
     <sufficientAt>40</sufficientAt>
     <abundantAt>70</abundantAt>
-    <foundationPerRank>6</foundationPerRank>
-    <foundationPerStage>2</foundationPerStage>
-    <foundationCap>36</foundationCap>
-    <aptitudeWeight>16</aptitudeWeight>
-    <healthWeight>16</healthWeight>
-    <!-- No attainment subsystem yet. All pawns get the same 8-point allowance. -->
-    <neutralAttainment>8</neutralAttainment>
+    <foundationPerRank>3.5</foundationPerRank>
+    <foundationPerStage>2.5</foundationPerStage>
+    <foundationCap>25</foundationCap>
+    <aptitudeWeight>15</aptitudeWeight>
+    <healthWeight>10</healthWeight>
     <physiqueBonus>15</physiqueBonus>
     <lifestyleGroupsCounted>2</lifestyleGroupsCounted>
     <lifestyles>
       <li>
         <label>Husbandry</label>
         <records>
-          <li><record>PlantsHarvested</record><halfSaturation>100</halfSaturation><cap>9</cap></li>
-          <li><record>AnimalsTamed</record><halfSaturation>8</halfSaturation><cap>9</cap></li>
+          <li><record>PlantsHarvested</record><halfSaturation>100</halfSaturation><cap>10</cap></li>
+          <li><record>AnimalsTamed</record><halfSaturation>8</halfSaturation><cap>10</cap></li>
         </records>
       </li>
       <li>
         <label>Making</label>
         <records>
-          <li><record>ThingsConstructed</record><halfSaturation>40</halfSaturation><cap>9</cap></li>
-          <li><record>ThingsCrafted</record><halfSaturation>40</halfSaturation><cap>9</cap></li>
+          <li><record>ThingsConstructed</record><halfSaturation>40</halfSaturation><cap>10</cap></li>
+          <li><record>ThingsCrafted</record><halfSaturation>40</halfSaturation><cap>10</cap></li>
         </records>
       </li>
       <li>
         <label>Study and care</label>
         <records>
-          <li><record>ResearchPointsResearched</record><halfSaturation>1200</halfSaturation><cap>9</cap></li>
-          <li><record>TimesTendedOther</record><halfSaturation>20</halfSaturation><cap>9</cap></li>
+          <li><record>ResearchPointsResearched</record><halfSaturation>1200</halfSaturation><cap>10</cap></li>
+          <li><record>TimesTendedOther</record><halfSaturation>20</halfSaturation><cap>10</cap></li>
         </records>
       </li>
       <li>
         <label>Combat</label>
         <records>
-          <li><record>KillsHumanlikes</record><halfSaturation>10</halfSaturation><cap>9</cap></li>
-          <li><record>PawnsDownedHumanlikes</record><halfSaturation>15</halfSaturation><cap>9</cap></li>
+          <li><record>KillsHumanlikes</record><halfSaturation>10</halfSaturation><cap>10</cap></li>
+          <li><record>PawnsDownedHumanlikes</record><halfSaturation>15</halfSaturation><cap>10</cap></li>
         </records>
       </li>
     </lifestyles>
@@ -79,7 +77,7 @@
     <damageCap>30</damageCap>
     <mentalBreakPoints>15</mentalBreakPoints>
     <mentalBreakCap>30</mentalBreakCap>
-    <physiqueVolatility>30</physiqueVolatility>
+    <physiqueVolatility>15</physiqueVolatility>
     <grades>
       <li>
         <grade>Low</grade><minQuality>1</minQuality><mapSize>50</mapSize><springReserve>20</springReserve>

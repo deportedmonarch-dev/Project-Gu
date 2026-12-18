@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Reflection;
 using System.Xml.Linq;
+using ProjectGu;
 using ProjectGu.Cultivation;
+using ProjectGu.Domain;
 using ProjectGu.Immortal;
 using RimWorld;
 using RimWorld.Planet;
@@ -18,17 +21,20 @@ internal static class AscensionChecks
         Check(secondGain > 0 && secondGain < record.cap / 2 && record.Points(10000 * record.halfSaturation) < record.cap,
             "Repeating a record gives smaller gains below its cap.");
 
-        AscensionQi EvaluateHuman(Func<RecordDef, float> counts) => GuAscension.AssessHuman(balance, 4, 2, 70, 0.8f, false, counts);
-        var human = EvaluateHuman(def => def.defName is "KillsHumanlikes" or "PawnsDownedHumanlikes" ? 0 : 5000);
+        AscensionQi EvaluateHuman(Func<RecordDef, float> counts) =>
+            GuAscension.AssessHuman(balance, 5, (int)GuMinorStage.Peak, 100, 1f, false, counts);
+        var human = EvaluateHuman(def => def.defName is "KillsHumanlikes" or "PawnsDownedHumanlikes" ? 0 : 100_000_000);
         Check(human.Condition == AscensionQiCondition.Abundant && human.Contributors.All(entry => !entry.Label.StartsWith("Combat")),
             "Two productive non-combat lifestyles can reach Abundant.");
         Check(human.Contributors.Count == 5 + 2 * balance.lifestyleGroupsCounted
             && human.Available == Math.Min(100, (int)Math.Round(human.Contributors.Sum(entry => entry.Points))),
             "Only the best lifestyles contribute to the itemized, capped Human Qi total.");
         var withoutRecords = EvaluateHuman(_ => 0);
-        Check(withoutRecords.Available == 60 && withoutRecords.Condition == AscensionQiCondition.Sufficient
-            && withoutRecords.Contributors.Single(entry => entry.Label == "Attainment").Points == 8,
-            "Aperture, aptitude, health and neutral attainment add their configured points.");
+        Check(withoutRecords.Available == 55 && withoutRecords.Condition == AscensionQiCondition.Sufficient
+            && withoutRecords.Contributors.Take(4).Select(entry => entry.Points).SequenceEqual(new[] { 25f, 15f, 10f, 5f })
+            && human.Available - withoutRecords.Available == 40
+            && balance.lifestyles.Count == 4 && balance.lifestyles.All(group => group.records.Sum(weight => weight.cap) == 20f),
+            "Rank 5 Peak contributes 25, aptitude 15, health 10, neutral attainment 5 and the best two lifestyles add up to 40.");
 
         foreach (var (value, expected) in new (int, GuImmortalGrade?)[]
         {
@@ -42,7 +48,8 @@ internal static class AscensionChecks
         }
         Check(GuAscension.Project(balance, Pool(99), Pool(50), Pool(90), false).Risk == AscensionRiskBand.Low
             && GuAscension.Project(balance, Pool(100), Pool(50), Pool(90), false).Risk == AscensionRiskBand.Moderate
-            && GuAscension.Project(balance, Pool(100), Pool(50), Pool(90), true).Risk == AscensionRiskBand.Extreme,
+            && GuAscension.Project(balance, Pool(100), Pool(25), Pool(90), true).Risk == AscensionRiskBand.Extreme
+            && GuAscension.PhysiqueVolatility(balance, true) == 15f && GuAscension.PhysiqueVolatility(balance, false) == 0f,
             "Instability bands use qi imbalance and physique volatility.");
 
         var tile = new Tile { PrimaryBiome = new BiomeDef { label = "fixture biome" }, hilliness = Hilliness.LargeHills };
@@ -117,6 +124,10 @@ internal static class AscensionChecks
         }
         Check(GuAscensionSession.EvaluateOutcome(balance, session.Seed, 0, 0) == AscensionOutcome.Failure,
             "An empty absorbed pool fails even at low instability.");
+        Check(GuAscensionSession.EvaluateOutcome(balance, 3, 59, 50) == AscensionOutcome.Failure
+            && GuAscensionSession.EvaluateOutcome(balance, 3, 60, 50) == AscensionOutcome.Catastrophe
+            && GuAscensionSession.EvaluateOutcome(balance, 12, 100, 50) == AscensionOutcome.Death,
+            "Fixed seeds produce moderate failure, catastrophic survival and catastrophic death.");
         session.Resolve(balance);
         session.Phase = AscensionPhase.Pending;
         var outcome = session.Outcome;
@@ -124,8 +135,44 @@ internal static class AscensionChecks
         session.Resolve(alteredBalance);
         Check(session.Outcome == outcome && outcome != AscensionOutcome.Unresolved, "Resolution is write-once.");
         CheckSessionScribe(session, directory);
+        CheckFailureCustody(directory);
         CheckSuccessEconomy(balance, directory);
         Console.WriteLine("PASS ascension eligibility, absorption, disruption caps, seeded outcomes and session persistence.");
+    }
+
+    private static void CheckFailureCustody(string directory)
+    {
+        var species = new GuSpeciesDef { defName = "AscensionCustodyFixture", minRank = 1 };
+        GuRecord Create(string id) =>
+            GuRecord.CreateManifested(id, species, "fixture", null, 0, GuCondition.Dormant, GuManifestationKind.Thing, id);
+        var held = Create("held");
+        held.CommitContainment(GuContainerKind.MortalAperture, "aperture", "host");
+        var carried = Create("carried");
+        var allegiance = new GuRefinement();
+        typeof(GuRefinement).GetField("cultivatorId", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(allegiance, "cultivator");
+        typeof(GuRecord).GetField("refinement", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(carried, allegiance);
+        var elsewhere = Create("elsewhere");
+        elsewhere.CommitContainment(GuContainerKind.MortalAperture, "aperture", "other-host");
+        Check(GuIndividualRegistry.FailedAscensionClaims([held, carried, elsewhere, Create("unbound")],
+            "aperture", "host", "cultivator").Select(record => record.Id).SequenceEqual(new[] { "held", "carried" }),
+            "Exactly two claims belong to this failed ascension, including the bonded Gu carried outside the aperture.");
+
+        string path = Path.Combine(directory, "ascension-failure-receipt.xml");
+        try
+        {
+            File.WriteAllText(path, "<verification><owner><guImmortalAscensionReceipts><li>committed-failure</li>"
+                + "</guImmortalAscensionReceipts></owner></verification>");
+            GuImmortalEnvironments owner = null;
+            Scribe.loader.InitLoading(path);
+            Scribe_Deep.Look(ref owner, "owner", (object)null);
+            Scribe.loader.FinalizeLoading();
+            var replay = new GuAscensionSession { AttemptId = "committed-failure", Outcome = AscensionOutcome.Death };
+            Check(owner.TryResolveAscension(replay) && owner.TryResolveAscension(replay)
+                && !owner.TryResolveAscension(new GuAscensionSession { AttemptId = "unknown" }) && owner.Records.Count == 0,
+                "The failed attempt receipt completes replay without a second custody, injury, death or land operation.");
+        }
+        finally { File.Delete(path); }
+        Console.WriteLine("PASS failed ascension claim counts and persistent resolution receipt.");
     }
 
     private static void CheckSuccessEconomy(GuAscensionBalanceDef balance, string directory)

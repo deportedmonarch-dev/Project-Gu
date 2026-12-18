@@ -222,13 +222,15 @@ namespace ProjectGu
         {
             var species = record.Species;
             var map = location?.MapId == null ? null : Find.Maps.FirstOrDefault(candidate => candidate.GetUniqueLoadID() == location.MapId);
-            if (map == null || map.Disposed || !location.Cell.IsValid || FirstAdultProjectionStage(species?.wildProjectionKind) is not { } adult)
+            if (map == null || map.Disposed || !location.Cell.InBounds(map) || mapTeardowns.ContainsKey(map)
+                || FirstAdultProjectionStage(species?.wildProjectionKind) is not { } adult)
                 return false;
             IntVec3 cell = GenRadial.RadialCellsAround(location.Cell, 6f, true).FirstOrDefault(candidate => CanPlaceDormant(map, candidate, null), IntVec3.Invalid);
             if (!cell.IsValid) return false;
 
             Pawn_GuWildProjection prepared = null;
             bool committed = false;
+            bool wasTransitioning = CustodyTransitionInProgress;
             CustodyTransitionInProgress = true;
             try
             {
@@ -262,7 +264,7 @@ namespace ProjectGu
                             "The escaped Gu's native Pawn binding failed after commit.", Find.TickManager.TicksGame, location);
                     }
                 }
-                finally { CustodyTransitionInProgress = false; }
+                finally { CustodyTransitionInProgress = wasTransitioning; }
             }
         }
 

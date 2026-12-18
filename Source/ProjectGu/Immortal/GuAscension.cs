@@ -21,6 +21,8 @@ namespace ProjectGu.Immortal
     public static class GuAscension
     {
         public const int MaximumQi = 100;
+        // Every pawn receives the midpoint of the 10-point contribution until attainment exists.
+        private const float NeutralAttainment = 5f;
         internal static GuAscensionBalanceDef Balance => DefDatabase<GuAscensionBalanceDef>.GetNamed("GU_AscensionBalance");
 
         public static AscensionAssessment Assess(AscensionContext context)
@@ -57,7 +59,7 @@ namespace ProjectGu.Immortal
                     "The aptitude of your mortal aperture."),
                 new("Physical condition", balance.healthWeight * Math.Clamp(health, 0f, 1f),
                     "Recover from injuries and illness before attempting ascension."),
-                new("Attainment", balance.neutralAttainment, "Every cultivator receives the same allowance for now."),
+                new("Attainment", NeutralAttainment, "Every cultivator receives the same allowance for now."),
                 new("Exceptional physique", extremePhysique ? balance.physiqueBonus : 0f, extremePhysique
                     ? "Your physique increases Human Qi and adds instability." : "Your physique adds no volatility.")
             };
@@ -151,6 +153,9 @@ namespace ProjectGu.Immortal
             return new AscensionQi(score, condition, contributors.AsReadOnly());
         }
 
+        internal static float PhysiqueVolatility(GuAscensionBalanceDef balance, bool exceptionalPhysique) =>
+            exceptionalPhysique ? balance.physiqueVolatility : 0f;
+
         internal static AscensionAssessment Project(GuAscensionBalanceDef balance, AscensionQi human, AscensionQi heaven,
             AscensionQi earth, bool extremePhysique)
         {
@@ -159,7 +164,7 @@ namespace ProjectGu.Immortal
             var grade = GradeForQuality(balance, min);
             // Project full absorption and no Phase 2 disruptions beyond any known physique volatility.
             float instability = Math.Clamp((max - min) * balance.imbalanceWeight
-                + (extremePhysique ? balance.physiqueVolatility : 0f), 0f, MaximumQi);
+                + PhysiqueVolatility(balance, extremePhysique), 0f, MaximumQi);
             return new AscensionAssessment(human, heaven, earth, min, grade?.grade, instability, RiskBand(balance, instability));
         }
 

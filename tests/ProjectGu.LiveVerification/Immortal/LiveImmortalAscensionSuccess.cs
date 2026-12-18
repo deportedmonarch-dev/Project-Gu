@@ -27,7 +27,7 @@ public sealed partial class LiveLifecycleChecks
         new(land.Id.Value, land.Owner.GetUniqueLoadID(), land.Grade, land.MapSize, land.BaseTimeFlow, land.EffectiveTimeFlow,
             SnapshotEconomy(land), SnapshotSpring(land), AscensionGu(gu), gu.CustodyRevision);
 
-    private static IEnumerable<Func<bool>> PrepareSuccessfulAscension(GuImmortalGrade grade)
+    private static IEnumerable<Func<bool>> PrepareSuccessfulAscension(GuImmortalGrade grade, bool rendered = false)
     {
         DisableFixtureAutosave();
         var (pawn, _) = PrepareAscensionPawns();
@@ -43,7 +43,6 @@ public sealed partial class LiveLifecycleChecks
         session.HumanAvailable = session.HeavenAvailable = session.EarthAvailable = pool;
         session.Physique = 0f;
 
-        bool rendered = grade == GuImmortalGrade.Medium;
         if (rendered)
         {
             Messages.Clear();

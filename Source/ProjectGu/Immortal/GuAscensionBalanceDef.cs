@@ -13,7 +13,6 @@ namespace ProjectGu.Immortal
         public float foundationCap;
         public float aptitudeWeight;
         public float healthWeight;
-        public float neutralAttainment;
         public float physiqueBonus;
         public int lifestyleGroupsCounted;
         public List<AscensionLifestyle> lifestyles;

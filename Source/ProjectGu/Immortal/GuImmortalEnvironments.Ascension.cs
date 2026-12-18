@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using ProjectGu.Cultivation;
+using ProjectGu.Domain;
 using ProjectGu.Interface;
 using ProjectGu.Jobs;
 using RimWorld;
@@ -61,9 +62,10 @@ namespace ProjectGu.Immortal
             {
                 AttemptId = Guid.NewGuid().ToString("N"), Pawn = pawn, Tile = context.Tile, Map = context.Map,
                 Cell = context.Cell.Value, ApertureLoadId = aperture.GetUniqueLoadID(), ApertureId = aperture.ApertureId,
+                Site = GuLocation.Capture(context.Map, context.Cell.Value, null, GenTicks.TicksGame),
                 Seed = Rand.Int, HumanAvailable = assessment.Human.Available,
                 HeavenAvailable = assessment.Heaven.Available, EarthAvailable = assessment.Earth.Available,
-                Physique = aperture.HasExtremePhysique ? GuAscension.Balance.physiqueVolatility : 0f
+                Physique = GuAscension.PhysiqueVolatility(GuAscension.Balance, aperture.HasExtremePhysique)
             };
             TrackAscension(session);
             if (pawn.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDriver_GuAscension.Def, session.Cell))
@@ -77,7 +79,8 @@ namespace ProjectGu.Immortal
         {
             ascensions.Add(session);
             ascensionByPawn.Add(session.Pawn, session);
-            activeAscensions.Add(session);
+            if (session.Phase == AscensionPhase.Pending) pendingAscensions.Add(session);
+            else activeAscensions.Add(session);
         }
 
         private void RemoveAscension(GuAscensionSession session)
@@ -85,7 +88,7 @@ namespace ProjectGu.Immortal
             ascensions.Remove(session);
             ascensionByPawn.Remove(session.Pawn);
             activeAscensions.Remove(session);
-            successfulAscensions.Remove(session);
+            pendingAscensions.Remove(session);
         }
 
         internal bool DiscardShattering(Pawn pawn)
@@ -131,13 +134,16 @@ namespace ProjectGu.Immortal
             if (!session.TryDestroyAperture(() => aperture == null || aperture.RemoveForCommittedAscension())) return;
             GuAscension.ConsumeEnvironmentalQi(new(session.Pawn, session.Tile, session.Map, session.Cell),
                 session.HeavenAbsorbed, session.EarthAbsorbed);
+            if (session.Pawn.Faction == Faction.OfPlayer)
+                Messages.Message($"{session.Pawn.LabelShortCap}'s mortal aperture has shattered. There is no turning back.",
+                    session.Pawn, MessageTypeDefOf.CautionInput, historical: true);
         }
 
         private static float CurrentHealth(Pawn pawn) => pawn.Dead ? 0f : pawn.health.summaryHealth.SummaryHealthPercent;
 
         private void TickAscensions()
         {
-            TickSuccessfulAscensions();
+            TickPendingAscensions();
             for (int i = activeAscensions.Count - 1; i >= 0; i--)
             {
                 var session = activeAscensions[i];
@@ -158,13 +164,8 @@ namespace ProjectGu.Immortal
                     session.Resolve(GuAscension.Balance);
                     session.Phase = AscensionPhase.Pending;
                     activeAscensions.RemoveAt(i);
-                    if (session.Outcome == AscensionOutcome.Success)
-                    {
-                        session.ResolveAfterTick = GenTicks.TicksGame + 60;
-                        successfulAscensions.Add(session);
-                    }
-                    else
-                        Messages.Message($"{pawn.LabelShortCap}: ascension resolution pending.", pawn, MessageTypeDefOf.NeutralEvent, false);
+                    session.ResolveAfterTick = GenTicks.TicksGame + 60;
+                    pendingAscensions.Add(session);
                 }
                 else if (pawn.IsHashIntervalTick(60) && pawn.Map == session.Map && pawn.CurJobDef != JobDriver_GuAscension.Def
                     && Hediff_Aperture.InterruptionReason(pawn) == null && pawn.jobs.IsCurrentJobPlayerInterruptible()
@@ -184,12 +185,12 @@ namespace ProjectGu.Immortal
             ascensionReceipts ??= new();
             ascensionByPawn.Clear();
             activeAscensions.Clear();
-            successfulAscensions.Clear();
+            pendingAscensions.Clear();
             foreach (var session in ascensions)
             {
                 if (session?.Pawn == null || !ascensionByPawn.TryAdd(session.Pawn, session)) continue;
                 if (session.Phase != AscensionPhase.Pending) activeAscensions.Add(session);
-                else if (session.Outcome == AscensionOutcome.Success) successfulAscensions.Add(session);
+                else if (session.Outcome != AscensionOutcome.Unresolved) pendingAscensions.Add(session);
             }
         }
     }

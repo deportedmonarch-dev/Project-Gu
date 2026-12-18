@@ -144,3 +144,19 @@ Maintain ACU-01 context discipline, the two-worker cap and the deterministic dis
 handoffs. I-1b is the development priority. Resolve Track A's screenshot blocker with at most one diagnostic run. Do not
 reopen LAI-01, introduce new infrastructure initiatives or download local models. The objective is a consolidated, playable
 immortal cultivation build for owner acceptance, not completion of every future immortal mechanic in this slice.
+
+## Balance adjustments (evening)
+
+Continue S3a, S3b and focused regression verification as planned.
+- Increase the significance of life experience in Human Qi. Suggested maximum contributions: cultivation foundation 25, aptitude 15,
+  health 10, attainment 10, life experience 40. Retain the existing lifestyle grouping and diminishing returns. Keep the unavailable
+  attainment contribution appropriately neutral.
+- Reduce the provisional exceptional physique instability modifier from +30 to +15. Preserve extensibility for future
+  physique-specific preparation and control mechanics.
+Verify that instability is calculated from absorbed qi pools rather than merely available environmental qi. Preserve the distinction
+established in the owner decisions.
+Batch these adjustments into an appropriate upcoming checkpoint instead of interrupting the current worker or initiating additional
+native campaigns.
+Keep ascension visually recognizable, with distinct phases, readable progression, instability feedback and a clear point of no
+return. Final artistic effects remain deferred.
+Continue toward the consolidated playable build.

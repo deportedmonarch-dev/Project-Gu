@@ -8,7 +8,7 @@ namespace ProjectGu.Immortal
     {
         private const int AscensionReceiptLimit = 64;
         private List<string> ascensionReceipts = new();
-        private readonly List<GuAscensionSession> successfulAscensions = new();
+        private readonly List<GuAscensionSession> pendingAscensions = new();
         private bool resolvingAscension;
 
         private static HediffDef ImmortalCultivatorDef => DefDatabase<HediffDef>.GetNamed("GU_ImmortalCultivator");
@@ -33,21 +33,26 @@ namespace ProjectGu.Immortal
         }
 
         internal bool TryResolveSuccessfulAscension(GuAscensionSession session)
+            => session?.Outcome == AscensionOutcome.Success && TryResolveAscension(session);
+
+        internal bool TryResolveAscension(GuAscensionSession session)
         {
             if (session?.AttemptId == null || resolvingAscension) return false;
-            if (ascensionReceipts.Contains(session.AttemptId) || (AscensionFor(session.Pawn) == null
+            if (ascensionReceipts.Contains(session.AttemptId) || (session.Outcome == AscensionOutcome.Success && AscensionFor(session.Pawn) == null
                 && Record(new(session.AttemptId)) is { AscensionCustodyCommitted: true })) return true;
+            if (AscensionFor(session.Pawn) != session || session is not
+                { Phase: AscensionPhase.Pending, ApertureDestroyed: true, Outcome: not AscensionOutcome.Unresolved }) return false;
             var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
             if (registry == null) return false;
 
             resolvingAscension = true;
             try
             {
+                if (session.Outcome != AscensionOutcome.Success)
+                    return TryResolveFailedAscension(session, registry);
                 if (!TryPrepareAscensionLand(session, out var land) || !registry.TryTransferAscensionCustody(session, land)) return false;
                 if (!IsImmortal(session.Pawn)) session.Pawn.health.AddHediff(ImmortalCultivatorDef);
-                RemoveAscension(session);
-                ascensionReceipts.Add(session.AttemptId);
-                if (ascensionReceipts.Count > AscensionReceiptLimit) ascensionReceipts.RemoveAt(0);
+                CompleteAscension(session);
                 if (session.Pawn.Faction == Faction.OfPlayer)
                 {
                     Verse.Find.LetterStack.ReceiveLetter("Ascension succeeded", $"{session.Pawn.LabelShortCap} has become an immortal.\n\n"
@@ -60,12 +65,19 @@ namespace ProjectGu.Immortal
             finally { resolvingAscension = false; }
         }
 
-        private void TickSuccessfulAscensions()
+        private void CompleteAscension(GuAscensionSession session)
         {
-            foreach (var session in successfulAscensions)
+            RemoveAscension(session);
+            ascensionReceipts.Add(session.AttemptId);
+            if (ascensionReceipts.Count > AscensionReceiptLimit) ascensionReceipts.RemoveAt(0);
+        }
+
+        private void TickPendingAscensions()
+        {
+            foreach (var session in pendingAscensions)
             {
                 if (!session.Pawn.IsHashIntervalTick(60) || GenTicks.TicksGame < session.ResolveAfterTick) continue;
-                TryResolveSuccessfulAscension(session);
+                TryResolveAscension(session);
                 break;
             }
         }

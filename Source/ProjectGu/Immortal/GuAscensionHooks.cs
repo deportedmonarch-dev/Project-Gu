@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using HarmonyLib;
 using ProjectGu.Domain;
 using RimWorld;
+using UnityEngine;
 using Verse;
 using Verse.AI;
 
@@ -19,6 +20,8 @@ namespace ProjectGu.Immortal
                 postfix: new HarmonyMethod(typeof(GuAscensionHooks), nameof(AfterPawnGizmos)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.GetInspectString)),
                 postfix: new HarmonyMethod(typeof(GuAscensionHooks), nameof(AfterInspect)));
+            harmony.Patch(AccessTools.DeclaredMethod(typeof(Pawn), nameof(Pawn.DrawGUIOverlay)),
+                postfix: new HarmonyMethod(typeof(GuAscensionHooks), nameof(DrawBalancingOverlay)));
             harmony.Patch(AccessTools.DeclaredMethod(typeof(GuIndividualRegistry), "ApplyApertureState"),
                 prefix: new HarmonyMethod(typeof(GuAscensionHooks), nameof(BeforeApertureReconciliation)));
         }
@@ -52,6 +55,15 @@ namespace ProjectGu.Immortal
             if (GuImmortalEnvironments.Instance?.AscensionFor(__instance) is { } session
                 && __instance.CurJobDef != Jobs.JobDriver_GuAscension.Def)
                 __result = (__result + "\n" + session.InspectLabel).TrimStart();
+        }
+
+        private static void DrawBalancingOverlay(Pawn __instance)
+        {
+            if (__instance.Faction != Faction.OfPlayer
+                || GuImmortalEnvironments.Instance?.AscensionFor(__instance) is not { Phase: AscensionPhase.Balancing } session
+                || !__instance.Spawned || __instance.Map != Find.CurrentMap || __instance.Position.Fogged(__instance.Map)) return;
+            GenMapUI.DrawThingLabel(GenMapUI.LabelDrawPosFor(__instance, -1f), session.InstabilityLabel,
+                new Color(1f, 0.86f, 0.52f));
         }
 
         // Hold the exact mortal claims through the shattered-aperture gap until outcome custody commits.

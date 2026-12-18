@@ -36,6 +36,8 @@ public sealed partial class LiveLifecycleChecks
         GenSpawn.Spawn(risky, riskyCell, map);
         map.roofGrid.SetRoof(riskyCell, RoofDefOf.RoofRockThick);
         map.terrainGrid.SetTerrain(riskyCell, TerrainDefOf.Soil);
+        // Rain reduces Heaven Qi by another 12, keeping the roofed site Extreme with 15 physique volatility.
+        map.weatherManager.TransitionTo(DefDatabase<WeatherDef>.GetNamed("Rain"));
 
         var balance = DefDatabase<GuAscensionBalanceDef>.GetNamed("GU_AscensionBalance");
         foreach (var pawn in pawns)

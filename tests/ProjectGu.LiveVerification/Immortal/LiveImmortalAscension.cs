@@ -95,7 +95,7 @@ public sealed partial class LiveLifecycleChecks
         return record;
     }
 
-    private static IEnumerable<Func<bool>> PrepareAscensionLifecycle()
+    private static IEnumerable<Func<bool>> PrepareAscensionLifecycle(bool rendered = true)
     {
         DisableFixtureAutosave();
         var (pawn, _) = PrepareAscensionPawns();
@@ -106,11 +106,14 @@ public sealed partial class LiveLifecycleChecks
 
         SustainColonists();
         var context = new AscensionContext(pawn, pawn.Tile, pawn.Map, pawn.Position);
-        CameraJumper.TryJumpAndSelect(pawn, CameraJumper.MovementMode.Cut);
-        var dialog = Dialog_GuAscensionReadiness.Open(pawn);
-        dialog.ShowContributors = true;
-        foreach (var frame in CaptureSpringScreen("ascension-contributors", requireOutput: true)) yield return frame;
-        dialog.Close(doCloseSound: false);
+        if (rendered)
+        {
+            CameraJumper.TryJumpAndSelect(pawn, CameraJumper.MovementMode.Cut);
+            var dialog = Dialog_GuAscensionReadiness.Open(pawn);
+            dialog.ShowContributors = true;
+            foreach (var frame in CaptureSpringScreen("ascension-contributors", requireOutput: true)) yield return frame;
+            dialog.Close(doCloseSound: false);
+        }
 
         Check(owner.TryCommitAscension(context, false, out var reason), reason);
         TickUntil(() => owner.AscensionFor(pawn)?.ShatteringTicks >= 150, 300, "Phase 1 channels.");
@@ -125,14 +128,16 @@ public sealed partial class LiveLifecycleChecks
             "Phase 1 still has its mortal aperture and is on the channel toil.");
         TickUntil(() => pawn.IsHashIntervalTick(JobDriver_GuAscension.EffectInterval),
             JobDriver_GuAscension.EffectInterval, "The Phase 1 visual pulse is at the pawn.");
-        foreach (var frame in CaptureSpringScreen("ascension-shattering", requireOutput: true)) yield return frame;
+        if (rendered)
+            foreach (var frame in CaptureSpringScreen("ascension-shattering", requireOutput: true)) yield return frame;
         SaveAscension(session, record);
         TickUntil(() => session.BalancingTicks >= 950, 2300, "Reached mid-Phase 2.");
         Check(session.ApertureDestroyed && pawn.jobs.curDriver?.CurToilString == "GuChannelAscension",
             "Phase 2 stays on the channel toil after aperture destruction.");
         TickUntil(() => pawn.IsHashIntervalTick(JobDriver_GuAscension.EffectInterval),
             JobDriver_GuAscension.EffectInterval, "The Phase 2 visual pulse is at the pawn.");
-        foreach (var frame in CaptureSpringScreen("ascension-balancing", requireOutput: true)) yield return frame;
+        if (rendered)
+            foreach (var frame in CaptureSpringScreen("ascension-balancing", requireOutput: true)) yield return frame;
     }
 
     private void ContinueAscensionShattering()
@@ -194,5 +199,10 @@ public sealed partial class LiveLifecycleChecks
         Find.TickManager.DoSingleTick();
         Check(session.Outcome == outcome && session.Phase == AscensionPhase.Pending,
             "A pending outcome remains immutable after fresh-process reload.");
+        var owner = GuImmortalEnvironments.Instance;
+        TickUntil(() => owner.AscensionFor(session.Pawn) == null, 121,
+            "The saved pending attempt resolves through the normal tick path.");
+        Check(session.Outcome == outcome && owner.TryResolveAscension(session),
+            "The tick path commits the saved outcome and records a receipt.");
     }
 }

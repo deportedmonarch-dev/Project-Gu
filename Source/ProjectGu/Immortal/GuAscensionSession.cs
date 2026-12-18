@@ -1,4 +1,5 @@
 using System;
+using ProjectGu.Domain;
 using RimWorld.Planet;
 using Verse;
 
@@ -17,6 +18,7 @@ namespace ProjectGu.Immortal
         internal PlanetTile Tile = PlanetTile.Invalid;
         internal Map Map;
         internal IntVec3 Cell = IntVec3.Invalid;
+        internal GuLocation Site;
         internal string ApertureLoadId;
         internal string ApertureId;
         internal AscensionPhase Phase;
@@ -47,11 +49,18 @@ namespace ProjectGu.Immortal
             {
                 if (Phase == AscensionPhase.Pending) return Label;
                 string label = $"{Label} {Progress:0%}";
-                if (Phase != AscensionPhase.Balancing) return label;
+                return Phase == AscensionPhase.Balancing ? $"{label} · {InstabilityLabel}" : label;
+            }
+        }
+
+        internal string InstabilityLabel
+        {
+            get
+            {
                 var balance = GuAscension.Balance;
                 float instability = Instability(balance);
                 var band = GuAscension.RiskBand(balance, instability);
-                return $"{label} · instability {instability:0.#} ({band.ToString().ToLowerInvariant()})";
+                return $"Instability {instability:0.#} ({band})";
             }
         }
 
@@ -115,6 +124,7 @@ namespace ProjectGu.Immortal
             Scribe_Values.Look(ref Tile, "tile", PlanetTile.Invalid);
             Scribe_References.Look(ref Map, "map");
             Scribe_Values.Look(ref Cell, "cell", IntVec3.Invalid);
+            Scribe_Deep.Look(ref Site, "site");
             Scribe_Values.Look(ref ApertureLoadId, "apertureLoadId");
             Scribe_Values.Look(ref ApertureId, "apertureId");
             Scribe_Values.Look(ref Phase, "phase");

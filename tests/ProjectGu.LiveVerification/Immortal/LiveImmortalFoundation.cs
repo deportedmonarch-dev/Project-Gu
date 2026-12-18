@@ -47,15 +47,26 @@ public sealed partial class LiveLifecycleChecks
             case "death-visual": immortalEnvironmentVisual = ImmortalDeathVisual().GetEnumerator(); break;
             case "readiness-visual": immortalEnvironmentVisual = ImmortalReadinessVisual().GetEnumerator(); break;
             case "ascension-prepare": immortalEnvironmentVisual = PrepareAscensionLifecycle().GetEnumerator(); break;
+            case "ascension-prepare-headless": immortalEnvironmentVisual = PrepareAscensionLifecycle(rendered: false).GetEnumerator(); break;
             case "ascension-shattering-reload": Run(ContinueAscensionShattering, "ascension-shattering-reload"); break;
             case "ascension-balancing-reload": Run(ContinueAscensionBalancing, "ascension-balancing-reload"); break;
             case "ascension-pending-reload": Run(VerifyPendingAscension, "ascension-pending-reload"); break;
             case "ascension-success-low": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Low).GetEnumerator(); break;
-            case "ascension-success-medium": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium).GetEnumerator(); break;
+            case "ascension-success-medium": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium, rendered: true).GetEnumerator(); break;
+            case "ascension-success-medium-headless": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium).GetEnumerator(); break;
             case "ascension-success-high": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.High).GetEnumerator(); break;
             case "ascension-success-resume": Run(ResumePreparedAscension, "ascension-success-resume"); break;
             case "ascension-success-reload": Run(VerifySuccessfulAscensionReload, "ascension-success-reload"); break;
             case "ascension-land-legacy": Run(VerifyPreAscensionLandReload, "ascension-land-legacy"); break;
+            case "ascension-failure-visual": immortalEnvironmentVisual = PrepareFailedAscension("moderate", rendered: true).GetEnumerator(); break;
+            case "ascension-failure-reload": Run(VerifyFailedAscensionReload, "ascension-failure-reload"); break;
+            case "ascension-failure-moderate":
+            case "ascension-failure-catastrophe":
+            case "ascension-failure-death":
+            case "ascension-failure-damage":
+            case "ascension-failure-mental":
+                immortalEnvironmentVisual = PrepareFailedAscension(ImmortalFoundationStage["ascension-failure-".Length..]).GetEnumerator();
+                break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;

@@ -49,14 +49,21 @@ namespace ProjectGu.Jobs
                     bar.progress = session.Progress;
                     bar.offsetZ = 0.8f;
                     bar.alwaysShow = true;
-                    bar.linearScale.x = 1.35f;
-                    bar.linearScale.z = 0.2f;
+                    bar.linearScale.x = 1.9f;
+                    bar.linearScale.z = 0.27f;
                 }
                 if (pawn.IsHashIntervalTick(EffectInterval))
                 {
-                    var fleck = session.Phase == AscensionPhase.Shattering
-                        ? FleckDefOf.DustPuffThick : FleckDefOf.PsycastSkipOuterRingExit;
-                    FleckMaker.Static(pawn.DrawPos, pawn.Map, fleck, 1.6f);
+                    if (session.Phase == AscensionPhase.Shattering)
+                    {
+                        FleckMaker.Static(pawn.DrawPos, pawn.Map, FleckDefOf.LightningGlow, 2.2f);
+                        FleckMaker.Static(pawn.DrawPos, pawn.Map, FleckDefOf.DustPuffThick, 1.3f);
+                    }
+                    else
+                    {
+                        FleckMaker.Static(pawn.DrawPos, pawn.Map, FleckDefOf.PsycastAreaEffect, 3.1f);
+                        FleckMaker.Static(pawn.DrawPos, pawn.Map, FleckDefOf.PsycastSkipOuterRingExit, 2.4f);
+                    }
                 }
             };
             yield return channel;
