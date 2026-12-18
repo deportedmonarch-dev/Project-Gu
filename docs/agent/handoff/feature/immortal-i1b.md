@@ -13,7 +13,8 @@ Goal: commit Rank 5 Peak ascension from readiness, channel through shattering an
 - Native T3 `track-b-i1b-s2-20261218`: rendered stage, economy and death passed. Shattering reload failed the census comparison; balancing and pending reloads were skipped.
 - Native retry `track-b-i1b-s2-20261218-r2`: exact fresh-process Phase 1 census passed. The later combined damage and presentation-job assertion failed. Rendered, economy and death stages passed.
 - Native retry `track-b-i1b-s2-20261218-r3`: rendered and economy passed. Shattering reload printed identical serialized censuses but failed record equality. Death fixture failed to find an endpoint in its local search radius.
-- Native retry `track-b-i1b-s2-20261218-r4`: pending. Compare the two exact serialized censuses and allow the death fixture a wider endpoint search.
+- Native retry `track-b-i1b-s2-20261218-r4`: rendered, Phase 1 reload, forced damage and channeling recovery, economy and death passed. The Phase 2 fixture used an action lookup that requires a live aperture, so it failed to read the canonical held record.
+- Native retry `track-b-i1b-s2-20261218-r5`: pending. The fixture inspects held custody by canonical record ID after the aperture is destroyed.
 
 ## Open issues and next step
 

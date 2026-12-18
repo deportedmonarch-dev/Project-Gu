@@ -47,7 +47,7 @@ public sealed partial class LiveLifecycleChecks
         var saved = ReadAscensionCensus();
         var pawn = Find.CurrentMap.mapPawns.FreeColonistsSpawned.SingleOrDefault(candidate => candidate.GetUniqueLoadID() == saved.Pawn);
         var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
-        var record = IndividualRegistry.Resolve(saved.Gu.Id);
+        var record = IndividualRegistry.FindRecord(saved.Gu.Id);
         if (session != null && record != null)
             loadedAscensionCensus = JsonSerializer.Serialize(AscensionState(session, record));
     }
@@ -66,7 +66,7 @@ public sealed partial class LiveLifecycleChecks
         var census = JsonSerializer.Deserialize<AscensionCensus>(expected);
         var pawn = Find.CurrentMap.mapPawns.FreeColonistsSpawned.Single(candidate => candidate.GetUniqueLoadID() == census.Pawn);
         var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
-        var record = IndividualRegistry.Resolve(census.Gu.Id);
+        var record = IndividualRegistry.FindRecord(census.Gu.Id);
         Check(session != null && record != null && session.Phase == phase,
             $"The loaded {phase} session and held Gu are available for native progression.");
         return (session, record);
