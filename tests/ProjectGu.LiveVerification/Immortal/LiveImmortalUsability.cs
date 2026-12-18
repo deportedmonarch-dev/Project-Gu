@@ -36,7 +36,9 @@ public sealed partial class LiveLifecycleChecks
         var hoverMethod = AccessTools.Method(typeof(Targeter), "CurrentTargetUnderMouse");
         var guiMethod = AccessTools.Method(typeof(Targeter), nameof(Targeter.TargeterOnGUI));
         harmony.Patch(hoverMethod, prefix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(UsabilityTargetUnderMouse)));
-        harmony.Patch(guiMethod, postfix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(UsabilityClickOnGui)));
+        harmony.Patch(guiMethod,
+            prefix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(UsabilityPositionCursor)),
+            postfix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(UsabilityClickOnGui)));
         try
         {
             GuImmortalLandPanel.ShowActions(land);
@@ -54,6 +56,10 @@ public sealed partial class LiveLifecycleChecks
             GuImmortalLandPanel.ShowActions(land);
             ChooseUsabilityOption("Close entrance");
 
+            var placement = GenRadial.RadialCellsAround(owner.Position, 12f, true)
+                .First(cell => CellRect.CenteredOn(cell, 1).Cells.All(neighbor =>
+                    GuImmortalEnvironments.CanBuildEndpoint(home, neighbor) && !neighbor.Roofed(home)));
+            owner.Position = placement + IntVec3.South;
             GuImmortalLandPanel.ShowActions(land);
             ChooseUsabilityOption("Place");
             Check(targeter.IsTargeting && Find.CurrentMap == home, "Place starts on the owner's surface map.");
@@ -64,7 +70,6 @@ public sealed partial class LiveLifecycleChecks
             Check(!usabilityClick && targeter.IsTargeting && land.PlacedSite == null, "An occupied cell is refused and targeting remains active.");
             foreach (var wait in ImmortalUsabilityShot("target-refused")) yield return wait;
 
-            var placement = Near(home, owner.Position, 1.5f);
             usabilityHover = placement;
             foreach (var wait in ImmortalUsabilityShot("target-accepted")) yield return wait;
             usabilityClick = true;
@@ -84,6 +89,7 @@ public sealed partial class LiveLifecycleChecks
         finally
         {
             harmony.Unpatch(hoverMethod, HarmonyPatchType.Prefix, harmony.Id);
+            harmony.Unpatch(guiMethod, HarmonyPatchType.Prefix, harmony.Id);
             harmony.Unpatch(guiMethod, HarmonyPatchType.Postfix, harmony.Id);
         }
 
@@ -102,7 +108,10 @@ public sealed partial class LiveLifecycleChecks
         finally { Prefs.DevMode = false; }
 
         Find.Selector.ClearSelection();
-        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 16f);
+        Check(Find.CurrentMap == route.Outside.Map && !Find.Selector.IsSelected(route.Outside)
+            && route.Outside.Position.GetThingList(home).Single() == route.Outside,
+            "The unselected outside entrance is unobstructed on the viewed map.");
+        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 7f);
         foreach (var wait in ImmortalUsabilityShot("entrance-world")) yield return wait;
 
         CameraJumper.TryJumpAndSelect(owner);
@@ -120,7 +129,9 @@ public sealed partial class LiveLifecycleChecks
         overview.Close();
 
         CameraJumper.TryJumpAndSelect(route.Outside);
+        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 7f);
         yield return Frames(10);
+        Check(Find.CurrentMap == home && Find.Selector.IsSelected(route.Outside), "The outside entrance is selected on the surface.");
         Check(route.Outside.GetInspectString() == state + "\n" + ends, "The entrance inspector uses the same location lines.");
         foreach (var wait in ImmortalUsabilityShot("entrance-inspector")) yield return wait;
         if (visualOnly)
@@ -198,9 +209,21 @@ public sealed partial class LiveLifecycleChecks
         return false;
     }
 
-    private static void UsabilityClickOnGui(Targeter __instance)
+    private static void UsabilityPositionCursor(out Vector2 __state)
     {
-        if (!usabilityClick || Event.current is not { type: EventType.Repaint } current) return;
+        __state = Event.current.mousePosition;
+        if (usabilityHover.IsValid)
+            Event.current.mousePosition = GenMapUI.LabelDrawPosFor(usabilityHover.Cell);
+    }
+
+    private static void UsabilityClickOnGui(Targeter __instance, Vector2 __state)
+    {
+        var current = Event.current;
+        if (!usabilityClick || current.type != EventType.Repaint)
+        {
+            current.mousePosition = __state;
+            return;
+        }
         usabilityClick = false;
         int button = current.button;
         current.type = EventType.MouseDown;
@@ -210,6 +233,7 @@ public sealed partial class LiveLifecycleChecks
         {
             current.type = EventType.Repaint;
             current.button = button;
+            current.mousePosition = __state;
         }
     }
 

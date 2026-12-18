@@ -8,10 +8,10 @@
     <altitudeLayer>BuildingOnTop</altitudeLayer>
     <drawerType>RealtimeOnly</drawerType>
     <graphicData>
-      <!-- Use the Core cave opening until dedicated blessed land entrance art is accepted. -->
-      <texPath>Things/Building/Misc/CaveExit/CaveExit</texPath>
+      <!-- Use the Core cave rope until dedicated blessed land entrance art is accepted. -->
+      <texPath>Things/Building/Misc/CaveExit/CaveExit_Rope</texPath>
       <graphicClass>Graphic_Single</graphicClass>
-      <drawSize>(2.1,2.1)</drawSize>
+      <drawSize>(3,3)</drawSize>
     </graphicData>
     <rotatable>false</rotatable>
     <useHitPoints>false</useHitPoints>
