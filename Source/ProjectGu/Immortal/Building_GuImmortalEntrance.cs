@@ -23,8 +23,53 @@ namespace ProjectGu.Immortal
             var land = Land;
             var route = land?.Routes.Find(candidate => candidate.Id == entranceId);
             if (route?.IsOpen(land) != true) return "The passage is closed.";
-            return inbound ? $"Leads to {land.Owner?.LabelShort ?? "its owner"}'s blessed land."
-                : "Leads back to the surface.";
+            return $"{GuImmortalLandPanel.State(land)}\n{GuImmortalLandPanel.EndLocations(route)}";
+        }
+
+        public override IEnumerable<Gizmo> GetGizmos()
+        {
+            foreach (var gizmo in base.GetGizmos()) yield return gizmo;
+            var land = Land;
+            var route = land?.Routes.Find(candidate => candidate.Id == entranceId);
+            if (route?.IsOpen(land) != true || Faction != Faction.OfPlayer) yield break;
+
+            yield return new Command_Action
+            {
+                defaultLabel = GuImmortalLandCommands.CrossingLabel(this),
+                defaultDesc = "Choose a colonist to walk through this entrance.",
+                icon = TexCommand.GatherSpotActive,
+                action = ChooseTraveler
+            };
+            var close = new Command_Action
+            {
+                defaultLabel = GuImmortalLandCommands.Label(GuImmortalLandAction.CloseEntrance),
+                defaultDesc = "Close both ends of this entrance.",
+                icon = TexCommand.HoldOpen,
+                action = () => GuImmortalLandCommands.CloseEntrance(land, route)
+            };
+            var refusal = GuImmortalLandCommands.ReadAvailability(land).Refusal(GuImmortalLandAction.CloseEntrance);
+            if (refusal != null) close.Disable(refusal);
+            yield return close;
+            yield return new Command_Action
+            {
+                defaultLabel = "Jump to other end",
+                defaultDesc = "Move the camera to the other end of this entrance.",
+                icon = TexCommand.SelectCarriedThing,
+                action = () => GuImmortalLandPanel.JumpToEnd(inbound ? route.Inside : route.Outside)
+            };
+        }
+
+        private void ChooseTraveler()
+        {
+            var options = new List<FloatMenuOption>();
+            foreach (var pawn in Map.mapPawns.FreeColonistsSpawned)
+            {
+                var reason = GuImmortalLandCommands.CrossingRefusal(this, pawn);
+                options.Add(reason == null ? new FloatMenuOption(pawn.LabelShortCap, () => GuImmortalLandCommands.OrderCrossing(this, pawn))
+                    : new FloatMenuOption($"{pawn.LabelShortCap} ({reason})", null));
+            }
+            if (options.Count == 0) options.Add(new FloatMenuOption("No colonists on this map.", null));
+            Find.WindowStack.Add(new FloatMenu(options));
         }
 
         internal void Bind(GuImmortalEnvironmentRecord land, string route, bool inbound)
@@ -38,16 +83,13 @@ namespace ProjectGu.Immortal
         public override IEnumerable<FloatMenuOption> GetFloatMenuOptions(Pawn pawn)
         {
             foreach (var option in base.GetFloatMenuOptions(pawn)) yield return option;
-            var environments = GuImmortalEnvironments.Instance;
-            var reason = environments?.CrossingRefusal(Land, EntranceId, Direction, pawn, out _);
-            if (reason == null && !pawn.CanReach(this, PathEndMode.Touch, Danger.Some))
-                reason = "There is no path to the entrance.";
+            var reason = GuImmortalLandCommands.CrossingRefusal(this, pawn);
             if (reason != null)
             {
                 yield return new FloatMenuOption(reason, null);
                 yield break;
             }
-            yield return new FloatMenuOption(inbound ? "Enter blessed land" : "Leave blessed land", () => Order(pawn));
+            yield return new FloatMenuOption(GuImmortalLandCommands.CrossingLabel(this), () => GuImmortalLandCommands.OrderCrossing(this, pawn));
             if (pawn.workSettings?.WorkIsActive(WorkTypeDefOf.Hauling) == true)
                 yield return new FloatMenuOption("Haul goods through entrance", () =>
                     Find.Targeter.BeginTargeting(new TargetingParameters
@@ -64,7 +106,7 @@ namespace ProjectGu.Immortal
                             Messages.Message("The colonist cannot haul that stack.", MessageTypeDefOf.RejectInput, false);
                             return;
                         }
-                        Order(pawn, thing);
+                        GuImmortalLandCommands.OrderCrossing(this, pawn, thing);
                     }, pawn));
         }
 

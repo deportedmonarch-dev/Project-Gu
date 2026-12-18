@@ -36,9 +36,8 @@ namespace ProjectGu.Immortal
                 var operation = new GuImmortalOperationId($"travel-{pawn.thingIDNumber}-{job.loadID}");
                 var result = GuImmortalEnvironments.Instance.Cross(operation, portal.EnvironmentId, portal.EntranceId,
                     portal.Direction, pawn);
-                if (result.Status != GuImmortalOperationStatus.Committed)
+                if (!GuImmortalLandCommands.ReportCrossing(result, portal, pawn))
                 {
-                    Messages.Message(result.Reason, MessageTypeDefOf.RejectInput, false);
                     if (pawn.CurJob == job) EndJobWith(JobCondition.Incompletable);
                     return;
                 }

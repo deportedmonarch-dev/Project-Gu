@@ -70,7 +70,7 @@ public sealed partial class LiveLifecycleChecks
         AdvanceEnvironmentUntil(() => hauler.Map == inside, 5000, "The native haul job crosses the carried entrance.");
         Check(inside.listerThings.ThingsOfDef(ThingDefOf.Steel).Sum(stack => stack.stackCount) == FixtureCargo
             && owner.Map == home, "The complete cargo passes while the owner stays outside.");
-        Order(hauler, carried.Inside, "Leave blessed land", job: false);
+        Order(hauler, carried.Inside, "Exit", job: false);
         AdvanceEnvironmentUntil(() => hauler.Map == home, 5000, "The colonist leaves through the ordinary job.");
         RequireTransfer(transfers.CloseEntrance(new("carried-close"), land.Id, owner, carried.Id));
         Check(land.OpenEntrances.Count == 0 && carried.Inside.Destroyed && carried.Outside.Destroyed,
@@ -89,15 +89,15 @@ public sealed partial class LiveLifecycleChecks
         arrival = Near(inside, inside.Center, 8);
         RequireTransfer(transfers.OpenEntrance(new("placed-open"), land.Id, owner, Entrance(PlacedRoute)));
         var placed = land.Routes.Single();
-        Order(owner, placed.Outside, "Enter blessed land", job: false);
+        Order(owner, placed.Outside, "Enter", job: false);
         AdvanceEnvironmentUntil(() => owner.Map == inside, 5000, "The owner enters only after placement.");
-        Order(owner, placed.Inside, "Leave blessed land", job: false);
+        Order(owner, placed.Inside, "Exit", job: false);
         AdvanceEnvironmentUntil(() => owner.Map == home, 5000, "The placed owner can leave normally.");
-        Order(owner, placed.Outside, "Enter blessed land", job: false);
+        Order(owner, placed.Outside, "Enter", job: false);
         AdvanceEnvironmentUntil(() => owner.Map == inside, 5000, "The placed owner can reenter.");
-        Order(hauler, placed.Outside, "Enter blessed land", job: false);
+        Order(hauler, placed.Outside, "Enter", job: false);
         AdvanceEnvironmentUntil(() => hauler.Map == inside, 5000, "A companion can enter the placed land.");
-        Order(visitor, placed.Outside, "Enter blessed land", job: false);
+        Order(visitor, placed.Outside, "Enter", job: false);
         AdvanceEnvironmentUntil(() => visitor.Map == inside, 5000, "Another visitor can stay in the land during retraction.");
 
         VerifyEnvironmentLocation(owner, inside);

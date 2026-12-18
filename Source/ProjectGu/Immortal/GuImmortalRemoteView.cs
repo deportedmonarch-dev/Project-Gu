@@ -19,7 +19,7 @@ namespace ProjectGu.Immortal
                 $"Grade: {land.Grade}",
                 $"Condition: {land.Condition:P0}",
                 $"Internal time: {land.Clock.TimeRatio:0.##}×",
-                $"Placement: {land.Placement.Kind}"
+                land is GuImmortalEnvironmentRecord record ? GuImmortalLandPanel.State(record) : $"Placement: {land.Placement.Kind}"
             };
             if (land.Ledger.ResourceCredits.Count > 0)
                 lines.Add($"Credited resource types: {land.Ledger.ResourceCredits.Count}");
