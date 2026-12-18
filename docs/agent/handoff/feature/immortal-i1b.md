@@ -5,7 +5,12 @@ Goal: commit Rank 5 Peak ascension from readiness, channel through shattering an
 ## Commits
 
 - Base `81373c5` completed S1. This checkpoint adds S2 lifecycle, the S1 readiness corrections, and checkpoint 2 fixtures.
-- `434dc54` implemented the S2 lifecycle. The follow-up captures the native reload census in `LoadedGame`, before the engine's pause-on-load tick.
+- `434dc54` implemented the S2 lifecycle.
+- `874b3ad` captures the reload census in `LoadedGame`, before the engine's pause-on-load tick.
+- `f2ef04e` verifies damage, instability and channeling resumption separately.
+- `51ccf0b` compares the serialized census and makes death entrance selection resilient to the generated map.
+- `971fac0` looks up held custody by canonical record ID after the aperture is destroyed.
+- `b661708` uses an existing surface colonist for the sealed gate refusal.
 
 ## Verification
 
@@ -16,11 +21,11 @@ Goal: commit Rank 5 Peak ascension from readiness, channel through shattering an
 - Native retry `track-b-i1b-s2-20261218-r4`: rendered, Phase 1 reload, forced damage and channeling recovery, economy and death passed. The Phase 2 fixture used an action lookup that requires a live aperture, so it failed to read the canonical held record.
 - Native retry `track-b-i1b-s2-20261218-r5`: all four S2 stages and economy passed. Death preparation and the reload census passed. Death reload then failed while spawning a new visitor beside the sealed gate.
 - Rendered evidence from r5 exported to `~/.projectgu/evidence/track-b-i1b-s2-20261218`. Three required PNGs and two logs with SHA-256 manifest. Visual review pending.
-- Targeted death regression `track-b-i1b-s2-20261218-death-r6`: pending. Uses an existing surface colonist for the sealed gate refusal.
+- Targeted death regression `track-b-i1b-s2-20261218-death-r6`: passed both death continuity and fresh-process reload on `b661708`.
 
 ## Open issues and next step
 
-- Read the targeted death run JSON and confirm both stages. Claude reviews the three exported PNGs for contributor rows, native phase bars, and inspect phase labels.
+- Claude reviews the three exported PNGs for contributor rows, native phase bars, and inspect phase labels. The next assignment is S3 after checkpoint review.
 - S2 keeps the exact held Gu record at its original aperture address across the transient destruction/reload gap. S3 owns custody transfer and outcome consequences. This checkpoint installs no replacement aperture and grants no rewards.
 
 ## Files
