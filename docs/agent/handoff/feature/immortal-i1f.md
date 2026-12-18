@@ -33,7 +33,7 @@ Economy captures are preserved with matching SHA-256 hashes under `~/.projectgu/
 
 `Source/ProjectGu/Immortal/GuImmortalEnvironmentRecord.cs` implements the clock projection. `tests/ProjectGu.LiveVerification/Immortal/LiveImmortalEconomy.cs` checks accounting and reload. `LiveImmortalEconomyVisual.cs` drives native entry, production and hauling.
 
-The first economy captures require a fixture-only recapture because the native naming dialog obscured the spring, harvest and storage views. G5 is deferred to CR53.
+The first economy captures were rejected because the native naming dialog obscured the spring, harvest and storage views. Fixture-only commit `b022de7` dismisses the naming prompt and frames the selected spring, harvest and stored stack. T3 run `20261218-032307-track-b-ImmortalFoundation` passed economy, fresh-process reload and rendered stages. The four recaptured PNGs and SHA-256 manifest are under `~/.projectgu/evidence/track-b-i1d-r3-20261218/` for visual review. G5 is deferred to CR53.
 
 ## 2026-12-18 · I-1f checkpoint
 
@@ -45,4 +45,4 @@ The first economy captures require a fixture-only recapture because the native n
 - T3 default `20261218-030745-track-b-ImmortalFoundation` passed foundation generation and fresh-process reload. Environment `20261218-031259-track-b-ImmortalFoundation` passed fresh, reload and retracted stages.
 - Four captures are preserved for visual review under `~/.projectgu/evidence/track-b-i1f-20261218/`.
 
-Next, revise the I-1b plan for owner review, then recapture the I-1d economy fixture. I-1b implementation awaits owner review.
+The revised 57-line [I-1b plan](immortal-i1b-plan.md) was sent for owner review in `292c4f9`. I-1b implementation awaits owner review.
