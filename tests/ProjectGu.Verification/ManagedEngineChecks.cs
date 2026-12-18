@@ -29,6 +29,7 @@ internal static class ManagedEngineChecks
             var restoredFlora = VerifySpringMigrationAndScribe(stone, targets);
             VerifyOverlappingHabitat(game, restoredFlora);
             UndergroundAddressChecks.Run(game, directory.FullName);
+            ImmortalLandCommandChecks.Run(game);
             CultivatorFoundationChecks.Run(game, directory.FullName);
             CultivationFoundationChecks.CheckScribe(directory.FullName);
             CultivationSessionContractChecks.Run(directory.FullName);

@@ -30,12 +30,9 @@ namespace ProjectGu.Immortal
             Transfer(operation, environment, GuImmortalEnvironmentChangeKind.PlacementChanged, $"place|{PawnId(owner)}|{outside}", () =>
             {
                 var land = Record(environment);
-                if (land?.LiveMap == null) return NoMap;
-                if (!IsOwner(land, owner) || !CanAct(owner)) return "The owner must be standing on the surface.";
-                if (land.Placement.Kind == GuImmortalPlacementKind.Placed) return "This blessed land is already placed.";
-                if (land.Routes.Count != 0) return "Close its open entrances before placing this blessed land.";
-                if (!TryGetSurfaceAnchor(outside, out var anchor) || owner.Map != anchor.Map
-                    || !owner.Position.AdjacentTo8WayOrInside(anchor.Cell))
+                var refusal = PlaceRefusal(land, owner);
+                if (refusal != null) return refusal;
+                if (!TryGetSurfaceAnchor(outside, out var anchor) || !IsBeside(owner, anchor.Map, anchor.Cell))
                     return "Place the blessed land on clear ground beside its owner.";
 
                 var site = (GuImmortalPlacedSite)WorldObjectMaker.MakeWorldObject(
@@ -55,17 +52,13 @@ namespace ProjectGu.Immortal
             {
                 var land = Record(environment);
                 var map = land?.LiveMap;
-                if (map == null) return NoMap;
-                if (!IsOwner(land, actor) || !CanAct(actor)) return "The owner must be standing to open an entrance.";
+                var refusal = OpenEntranceRefusal(land, actor);
+                if (refusal != null) return refusal;
                 if (!ValidKey(entrance.Id) || land.Routes.Any(route => route.Id == entrance.Id))
                     return "Choose an unused entrance identifier.";
                 if (!TryGetSurfaceAnchor(entrance.Outside, out var anchor) || !CanBuildEndpoint(map, entrance.InsideCell))
                     return "Clear both entrance cells.";
-                if (land.Placement.Kind == GuImmortalPlacementKind.Placed
-                    ? land.PlacementAnchor?.Map != anchor.Map
-                        || !land.PlacementAnchor.Cell.AdjacentTo8WayOrInside(anchor.Cell)
-                        || (actor.Map != map && (actor.Map != anchor.Map || !actor.Position.AdjacentTo8WayOrInside(anchor.Cell)))
-                    : actor.Map != anchor.Map || !actor.Position.AdjacentTo8WayOrInside(anchor.Cell))
+                if (!IsEntranceCellInRange(land, actor, anchor.Map, anchor.Cell))
                     return "Open the entrance beside the owner or at the placed site.";
 
                 var route = new GuImmortalRoute { Id = entrance.Id, Anchor = anchor };
@@ -98,9 +91,8 @@ namespace ProjectGu.Immortal
             Transfer(operation, environment, GuImmortalEnvironmentChangeKind.EntrancesChanged, $"close|{PawnId(actor)}|{entranceId}", () =>
             {
                 var land = Record(environment);
-                if (!IsOwner(land, actor) || !CanAct(actor)) return "Only the standing owner can close the entrance.";
-                var route = land?.Routes.Find(entry => entry.Id == entranceId);
-                if (route == null) return "That entrance is already closed.";
+                var refusal = CloseEntranceRefusal(land, actor, entranceId, out var route);
+                if (refusal != null) return refusal;
                 RemoveEndpoints(route);
                 land.Routes.Remove(route);
                 return null;
@@ -136,18 +128,12 @@ namespace ProjectGu.Immortal
                 () =>
                 {
                     var land = Record(environment);
-                    if (land?.LiveMap is not { } map) return NoMap;
-                    if (!IsOwner(land, owner) || !CanAct(owner) || land.Placement.Kind != GuImmortalPlacementKind.Placed)
-                        return "The standing owner can retract a placed blessed land.";
-                    if (owner.Map != map && (owner.Map != land.PlacementAnchor?.Map
-                        || !owner.Position.AdjacentTo8WayOrInside(land.PlacementAnchor.Cell)))
-                        return "Retract from the blessed land or beside its placed site.";
+                    var refusal = RetractRefusal(land, owner, companions);
+                    if (refusal != null) return refusal;
+                    var map = land.LiveMap;
 
                     var travelers = new List<Pawn>(companions ?? Array.Empty<Pawn>());
                     if (owner.Map == map) travelers.Insert(0, owner);
-                    if (travelers.Distinct().Count() != travelers.Count
-                        || travelers.Any(pawn => !CanAct(pawn) || pawn.Map != map || pawn.Faction != owner.Faction))
-                        return "Choose distinct standing companions inside the blessed land.";
                     var reserved = new HashSet<IntVec3>();
                     var moves = new List<GuImmortalPawnMove>();
                     foreach (var pawn in travelers)
@@ -159,7 +145,7 @@ namespace ProjectGu.Immortal
                     }
 
                     var site = land.PlacedSite;
-                    if (!TryMoves(operation, moves, () => site.Spawned, out string refusal)) return refusal;
+                    if (!TryMoves(operation, moves, () => site.Spawned, out refusal)) return refusal;
                     foreach (var route in land.Routes) RemoveEndpoints(route);
                     land.Routes.Clear();
                     foreach (var pawn in travelers) land.Returns.Remove(PawnId(pawn));
@@ -168,6 +154,54 @@ namespace ProjectGu.Immortal
                     land.PlacedSite = null;
                     return null;
                 });
+
+        internal static string PlaceRefusal(GuImmortalEnvironmentRecord land, Pawn owner)
+        {
+            if (land?.LiveMap == null) return NoMap;
+            if (!IsOwner(land, owner) || !CanAct(owner)) return "The owner must be standing on the surface.";
+            if (land.Placement.Kind == GuImmortalPlacementKind.Placed) return "This blessed land is already placed.";
+            return land.Routes.Count != 0 ? "Close its open entrances before placing this blessed land." : null;
+        }
+
+        internal static string OpenEntranceRefusal(GuImmortalEnvironmentRecord land, Pawn actor)
+        {
+            if (land?.LiveMap == null) return NoMap;
+            return !IsOwner(land, actor) || !CanAct(actor) ? "The owner must be standing to open an entrance." : null;
+        }
+
+        internal static bool IsBeside(Pawn pawn, Map map, IntVec3 cell) =>
+            pawn.Map == map && pawn.Position.AdjacentTo8WayOrInside(cell);
+
+        internal static bool IsEntranceCellInRange(GuImmortalEnvironmentRecord land, Pawn actor, Map map, IntVec3 cell)
+        {
+            if (land.Placement.Kind == GuImmortalPlacementKind.Carried) return IsBeside(actor, map, cell);
+            var anchor = land.PlacementAnchor;
+            return anchor?.Map == map && anchor.Cell.AdjacentTo8WayOrInside(cell)
+                && (actor.Map == land.LiveMap || IsBeside(actor, map, cell));
+        }
+
+        internal static string CloseEntranceRefusal(GuImmortalEnvironmentRecord land, Pawn actor, string entranceId,
+            out GuImmortalRoute route)
+        {
+            route = null;
+            if (!IsOwner(land, actor) || !CanAct(actor)) return "Only the standing owner can close the entrance.";
+            route = land.Routes.Find(entry => entry.Id == entranceId);
+            return route == null ? "That entrance is already closed." : null;
+        }
+
+        internal static string RetractRefusal(GuImmortalEnvironmentRecord land, Pawn owner, IReadOnlyList<Pawn> companions)
+        {
+            if (land?.LiveMap is not { } map) return NoMap;
+            if (!IsOwner(land, owner) || !CanAct(owner) || land.Placement.Kind != GuImmortalPlacementKind.Placed)
+                return "The standing owner can retract a placed blessed land.";
+            if (owner.Map != map && (land.PlacementAnchor?.Map is not { } outside
+                || !IsBeside(owner, outside, land.PlacementAnchor.Cell)))
+                return "Retract from the blessed land or beside its placed site.";
+            if (companions != null && (companions.Distinct().Count() != companions.Count
+                || companions.Any(pawn => !CanAct(pawn) || pawn.Map != map || pawn.Faction != owner.Faction || pawn == owner)))
+                return "Choose distinct standing companions inside the blessed land.";
+            return null;
+        }
 
         internal string CrossingRefusal(GuImmortalEnvironmentRecord land, string entranceId,
             GuImmortalCrossingDirection direction, Pawn pawn, out GuImmortalRoute route)

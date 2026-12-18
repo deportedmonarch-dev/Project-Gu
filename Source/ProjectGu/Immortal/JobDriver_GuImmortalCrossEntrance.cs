@@ -36,9 +36,9 @@ namespace ProjectGu.Immortal
                 var operation = new GuImmortalOperationId($"travel-{pawn.thingIDNumber}-{job.loadID}");
                 var result = GuImmortalEnvironments.Instance.Cross(operation, portal.EnvironmentId, portal.EntranceId,
                     portal.Direction, pawn);
-                if (result.Status != GuImmortalOperationStatus.Committed)
+                string arrived = portal.Direction == GuImmortalCrossingDirection.Inbound ? "entered the blessed land" : "exited the blessed land";
+                if (!GuImmortalLandCommands.Report(result, $"{pawn.LabelShortCap} {arrived}.", pawn))
                 {
-                    Messages.Message(result.Reason, MessageTypeDefOf.RejectInput, false);
                     if (pawn.CurJob == job) EndJobWith(JobCondition.Incompletable);
                     return;
                 }

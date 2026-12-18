@@ -21,10 +21,7 @@ namespace ProjectGu.Immortal
         public override string GetInspectString()
         {
             var land = Land;
-            var route = land?.Routes.Find(candidate => candidate.Id == entranceId);
-            if (route?.IsOpen(land) != true) return "The passage is closed.";
-            return inbound ? $"Leads to {land.Owner?.LabelShort ?? "its owner"}'s blessed land."
-                : "Leads back to the surface.";
+            return land == null ? "The passage is closed." : GuImmortalLandPanel.Describe(land);
         }
 
         internal void Bind(GuImmortalEnvironmentRecord land, string route, bool inbound)
@@ -38,16 +35,14 @@ namespace ProjectGu.Immortal
         public override IEnumerable<FloatMenuOption> GetFloatMenuOptions(Pawn pawn)
         {
             foreach (var option in base.GetFloatMenuOptions(pawn)) yield return option;
-            var environments = GuImmortalEnvironments.Instance;
-            var reason = environments?.CrossingRefusal(Land, EntranceId, Direction, pawn, out _);
-            if (reason == null && !pawn.CanReach(this, PathEndMode.Touch, Danger.Some))
-                reason = "There is no path to the entrance.";
+            var reason = GuImmortalLandCommands.CrossingRefusal(this, pawn);
             if (reason != null)
             {
                 yield return new FloatMenuOption(reason, null);
                 yield break;
             }
-            yield return new FloatMenuOption(inbound ? "Enter blessed land" : "Leave blessed land", () => Order(pawn));
+            yield return new FloatMenuOption(GuImmortalLandCommands.CrossingLabel(Direction),
+                () => GuImmortalLandCommands.OrderCrossing(this, pawn));
             if (pawn.workSettings?.WorkIsActive(WorkTypeDefOf.Hauling) == true)
                 yield return new FloatMenuOption("Haul goods through entrance", () =>
                     Find.Targeter.BeginTargeting(new TargetingParameters
@@ -64,16 +59,58 @@ namespace ProjectGu.Immortal
                             Messages.Message("The colonist cannot haul that stack.", MessageTypeDefOf.RejectInput, false);
                             return;
                         }
-                        Order(pawn, thing);
+                        GuImmortalLandCommands.OrderCrossing(this, pawn, thing);
                     }, pawn));
         }
 
-        internal void Order(Pawn pawn, Thing goods = null)
+        public override IEnumerable<Gizmo> GetGizmos()
         {
-            var def = DefDatabase<JobDef>.GetNamed("GU_ImmortalCrossEntrance");
-            var job = JobMaker.MakeJob(def, this, goods);
+            foreach (var gizmo in base.GetGizmos()) yield return gizmo;
+            var land = Land;
+            var route = land?.Routes.Find(candidate => candidate.Id == entranceId);
+            bool open = route?.IsOpen(land) == true;
+
+            var cross = new Command_Action
+            {
+                defaultLabel = GuImmortalLandCommands.CrossingLabel(Direction),
+                defaultDesc = "Choose a colonist to cross this entrance.",
+                icon = def.uiIcon,
+                action = () => GuImmortalLandCommands.ChooseTraveler(this)
+            };
+            if (!open) cross.Disable("This blessed land entrance is closed.");
+            yield return cross;
+
+            var close = new Command_Action
+            {
+                defaultLabel = GuImmortalLandCommands.Close,
+                defaultDesc = "Remove both ends of this entrance.",
+                icon = def.uiIcon,
+                action = () => GuImmortalLandCommands.CloseRoute(Land, entranceId)
+            };
+            var reason = GuImmortalLandCommands.CloseRefusal(land, entranceId);
+            if (reason != null) close.Disable(reason);
+            yield return close;
+
+            var jump = new Command_Action
+            {
+                defaultLabel = "Jump to other end",
+                defaultDesc = inbound ? "View the inside end." : "View the outside end.",
+                icon = def.uiIcon,
+                action = () =>
+                {
+                    if (route?.IsOpen(land) == true)
+                        CameraJumper.TryJumpAndSelect(inbound ? route.Inside : route.Outside);
+                }
+            };
+            if (!open) jump.Disable("This blessed land entrance is closed.");
+            yield return jump;
+        }
+
+        internal bool Order(Pawn pawn, Thing goods = null)
+        {
+            var job = JobMaker.MakeJob(DefDatabase<JobDef>.GetNamed("GU_ImmortalCrossEntrance"), this, goods);
             if (goods != null) job.count = goods.stackCount;
-            pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc);
+            return pawn.jobs.TryTakeOrderedJob(job, JobTag.Misc);
         }
 
         public override void ExposeData()

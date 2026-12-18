@@ -1,6 +1,5 @@
-using System.Collections.Generic;
-using System.Linq;
 using RimWorld;
+using UnityEngine;
 using Verse;
 
 namespace ProjectGu.Immortal
@@ -11,86 +10,49 @@ namespace ProjectGu.Immortal
 
         public override void Activate()
         {
-            if (GuImmortalEnvironments.Instance is not { } environments) return;
-            var options = new List<FloatMenuOption>();
-            foreach (var land in environments.Records)
-            {
-                if (land.Owner is not { Faction: var faction } owner || faction != Faction.OfPlayer) continue;
-                options.Add(new FloatMenuOption($"View {owner.LabelShort}'s blessed land", () =>
-                    GuImmortalRemoteView.Open(land, land.LiveMap)));
-                if (land.Representation == GuImmortalRepresentation.Abstract)
-                {
-                    options.Add(new FloatMenuOption($"Materialize {owner.LabelShort}'s blessed land", () =>
-                    {
-                        if (!environments.TryMaterialize(land, out var reason))
-                            Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
-                        else GuImmortalRemoteView.Open(land, land.LiveMap);
-                    }));
-                    continue;
-                }
-                if (!owner.Spawned || owner.Downed) continue;
-                AddPlacementOptions(options, environments, land, owner);
-            }
-            if (options.Count != 0) Find.WindowStack.Add(new FloatMenu(options));
+            if (!Find.WindowStack.TryRemove(typeof(Window_GuImmortalLands)))
+                Find.WindowStack.Add(new Window_GuImmortalLands());
+        }
+    }
+
+    internal sealed class Window_GuImmortalLands : Window
+    {
+        private Vector2 scroll;
+        private float contentHeight;
+
+        public Window_GuImmortalLands()
+        {
+            doCloseX = true;
+            draggable = true;
+            absorbInputAroundWindow = true;
         }
 
-        private static void AddPlacementOptions(List<FloatMenuOption> options, GuImmortalEnvironments environments,
-            GuImmortalEnvironmentRecord land, Pawn owner)
-        {
-            bool placed = land.Placement.Kind == GuImmortalPlacementKind.Placed;
-            if (placed)
-            {
-                var companions = Find.Selector.SelectedObjects.OfType<Pawn>()
-                    .Where(pawn => pawn != owner && pawn.Map == land.LiveMap).ToArray();
-                options.Add(new FloatMenuOption($"Retract {owner.LabelShort}'s blessed land", () =>
-                    Report(environments.Retract(GuImmortalEnvironments.NewOperation(), land.Id, owner, companions))));
-            }
-            else if (owner.Map.Tile.Layer.IsRootSurface)
-            {
-                options.Add(new FloatMenuOption($"Place {owner.LabelShort}'s blessed land", () =>
-                {
-                    var anchor = ClearCell(owner.Map, owner.Position, 1.5f);
-                    if (anchor != null)
-                        Report(environments.Place(GuImmortalEnvironments.NewOperation(), land.Id, owner, anchor.Location));
-                    else Messages.Message("Clear a cell beside the owner.", MessageTypeDefOf.RejectInput, false);
-                }));
-            }
+        public override Vector2 InitialSize => new(Mathf.Min(640f, UI.screenWidth), Mathf.Min(440f, UI.screenHeight));
 
-            if (land.Routes.Count == 0)
-            {
-                options.Add(new FloatMenuOption($"Open entrance to {owner.LabelShort}'s blessed land", () =>
-                {
-                    var outside = placed ? land.PlacementAnchor : ClearCell(owner.Map, owner.Position, 1.5f);
-                    var inside = land.LiveMap is { } map ? ClearCell(map, map.Center, 8) : null;
-                    if (outside == null || inside == null)
-                    {
-                        Messages.Message("Clear a cell for each end of the entrance.", MessageTypeDefOf.RejectInput, false);
-                        return;
-                    }
-                    var entrance = new GuImmortalEntrance(GuImmortalEnvironments.NewOperation().Value, outside.Location, inside.Cell);
-                    Report(environments.OpenEntrance(GuImmortalEnvironments.NewOperation(), land.Id, owner, entrance));
-                }));
-            }
+        public override void DoWindowContents(Rect inRect)
+        {
+            Text.Font = GameFont.Medium;
+            Widgets.Label(new Rect(0f, 0f, inRect.width - 36f, 30f), "Immortal lands");
+            Text.Font = GameFont.Small;
+
+            var viewport = new Rect(0f, 38f, inRect.width, inRect.height - 38f);
+            var content = new Rect(0f, 0f, viewport.width - 16f, contentHeight);
+            Widgets.BeginScrollView(viewport, ref scroll, content);
+            float y = 0f;
+            var lands = GuImmortalEnvironments.Instance?.Records;
+            if (lands == null || lands.Count == 0)
+                Widgets.Label(new Rect(0f, 0f, content.width, 28f), "No blessed lands.");
             else
             {
-                foreach (var route in land.Routes)
-                    options.Add(new FloatMenuOption($"Close entrance to {owner.LabelShort}'s blessed land", () =>
-                        Report(environments.CloseEntrance(GuImmortalEnvironments.NewOperation(), land.Id, owner, route.Id))));
+                foreach (var land in lands)
+                {
+                    var row = new Rect(0f, y, content.width, 0f);
+                    string heading = land.Owner is { } owner ? $"{owner.LabelShortCap}'s blessed land" : "Blessed land (owner unavailable)";
+                    y += GuImmortalLandPanel.Draw(row, land, heading, () => Close()) + 8f;
+                }
             }
-        }
-
-        private static GuImmortalMapAnchor ClearCell(Map map, IntVec3 near, float radius)
-        {
-            foreach (var cell in GenRadial.RadialCellsAround(near, radius, true))
-                if (GuImmortalEnvironments.CanBuildEndpoint(map, cell))
-                    return new(map, cell);
-            return null;
-        }
-
-        private static void Report(GuImmortalOperationResult result)
-        {
-            if (result.Status != GuImmortalOperationStatus.Committed)
-                Messages.Message(result.Reason, MessageTypeDefOf.RejectInput, false);
+            Widgets.EndScrollView();
+            contentHeight = Mathf.Max(y, viewport.height);
         }
     }
 }

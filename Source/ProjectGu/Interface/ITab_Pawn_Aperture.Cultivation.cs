@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectGu.Combat;
 using ProjectGu.Cultivation;
 using ProjectGu.Domain;
+using ProjectGu.Immortal;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -56,6 +57,14 @@ namespace ProjectGu.Interface
             Widgets.BeginScrollView(column, ref cultivationScroll, viewRect);
             float y = 0f;
             Rect c = new Rect(0f, 0f, viewRect.width, 0f);
+            if (GuImmortalEnvironments.Instance?.FindOwnedBy(view.Pawn) is GuImmortalEnvironmentRecord land)
+            {
+                y += GuImmortalLandPanel.Draw(c, land, "Blessed land", () =>
+                {
+                    if (MainButtonDefOf.Inspect.TabWindow is MainTabWindow_Inspect inspect)
+                        inspect.CloseOpenTab();
+                }) + 8f;
+            }
             DrawSea(c, ref y, view);
             y += 8f;
             DrawWalls(c, ref y, view);

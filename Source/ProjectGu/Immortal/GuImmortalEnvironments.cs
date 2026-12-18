@@ -80,21 +80,21 @@ namespace ProjectGu.Immortal
             return true;
         }
 
-        private bool Materialize(GuImmortalEnvironmentRecord record, out string reason)
+        internal string MaterializationRefusal(GuImmortalEnvironmentRecord record)
         {
             if (!UnityData.IsInMainThread || generating || LongEventHandler.AnyEventNowOrWaiting
                 || record.Materializing || record.Representation != GuImmortalRepresentation.Abstract || record.Parent?.HasMap == true)
-            {
-                reason = "This land is unavailable for materialization.";
-                return false;
-            }
+                return "This land is unavailable for materialization.";
             if (Verse.Find.Maps.Count(map => map.Parent?.def.defName == "GU_ImmortalLandParent") >= loadedAllowance
                 || Verse.Find.Maps.Count >= sbyte.MaxValue)
-            {
-                reason = "Every loaded blessed land slot is occupied. Physical access requires a free slot.";
-                return false;
-            }
+                return "Every loaded blessed land slot is occupied. Physical access requires a free slot.";
+            return null;
+        }
 
+        private bool Materialize(GuImmortalEnvironmentRecord record, out string reason)
+        {
+            reason = MaterializationRefusal(record);
+            if (reason != null) return false;
             generating = true;
             record.Materializing = true;
             try
