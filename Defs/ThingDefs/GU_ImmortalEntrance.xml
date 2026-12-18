@@ -5,10 +5,12 @@
     <label>blessed land entrance</label>
     <description>A passage between a blessed land and its opening on the surface.</description>
     <thingClass>ProjectGu.Immortal.Building_GuImmortalEntrance</thingClass>
+    <altitudeLayer>BuildingOnTop</altitudeLayer>
+    <drawerType>RealtimeOnly</drawerType>
     <graphicData>
-      <texPath>ProjectGU/SpringPitEntrance</texPath>
+      <!-- Use the Core cave opening until dedicated blessed land entrance art is accepted. -->
+      <texPath>Things/Building/Misc/CaveExit/CaveExit</texPath>
       <graphicClass>Graphic_Single</graphicClass>
-      <color>(138,219,202)</color>
       <drawSize>(2.1,2.1)</drawSize>
     </graphicData>
     <rotatable>false</rotatable>

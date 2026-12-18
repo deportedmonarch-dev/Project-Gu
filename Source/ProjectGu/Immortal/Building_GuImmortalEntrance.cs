@@ -23,7 +23,7 @@ namespace ProjectGu.Immortal
             var land = Land;
             var route = land?.Routes.Find(candidate => candidate.Id == entranceId);
             if (route?.IsOpen(land) != true) return "The passage is closed.";
-            return $"{GuImmortalLandPanel.State(land)}\n{GuImmortalLandPanel.EndLocations(route)}";
+            return $"{GuImmortalLandPanel.State(land)}\n{GuImmortalLandPanel.EndLocations(land, route)}";
         }
 
         public override IEnumerable<Gizmo> GetGizmos()

@@ -18,8 +18,15 @@ namespace ProjectGu.Immortal
             return $"{location}\n{representation} · Entrance {(FirstOpenRoute(land) == null ? "closed" : "open")}";
         }
 
-        internal static string EndLocations(GuImmortalRoute route) =>
-            $"Outside: {Location(route.Outside.Map, route.Outside.Map.Tile, route.Outside.Position)}\nInside: blessed land {Coordinates(route.Inside.Position)}";
+        internal static string EndLocations(GuImmortalEnvironmentRecord land, GuImmortalRoute route)
+        {
+            var outside = route.Outside;
+            var placement = land.PlacementAnchor;
+            string insideLine = $"Inside: blessed land {Coordinates(route.Inside.Position)}";
+            if (land.PlacedSite is { Spawned: true } && placement?.Map == outside.Map && placement.Cell == outside.Position)
+                return insideLine;
+            return $"Outside: {Location(outside.Map, outside.Map.Tile, outside.Position)}\n{insideLine}";
+        }
 
         internal static GuImmortalRoute FirstOpenRoute(GuImmortalEnvironmentRecord land)
         {
@@ -32,12 +39,19 @@ namespace ProjectGu.Immortal
         {
             if (owner?.MapHeld is { } map)
                 return map.Tile.Layer?.IsRootSurface == true ? Location(map, map.Tile, owner.PositionHeld) : map.Parent.LabelCap;
-            if (owner?.GetCaravan() is { Spawned: true } caravan) return $"{caravan.LabelCap}, tile {caravan.Tile.tileId}";
-            return owner?.Tile is { Valid: true } tile ? $"tile {tile.tileId}" : "owner location unavailable";
+            if (owner?.GetCaravan() is { Spawned: true } caravan) return Location(caravan.LabelCap, caravan.Tile, null);
+            return owner?.Tile is { Valid: true } tile ? Location("World map", tile, null) : "owner location unavailable";
         }
 
         private static string Location(Map map, PlanetTile tile, IntVec3? cell) =>
-            $"{map?.Parent?.LabelCap ?? "Surface"}, tile {tile.tileId}{(cell is { IsValid: true } value ? " " + Coordinates(value) : "")}";
+            Location(map?.Parent?.LabelCap ?? "Surface", tile, cell);
+
+        private static string Location(string label, PlanetTile tile, IntVec3? cell)
+        {
+            if (cell is { IsValid: true } value) label += $" {Coordinates(value)}";
+            if (Prefs.DevMode && tile.Valid) label += $", tile {tile.tileId}";
+            return label;
+        }
 
         private static string Coordinates(IntVec3 cell) => $"({cell.x}, {cell.z})";
 

@@ -161,8 +161,12 @@ namespace ProjectGu.Immortal
                     Reject(refusal);
                     return false;
                 }, playSoundOnAction: false,
-                onGuiAction: target => Widgets.MouseAttachedLabel(CellRefusal(land, action, map, target.Cell)
-                    ?? (placing ? "Place blessed land here" : "Place outside entrance here")));
+                onGuiAction: target =>
+                {
+                    var refusal = CellRefusal(land, action, map, target.Cell);
+                    Widgets.MouseAttachedLabel(refusal ?? (placing ? "Place blessed land here" : "Place outside entrance here"),
+                        colorOverride: refusal == null ? null : ColoredText.WarningColor);
+                });
         }
 
         internal static string CellRefusal(GuImmortalEnvironmentRecord land, GuImmortalLandAction action, Map map, IntVec3 cell)

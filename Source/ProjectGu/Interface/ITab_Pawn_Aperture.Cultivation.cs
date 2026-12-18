@@ -80,7 +80,7 @@ namespace ProjectGu.Interface
             ApertureTabStyle.Line(column, ref y, "Blessed land", ApertureTabStyle.Heading, GameFont.Medium);
             ApertureTabStyle.Line(column, ref y, GuImmortalLandPanel.State(land), ApertureTabStyle.Body);
             foreach (var route in land.Routes)
-                if (route.IsOpen(land)) ApertureTabStyle.Line(column, ref y, GuImmortalLandPanel.EndLocations(route), ApertureTabStyle.Body);
+                if (route.IsOpen(land)) ApertureTabStyle.Line(column, ref y, GuImmortalLandPanel.EndLocations(land, route), ApertureTabStyle.Body);
 
             const float gap = 6f;
             float width = (column.width - gap) / 2f;

@@ -11,7 +11,7 @@ public sealed partial class LiveLifecycleChecks
     private static LocalTargetInfo usabilityHover;
     private static bool usabilityClick;
 
-    private static IEnumerable<Func<bool>> ImmortalUsability()
+    private static IEnumerable<Func<bool>> ImmortalUsability(bool visualOnly = false)
     {
         DebugSettings.enableStoryteller = false;
         Find.TickManager.Pause();
@@ -49,6 +49,8 @@ public sealed partial class LiveLifecycleChecks
                 && GuImmortalLandCommands.CrossingRefusal(carried.Outside, owner)?.Contains("before its owner can enter") == true
                 && environments.CrossingRefusal(land, carried.Id, GuImmortalCrossingDirection.Inbound, otherOwners[0], out _) == null,
                 "Targeting preserves carried access for authorized colonists and the owner's existing restriction.");
+            Check(GuImmortalLandPanel.EndLocations(land, carried).StartsWith("Outside:"),
+                "A carried land shows its outside entrance location.");
             GuImmortalLandPanel.ShowActions(land);
             ChooseUsabilityOption("Close entrance");
 
@@ -86,7 +88,23 @@ public sealed partial class LiveLifecycleChecks
         }
 
         var route = land.Routes.Single();
-        Check(route.IsOpen(land) && GuImmortalLandPanel.EndLocations(route).Contains("Inside:"), "Both ends are shown for an open entrance.");
+        string ends = GuImmortalLandPanel.EndLocations(land, route);
+        string state = GuImmortalLandPanel.State(land);
+        Check(route.IsOpen(land) && ends.StartsWith("Inside:") && !ends.Contains("Outside:")
+            && state.Contains($"({route.Outside.Position.x}, {route.Outside.Position.z})") && !state.Contains(", tile "),
+            "At a matching placement, the location appears once and omits the tile ID.");
+        Prefs.DevMode = true;
+        try
+        {
+            Check(GuImmortalLandPanel.State(land).Contains($", tile {home.Tile.tileId}"),
+                "Development mode shows the tile ID.");
+        }
+        finally { Prefs.DevMode = false; }
+
+        Find.Selector.ClearSelection();
+        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 16f);
+        foreach (var wait in ImmortalUsabilityShot("entrance-world")) yield return wait;
+
         CameraJumper.TryJumpAndSelect(owner);
         yield return Frames(5);
         var aperture = (ITab_Pawn_Aperture)InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Aperture));
@@ -103,6 +121,14 @@ public sealed partial class LiveLifecycleChecks
 
         CameraJumper.TryJumpAndSelect(route.Outside);
         yield return Frames(10);
+        Check(route.Outside.GetInspectString() == state + "\n" + ends, "The entrance inspector uses the same location lines.");
+        foreach (var wait in ImmortalUsabilityShot("entrance-inspector")) yield return wait;
+        if (visualOnly)
+        {
+            AssertNoErrors("immortal-usability-visual");
+            yield break;
+        }
+
         var outsideGizmos = route.Outside.GetGizmos().OfType<Command_Action>().ToArray();
         var cross = outsideGizmos.Single(command => command.defaultLabel == "Enter");
         var close = outsideGizmos.Single(command => command.defaultLabel == "Close entrance");

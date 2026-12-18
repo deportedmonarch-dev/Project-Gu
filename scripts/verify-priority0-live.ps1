@@ -18,6 +18,7 @@ param(
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
     [switch]$ImmortalFoundationUsability,
+    [switch]$ImmortalFoundationUsabilityVisual,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -117,8 +118,10 @@ if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' 
 if ($ImmortalFoundationEnvironment -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy)) {
     throw 'ImmortalFoundationEnvironment requires its own ImmortalFoundation run.'
 }
-if ($ImmortalFoundationUsability -and ($profiles -notcontains 'ImmortalFoundation' -or !$Rendered -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment)) {
-    throw 'ImmortalFoundationUsability requires its own rendered ImmortalFoundation run.'
+if (($ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual) -and
+    ($profiles -notcontains 'ImmortalFoundation' -or !$Rendered -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or
+        ($ImmortalFoundationUsability -and $ImmortalFoundationUsabilityVisual))) {
+    throw 'Select one usability mode for a rendered ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1082,6 +1085,9 @@ Measure-Phase 'planning' {
                 Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
                 $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
                 Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+            } elseif ($ImmortalFoundationUsabilityVisual) {
+                $unit = New-Unit $name $saveData "PASS $name rendered entrance, location displays and targeting refusal. Evidence in $saveData"
+                Add-Launch $unit 'usability-visual' $true $true '-guclanstart -guimmortalfoundation=usability-visual'
             } elseif ($ImmortalFoundationUsability) {
                 $unit = New-Unit $name $saveData "PASS $name blessed land usability and fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'usability' $true $true '-guclanstart -guimmortalfoundation=usability'

@@ -46,7 +46,7 @@ namespace ProjectGu.Immortal
                 string owner = land.Owner?.LabelShortCap ?? "Owner unknown";
                 string details = GuImmortalLandPanel.State(land);
                 foreach (var route in land.Routes)
-                    if (route.IsOpen(land)) details += "\n" + GuImmortalLandPanel.EndLocations(route);
+                    if (route.IsOpen(land)) details += "\n" + GuImmortalLandPanel.EndLocations(land, route);
                 float ownerHeight = Text.CalcHeight(owner, textWidth);
                 float detailsHeight = Text.CalcHeight(details, textWidth);
                 float height = Mathf.Max(70f, ownerHeight + detailsHeight + padding * 2f);
