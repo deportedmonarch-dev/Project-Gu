@@ -102,11 +102,15 @@ public sealed partial class LiveLifecycleChecks
             "Prepared an Initial stage for the visual run");
         Check(stock.TrySpend(stock.TotalUnits, default) && stock.TryDeposit(new(1, GuMinorStage.Initial), 50 * unit),
             "Left enough essence for visible nourishment");
+        if (pawn.CurJob != null) pawn.jobs.EndCurrentJob(JobCondition.InterruptForced, startNewJob: false);
 
         ScheduleAllHours(pawn, TimeAssignmentDefOf.Anything);
-        Check(new JobGiver_GuCultivate().GetPriority(pawn) > 0, "Anything admits voluntary cultivation");
+        var cultivation = new JobGiver_GuCultivate();
+        Check(cultivation.GetPriority(pawn) > 0
+            && cultivation.TryIssueJobPackage(pawn, default).Job?.def == JobDriver_GuNourishAperture.NourishJob,
+            "Anything offers voluntary nourishment when the pawn has usable essence");
         ScheduleAllHours(pawn, TimeAssignmentDefOf.Work);
-        Check(new JobGiver_GuCultivate().GetPriority(pawn) == 0, "Work time preserves assigned duties");
+        Check(cultivation.GetPriority(pawn) == 0, "Work time preserves assigned duties");
 
         ScheduleAllHours(pawn, cultivate);
         pawn.timetable.SetAssignment(4, TimeAssignmentDefOf.Sleep);
@@ -134,6 +138,7 @@ public sealed partial class LiveLifecycleChecks
     {
         VerifyAutonomousCultivationReload();
         Prefs.DevMode = false;
+        Find.TickManager.Pause();
         var (pawn, aperture) = AutonomousCultivator();
         Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("Schedule"));
         yield return Frames(8);
@@ -153,15 +158,18 @@ public sealed partial class LiveLifecycleChecks
         var stoolDef = DefDatabase<ThingDef>.GetNamed("Stool");
         var stool = ThingMaker.MakeThing(stoolDef, ThingDefOf.WoodLog);
         stool.SetFaction(Faction.OfPlayer);
-        var seat = FindTargetCell(pawn.Map, pawn.Position, 3, 6, emptyCell: true);
+        var start = pawn.Position;
+        var seat = FindTargetCell(pawn.Map, start, 3, 6, emptyCell: true);
         GenSpawn.Spawn(stool, seat, pawn.Map);
         if (pawn.CurJob != null) pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
-        TickUntil(() => pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob && pawn.pather.Moving,
-            600, "The pawn starts a native walk to its cultivation seat without a direct order");
-        seat = pawn.CurJob.targetA.Cell;
+        foreach (var wait in StepUntil(() => pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob
+            && pawn.CurJob.targetA.Cell == seat && pawn.pather.Moving && pawn.Position != start,
+            600, "The pawn walks toward the fixture stool without a direct order")) yield return wait;
         foreach (var wait in Shot("03-walking-to-cultivate")) yield return wait;
-        TickUntil(() => pawn.Position == seat && !pawn.pather.Moving && pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob,
-            600, "The pawn arrives at the seat and cultivates");
+        foreach (var wait in StepUntil(() => pawn.Position == seat && !pawn.pather.Moving
+            && pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob && pawn.IsHashIntervalTick(100),
+            600, "The pawn arrives at the fixture stool and gives the meditation cue")) yield return wait;
+        yield return Frames(8);
         foreach (var wait in Shot("04-seated-cultivation")) yield return wait;
 
         aperture.AutonomousCultivationAllowed = false;
@@ -169,9 +177,15 @@ public sealed partial class LiveLifecycleChecks
         Prefs.DevMode = true;
         Check(aperture.TrySetDevelopmentState(new(1, GuMinorStage.Peak)), "Prepared a Rank 1 Peak cultivator");
         Prefs.DevMode = false;
+        const long unit = IGuEssenceStock.UnitsPerEssence;
+        var stock = aperture.PrimevalEssence;
+        Check(stock.TrySpend(stock.TotalUnits, default) && stock.TryDeposit(PeakQuality, 85 * unit), "Prepared Peak essence for nourishment");
+        Check(GuApertureActions.Nourish(pawn, aperture).Execute(out _), "Prepared the rank wall for the visual feasibility check");
+        TickUntil(() => aperture.WallNourishment >= aperture.WallNourishmentRequired, 5000, "Nourished the rank wall");
+        Check(stock.TrySpend(stock.TotalUnits, default) && stock.TryDeposit(PeakQuality, unit), "Left one usable essence");
         aperture.AutonomousCultivationAllowed = true;
-        Check(aperture.AutonomousBreakthroughRefusal() != null && !aperture.HasUnresolvedBreakthrough,
-            "A hopeless attempt leaves the session idle and has a feasibility explanation");
+        Check(aperture.BreakthroughRefusal() == null && aperture.AutonomousBreakthroughRefusal() != null && !aperture.HasUnresolvedBreakthrough,
+            "The nourished wall is ready, but a hopeless assault remains idle with a feasibility explanation");
         yield return Frames(8);
         foreach (var wait in Shot("05-breakthrough-feasibility")) yield return wait;
         AssertNoErrors("autonomous-cultivation-visual");
