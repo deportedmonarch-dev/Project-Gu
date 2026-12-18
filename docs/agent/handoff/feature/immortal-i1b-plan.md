@@ -1,5 +1,7 @@
 # I-1b ascension design for review
 
+> **2026-12-18:** Owner authorized I-1b with decisions I1B-1..10 that supersede this plan where they conflict. Implement from [the I-1b implementation brief](../../I-1B-IMPLEMENTATION-BRIEF.md).
+
 Scope follows IM1, IM2, IM5, IM7 and the I-1b slice plan. G1 requires grade differences in size, resource potential, essence and internal time.
 G2 derives human qi from personal foundation. G10 preserves unrelated development and resolves each Gu's custody when cultivation is lost.
 CR52 and CR56 are open in the canon research register. The numerical model and exceptional rooting conditions have no verified canon basis yet.
