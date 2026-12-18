@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using RimWorld;
 using Verse;
 using Verse.AI;
 
@@ -34,11 +33,8 @@ namespace ProjectGu.Immortal
                 var portal = Entrance;
                 var cargo = job.targetB.IsValid ? pawn.carryTracker.CarriedThing : null;
                 var operation = new GuImmortalOperationId($"travel-{pawn.thingIDNumber}-{job.loadID}");
-                var result = GuImmortalEnvironments.Instance.Cross(operation, portal.EnvironmentId, portal.EntranceId,
-                    portal.Direction, pawn);
-                if (result.Status != GuImmortalOperationStatus.Committed)
+                if (!GuImmortalLandCommands.Cross(portal, pawn, operation))
                 {
-                    Messages.Message(result.Reason, MessageTypeDefOf.RejectInput, false);
                     if (pawn.CurJob == job) EndJobWith(JobCondition.Incompletable);
                     return;
                 }

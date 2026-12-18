@@ -22,6 +22,7 @@ namespace ProjectGu.Immortal
         public GuImmortalEnvironments(Game game) { }
 
         internal static GuImmortalEnvironments Instance => Current.Game?.GetComponent<GuImmortalEnvironments>();
+        internal static bool CanUseLandCommands(Pawn pawn) => CanAct(pawn);
         internal IReadOnlyList<GuImmortalEnvironmentRecord> Records => records;
         internal int LoadedAllowance
         {

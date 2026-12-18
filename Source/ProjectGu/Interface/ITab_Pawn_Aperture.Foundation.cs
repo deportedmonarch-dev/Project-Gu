@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using ProjectGu.Immortal;
 using UnityEngine;
 using Verse;
 
@@ -79,6 +80,15 @@ namespace ProjectGu.Interface
                 y += 8f;
                 ApertureTabStyle.Line(c, ref y, section.LabelCap, ApertureTabStyle.Heading, GameFont.Medium);
                 foreach (var (label, value) in facts) Fact(c, ref y, label, value);
+            }
+
+            if (GuImmortalEnvironments.Instance?.FindOwnedBy(view.Pawn) is GuImmortalEnvironmentRecord land)
+            {
+                y += 8f;
+                ApertureTabStyle.Line(c, ref y, "Blessed land", ApertureTabStyle.Heading, GameFont.Medium);
+                float height = GuImmortalLandControls.Height(land);
+                GuImmortalLandControls.Draw(new Rect(c.x, y, c.width, height), land);
+                y += height;
             }
 
             y += 10f;
