@@ -32,7 +32,7 @@ namespace ProjectGu.Immortal
             Pawn pawn = context.Pawn;
             if (AscensionFor(pawn) is { } session) return session.Label + " is already underway.";
             var aperture = GuApertureActions.FindAperture(pawn);
-            string refusal = AscensionRefusal(aperture?.Rank ?? 0, aperture?.CultivationState.AtPeak == true, false,
+            string refusal = AscensionRefusal(aperture?.Rank ?? 0, aperture?.CultivationState.AtPeak == true, IsImmortal(pawn),
                 FindOwnedBy(pawn) != null, aperture?.HasUnresolvedBreakthrough == true, assessment.ProjectedQuality);
             if (refusal != null) return refusal;
             if (Hediff_Aperture.InterruptionReason(pawn) is { } interruption)
@@ -85,6 +85,7 @@ namespace ProjectGu.Immortal
             ascensions.Remove(session);
             ascensionByPawn.Remove(session.Pawn);
             activeAscensions.Remove(session);
+            successfulAscensions.Remove(session);
         }
 
         internal bool DiscardShattering(Pawn pawn)
@@ -136,6 +137,7 @@ namespace ProjectGu.Immortal
 
         private void TickAscensions()
         {
+            TickSuccessfulAscensions();
             for (int i = activeAscensions.Count - 1; i >= 0; i--)
             {
                 var session = activeAscensions[i];
@@ -156,7 +158,13 @@ namespace ProjectGu.Immortal
                     session.Resolve(GuAscension.Balance);
                     session.Phase = AscensionPhase.Pending;
                     activeAscensions.RemoveAt(i);
-                    Messages.Message($"{pawn.LabelShortCap}: ascension resolution pending.", pawn, MessageTypeDefOf.NeutralEvent, false);
+                    if (session.Outcome == AscensionOutcome.Success)
+                    {
+                        session.ResolveAfterTick = GenTicks.TicksGame + 60;
+                        successfulAscensions.Add(session);
+                    }
+                    else
+                        Messages.Message($"{pawn.LabelShortCap}: ascension resolution pending.", pawn, MessageTypeDefOf.NeutralEvent, false);
                 }
                 else if (pawn.IsHashIntervalTick(60) && pawn.Map == session.Map && pawn.CurJobDef != JobDriver_GuAscension.Def
                     && Hediff_Aperture.InterruptionReason(pawn) == null && pawn.jobs.IsCurrentJobPlayerInterruptible()
@@ -170,13 +178,19 @@ namespace ProjectGu.Immortal
         private void ExposeAscensions()
         {
             Scribe_Collections.Look(ref ascensions, "guImmortalAscensionSessions", LookMode.Deep);
+            Scribe_Collections.Look(ref ascensionReceipts, "guImmortalAscensionReceipts", LookMode.Value);
             if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
             ascensions ??= new();
+            ascensionReceipts ??= new();
             ascensionByPawn.Clear();
             activeAscensions.Clear();
+            successfulAscensions.Clear();
             foreach (var session in ascensions)
-                if (session?.Pawn != null && ascensionByPawn.TryAdd(session.Pawn, session) && session.Phase != AscensionPhase.Pending)
-                    activeAscensions.Add(session);
+            {
+                if (session?.Pawn == null || !ascensionByPawn.TryAdd(session.Pawn, session)) continue;
+                if (session.Phase != AscensionPhase.Pending) activeAscensions.Add(session);
+                else if (session.Outcome == AscensionOutcome.Success) successfulAscensions.Add(session);
+            }
         }
     }
 }

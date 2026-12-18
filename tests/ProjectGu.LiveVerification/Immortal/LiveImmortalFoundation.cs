@@ -50,6 +50,12 @@ public sealed partial class LiveLifecycleChecks
             case "ascension-shattering-reload": Run(ContinueAscensionShattering, "ascension-shattering-reload"); break;
             case "ascension-balancing-reload": Run(ContinueAscensionBalancing, "ascension-balancing-reload"); break;
             case "ascension-pending-reload": Run(VerifyPendingAscension, "ascension-pending-reload"); break;
+            case "ascension-success-low": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Low).GetEnumerator(); break;
+            case "ascension-success-medium": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium).GetEnumerator(); break;
+            case "ascension-success-high": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.High).GetEnumerator(); break;
+            case "ascension-success-resume": Run(ResumePreparedAscension, "ascension-success-resume"); break;
+            case "ascension-success-reload": Run(VerifySuccessfulAscensionReload, "ascension-success-reload"); break;
+            case "ascension-land-legacy": Run(VerifyPreAscensionLandReload, "ascension-land-legacy"); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;

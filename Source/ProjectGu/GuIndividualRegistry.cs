@@ -150,6 +150,7 @@ namespace ProjectGu
                 return projectionOf.TryGetValue(record.Id, out var thing) && MatchesManifestation(record, thing) ? record : null;
             if (record.ContainerKind == GuContainerKind.WorldSite) return record.LastKnown?.HasTile == true ? record : null;
             if (record.ContainerKind == GuContainerKind.Habitat) return HabitatOf(record) != null ? record : null;
+            if (record.ContainerKind == GuContainerKind.ImmortalAperture) return ImmortalApertureHost(record) != null ? record : null;
             return apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record) ? record : null;
         }
 
@@ -182,6 +183,10 @@ namespace ProjectGu
                     return HabitatOf(record) is { } habitat && !record.IsUnresolved
                         ? (GuObservedForm.Contained, record.ContainerId, null, habitat.parent.Map)
                         : (GuObservedForm.Unavailable, record.ContainerId, null, null);
+                if (record.ContainerKind == GuContainerKind.ImmortalAperture)
+                    return ImmortalApertureHost(record) is { } immortal && !record.IsUnresolved
+                        ? (GuObservedForm.Contained, record.ContainerId, record.AnchorHint, immortal.MapHeld)
+                        : (GuObservedForm.Unavailable, record.ContainerId, record.AnchorHint, null);
                 bool bound = !record.IsUnresolved && apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record);
                 if (!bound) return (GuObservedForm.Unavailable, record.ContainerId, record.AnchorHint, null);
                 var host = apertureOf[record.Id].pawn;

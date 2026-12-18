@@ -118,8 +118,8 @@ namespace ProjectGu
         private GuLocation ContainerLocation(GuRecord record, int tick)
         {
             if (record.ContainerKind is GuContainerKind.WorldSite or GuContainerKind.Habitat) return record.LastKnown;
-            if (!apertureOf.TryGetValue(record.Id, out var aperture)) return null;
-            var host = aperture.pawn;
+            var host = ApertureHostOf(record);
+            if (host == null) return null;
             return host.Dead ? GuLocation.Capture(host.Corpse?.MapHeld, host.Corpse?.PositionHeld ?? IntVec3.Invalid, host.GetUniqueLoadID(), tick)
                 : GuLocation.Capture(host.MapHeld, host.PositionHeld, host.GetUniqueLoadID(), tick);
         }

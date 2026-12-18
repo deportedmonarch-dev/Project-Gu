@@ -19,7 +19,7 @@ namespace ProjectGu.Immortal
 
         public override int SeedPart => 210584193;
 
-        internal static Map GenerateLand(GuUndergroundLevelParent parent, int seed)
+        internal static Map GenerateLand(GuUndergroundLevelParent parent, int seed, int size)
         {
             if (current != null || parent.HasMap)
                 throw new InvalidOperationException("A blessed land can only be generated into a vacant parent.");
@@ -28,7 +28,7 @@ namespace ProjectGu.Immortal
             current = new Generation(parent, seed);
             try
             {
-                var map = MapGenerator.GenerateMap(new IntVec3(75, 1, 75), parent, parent.MapGeneratorDef);
+                var map = MapGenerator.GenerateMap(new IntVec3(size, 1, size), parent, parent.MapGeneratorDef);
                 // Waylith logs GenStep failures and can return an incomplete map.
                 if (!current.Complete || map == null || parent.Map != map)
                     throw new InvalidOperationException("The blessed land's terrain did not finish generating.");

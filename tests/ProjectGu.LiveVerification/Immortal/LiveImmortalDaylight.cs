@@ -12,7 +12,7 @@ public sealed partial class LiveLifecycleChecks
 
     private static void PrepareImmortalDaylight()
     {
-        var land = CreateEconomyFixtureLands(new(2267, GuImmortalGrade.Low, 1, 2))
+        var land = CreateEconomyFixtureLands(new(2267, GuImmortalGrade.Medium, 1, 2))
             .Single(entry => entry.Representation == GuImmortalRepresentation.Loaded);
         var address = land.LiveMap.Tile;
         float longitude = Find.WorldGrid.LongLatOf(address).x;

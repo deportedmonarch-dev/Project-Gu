@@ -1,14 +1,16 @@
-# 2026-12-18 · I-1b S3a visual checkpoint, resolution blocked
+# 2026-12-18 · I-1b S3a
 
 Goal: make both phases visible and resolve success with exactly one land, owner and starting grant.
 
-- `8f398d0` adds visible channeling, inspect progress and instability, and required frame captures without the cancel message.
-- Managed `20261218-143702-track-b-verify`: 184 PASS. Initial invocation `20261218-143653-track-b-verify` could not write the log.
+- `8f398d0` adds visible channeling, inspect progress and instability, and required phase captures without the cancel message. `344ba10` records the initial native checkpoint.
+- The success commit containing this heading adds the I5 transfer, stable land/grant ID, immortal marker, bounded receipts, approved grade properties, and T3 fixtures.
+- Managed visual `20261218-143702-track-b-verify`: 184 PASS after log permissions. Success `20261218-150018-track-b-verify`: 185 PASS. Earlier runs `20261218-145748-track-b-verify` (name collision) and `20261218-145918-track-b-verify` (fixture pawn had no ThingDef) failed and were fixed.
 - Native all-DLC `track-b-i1b-s3a-visual-20261218`: rendered capture and fresh-process S2 lifecycle, economy and death regressions PASS. Three nonempty PNGs exported to `~/.projectgu/evidence/track-b-i1b-s3a-visual-20261218` with manifest. Visual review pending.
 - The S2 fixture reached the job. The channel report suppressed the custom inspect line by design. The bar fix attaches and updates an enlarged native mote on channel ticks. The previous frame's exact render failure remains unconfirmed.
-- Success is blocked on custody. `GuContainerKind` only has MortalAperture, WorldSite and Habitat. `TryWithdrawDormant` requires a live aperture, supports dormant item projections, and places them in inventory. The S2 hook preserves the records on the shattered aperture only while the session lives. Closing it without a destination would break custody.
-- Next: supply the Track A I5 transfer seam for immortal held Gu, or have the owner authorize a specific alternative that preserves IM7. Then implement the attempt-keyed success transaction, grade inputs, time flow and ledger changes, and run the all-grade fresh-process and legacy verification with the four required captures.
-- Files: `Jobs/JobDriver_GuAscension.cs:12–64`, `Immortal/GuAscensionSession.cs:43–63`, `Immortal/GuAscensionHooks.cs:50–61`, `tests/ProjectGu.LiveVerification/Immortal/LiveImmortalAscension.cs:100–123`, `GuIndividualRegistry.Aperture.cs:94–159` (source paths relative to `Source/ProjectGu/`).
+- Cross-track review confirmed E6/I5, and the FR-01b tip is in `main`. `ImmortalAperture = 4` is append-only. Track A is the I5 consumer. Held Gu retain their canonical records and the existing cultivation identity used by refinement. They gain no new allegiance from placement. Failure outcomes remain in S3b.
+- New ecology and qi-balance factors are independently neutral. Legacy condition is the historical general production multiplier, not ecological health. Legacy saves keep their stored ratio, 75×75 geometry and ledger. The daylight fixture is Medium at 2×, death is Low at 1.5×, and the migration fixture deliberately keeps a pre-I-1b Low land at 2×.
+- Native success run `track-b-i1b-s3a-20261218` covers the three grades, interrupted Low custody, fresh-process reload after each completion, the historical hash-pinned B1 save, and four required Medium PNGs. Read its JSON first. On pass, use the evidence wrapper on `ImmortalAscension-medium/ascension-evidence` and export as `track-b-i1b-s3a-20261218` for Claude. On failure, inspect only the named stage failure and run a focused retry through the wrapper.
+- Files: `Source/ProjectGu/Immortal/GuImmortalEnvironments.AscensionSuccess.cs:10–78`, `Source/ProjectGu/Immortal/GuImmortalEnvironmentRecord.cs:18–150`, `Source/ProjectGu/GuIndividualRegistry.Immortal.cs:9–46`, `tests/ProjectGu.LiveVerification/Immortal/LiveImmortalAscensionSuccess.cs:33–190`, `scripts/verify-priority0-live.ps1:1124–1143`.
 
 # 2026-12-18 · I-1b S2
 

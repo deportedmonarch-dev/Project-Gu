@@ -15,7 +15,10 @@ namespace ProjectGu.Immortal
         private int seed;
         private GuImmortalGrade grade;
         private double condition;
-        private double timeRatio;
+        private double baseTimeFlow;
+        private int mapSize = LegacyMapSize;
+        private int ascensionEssencePerDay;
+        private int startingGreenGrapeEssence;
         private double internalTicks;
         private int outsideTick;
         private GuImmortalRepresentation representation = GuImmortalRepresentation.Abstract;
@@ -27,10 +30,21 @@ namespace ProjectGu.Immortal
         internal Pawn OwnerPawn;
         internal GuUndergroundLevelParent Parent;
         internal bool Materializing;
+        internal bool AscensionCustodyCommitted;
+        internal const int LegacyMapSize = 75;
+
+        internal bool TryCommitAscensionCustody(string attemptId, Func<bool> transfer)
+        {
+            if (attemptId != id) return false;
+            if (AscensionCustodyCommitted) return true;
+            AscensionCustodyCommitted = transfer();
+            return AscensionCustodyCommitted;
+        }
 
         public GuImmortalEnvironmentRecord() { }
 
-        internal GuImmortalEnvironmentRecord(GuImmortalEnvironmentId id, Pawn owner, GuImmortalFormation formation, int now)
+        internal GuImmortalEnvironmentRecord(GuImmortalEnvironmentId id, Pawn owner, GuImmortalFormation formation, int now,
+            AscensionGradeBand ascensionGrade = null)
         {
             this.id = id.Value;
             OwnerPawn = owner;
@@ -38,7 +52,13 @@ namespace ProjectGu.Immortal
             seed = formation.Seed;
             grade = formation.Grade;
             condition = formation.Condition;
-            timeRatio = formation.TimeRatio;
+            baseTimeFlow = formation.TimeRatio;
+            if (ascensionGrade != null)
+            {
+                mapSize = ascensionGrade.mapSize;
+                ascensionEssencePerDay = ascensionGrade.essencePerInternalDay;
+                startingGreenGrapeEssence = ascensionGrade.startingGreenGrapeEssence;
+            }
             outsideTick = now;
         }
 
@@ -47,6 +67,17 @@ namespace ProjectGu.Immortal
         public int Seed => seed;
         public GuImmortalGrade Grade => grade;
         public double Condition => condition;
+        public double BaseTimeFlow => baseTimeFlow;
+        public double EffectiveTimeFlow => MultiplyTimeFlow(baseTimeFlow, TimeFlowModifiers());
+        internal int MapSize => mapSize;
+        internal int StartingGreenGrapeEssence => startingGreenGrapeEssence;
+        private IEnumerable<double> TimeFlowModifiers() => Array.Empty<double>();
+
+        internal static double MultiplyTimeFlow(double baseFlow, IEnumerable<double> modifiers)
+        {
+            foreach (double modifier in modifiers) baseFlow *= modifier;
+            return baseFlow;
+        }
         public GuImmortalClock Clock => ReadClock(GenTicks.TicksGame);
         public IGuImmortalLedger Ledger => ledger;
         public IReadOnlyDictionary<string, long> DaoMarks => daoView ??= new(daoMarks);
@@ -64,10 +95,19 @@ namespace ProjectGu.Immortal
         {
             if (ledger.EssenceProduction != null) return;
             var economy = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy");
-            double rate = economy.EssencePerInternalDay(grade) * condition / GenDate.TicksPerDay;
+            // Legacy land condition is its original production multiplier, not an ecological health assessment.
+            double rate = ascensionEssencePerDay > 0
+                ? EssenceRate(ascensionEssencePerDay, EcologicalEfficiency(), QiBalanceEfficiency())
+                : EssenceRate(economy.EssencePerInternalDay(grade), condition, 1d);
             ledger.EssenceProduction = new GuImmortalEssenceProduction(
-                now, timeRatio, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
+                now, EffectiveTimeFlow, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
         }
+
+        private double EcologicalEfficiency() => 1d;
+        private double QiBalanceEfficiency() => 1d;
+
+        internal static double EssenceRate(double perInternalDay, double ecologicalEfficiency, double qiBalanceEfficiency) =>
+            perInternalDay * ecologicalEfficiency * qiBalanceEfficiency / GenDate.TicksPerDay;
 
         internal void InitializeSpring(int reserve, GuImmortalEconomyDef economy, int now)
         {
@@ -77,7 +117,7 @@ namespace ProjectGu.Immortal
 
         private void InitializeSpringProduction(int now, GuImmortalEconomyDef economy)
         {
-            ledger.Spring?.InitializeProduction(now, timeRatio, condition / economy.springTicksPerStone,
+            ledger.Spring?.InitializeProduction(now, EffectiveTimeFlow, condition / economy.springTicksPerStone,
                 representation == GuImmortalRepresentation.Loaded ? GuProductionPath.Native : GuProductionPath.Settlement);
         }
 
@@ -93,7 +133,8 @@ namespace ProjectGu.Immortal
         private GuImmortalClock ReadClock(int now)
         {
             int through = Math.Max(now, outsideTick);
-            return new(timeRatio, internalTicks + ((long)through - outsideTick) * timeRatio, through);
+            double flow = EffectiveTimeFlow;
+            return new(flow, internalTicks + ((long)through - outsideTick) * flow, through);
         }
 
         public void ExposeData()
@@ -104,7 +145,11 @@ namespace ProjectGu.Immortal
             Scribe_Values.Look(ref seed, "guImmortalSeed");
             Scribe_Values.Look(ref grade, "guImmortalGrade");
             Scribe_Values.Look(ref condition, "guImmortalCondition", 1);
-            Scribe_Values.Look(ref timeRatio, "guImmortalTimeRatio", 1);
+            Scribe_Values.Look(ref baseTimeFlow, "guImmortalTimeRatio", 1);
+            Scribe_Values.Look(ref mapSize, "guImmortalMapSize", LegacyMapSize);
+            Scribe_Values.Look(ref ascensionEssencePerDay, "guImmortalAscensionEssencePerDay");
+            Scribe_Values.Look(ref startingGreenGrapeEssence, "guImmortalStartingGreenGrapeEssence");
+            Scribe_Values.Look(ref AscensionCustodyCommitted, "guImmortalAscensionCustodyCommitted");
             Scribe_Values.Look(ref internalTicks, "guImmortalInternalTicks");
             Scribe_Values.Look(ref outsideTick, "guImmortalOutsideTick");
             Scribe_Values.Look(ref representation, "guImmortalRepresentation", GuImmortalRepresentation.Abstract);

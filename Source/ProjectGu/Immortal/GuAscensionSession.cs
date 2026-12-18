@@ -29,6 +29,7 @@ namespace ProjectGu.Immortal
         internal float LastHealth;
         internal int Seed;
         internal AscensionOutcome Outcome;
+        internal int ResolveAfterTick;
 
         internal string Label => Phase switch
         {
@@ -86,9 +87,10 @@ namespace ProjectGu.Immortal
         internal void Resolve(GuAscensionBalanceDef balance)
         {
             if (Outcome != AscensionOutcome.Unresolved) return;
-            float quality = Math.Min(HumanAbsorbed, Math.Min(HeavenAbsorbed, EarthAbsorbed));
-            Outcome = EvaluateOutcome(balance, Seed, Instability(balance), quality);
+            Outcome = EvaluateOutcome(balance, Seed, Instability(balance), Quality);
         }
+
+        internal float Quality => Math.Min(HumanAbsorbed, Math.Min(HeavenAbsorbed, EarthAbsorbed));
 
         internal static AscensionOutcome EvaluateOutcome(GuAscensionBalanceDef balance, int seed, float instability, float quality)
         {
@@ -132,6 +134,7 @@ namespace ProjectGu.Immortal
             Scribe_Values.Look(ref LastHealth, "lastHealth");
             Scribe_Values.Look(ref Seed, "seed");
             Scribe_Values.Look(ref Outcome, "outcome");
+            Scribe_Values.Look(ref ResolveAfterTick, "resolveAfterTick");
         }
     }
 }

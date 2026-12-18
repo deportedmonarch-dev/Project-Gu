@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using ProjectGu.Cultivation;
 using ProjectGu.Immortal;
 using RimWorld;
 using RimWorld.Planet;
@@ -123,7 +124,66 @@ internal static class AscensionChecks
         session.Resolve(alteredBalance);
         Check(session.Outcome == outcome && outcome != AscensionOutcome.Unresolved, "Resolution is write-once.");
         CheckSessionScribe(session, directory);
+        CheckSuccessEconomy(balance, directory);
         Console.WriteLine("PASS ascension eligibility, absorption, disruption caps, seeded outcomes and session persistence.");
+    }
+
+    private static void CheckSuccessEconomy(GuAscensionBalanceDef balance, string directory)
+    {
+        Check(GuImmortalEnvironmentRecord.MultiplyTimeFlow(2, []) == 2
+            && GuImmortalEnvironmentRecord.MultiplyTimeFlow(2, [1.5, 0.75]) == 2.25,
+            "Effective time flow multiplies base and modifiers, with a neutral empty list.");
+        const long unit = IGuEssenceStock.UnitsPerEssence;
+        string path = Path.Combine(directory, "ascension-essence.xml");
+        var pawn = new Pawn { def = new ThingDef { defName = "AscensionFixturePawn" } };
+        foreach (var (quality, expected) in new[] { (1, 1.5), (39, 1.5), (40, 4d), (69, 4d), (70, 9d), (100, 9d) })
+        {
+            var row = GuAscension.GradeForQuality(balance, quality);
+            int index = (int)row.grade;
+            var formation = new GuImmortalFormation(17, row.grade, 1d, row.baseTimeFlow);
+            var land = new GuImmortalEnvironmentRecord(new("grade-attempt"), pawn, formation, 0, row);
+            Check(land.MapSize == 50 + 10 * index && row.springReserve == 20 + 20 * index
+                && row.startingGreenGrapeEssence == index + 1 && land.EffectiveTimeFlow == row.baseTimeFlow,
+                $"Quality {quality} selects the whole approved land row.");
+            int transfers = 0;
+            Check(!land.TryCommitAscensionCustody("another-attempt", () => throw new InvalidOperationException())
+                && !land.TryCommitAscensionCustody("grade-attempt", () => false)
+                && land.TryCommitAscensionCustody("grade-attempt", () => ++transfers == 1)
+                && land.TryCommitAscensionCustody("grade-attempt", () => throw new InvalidOperationException())
+                && transfers == 1, "Failed custody can be retried, and a committed attempt executes no second move.");
+
+            var essence = new GuImmortalEssenceProduction(0, land.EffectiveTimeFlow,
+                GuImmortalEnvironmentRecord.EssenceRate(row.essencePerInternalDay, 1d, 1d), 100 * unit);
+            Check(essence.TryDeposit(GuImmortalEssenceProduction.GreenGrape, row.startingGreenGrapeEssence * unit), "Place starting stock.");
+            essence.Settle(GenDate.TicksPerDay);
+            double accrued = (double)essence.LifetimeAccrued / unit + essence.ReadState().FractionalCycles;
+            Check(Math.Abs(accrued - expected) < 1e-9, $"Quality {quality} produces {expected} essence per outside day.");
+            int saveTick = GenDate.TicksPerDay + GenDate.TicksPerDay / 4;
+            essence.Settle(saveTick);
+            var before = essence.ReadState();
+            long startingStock = essence.TotalUnits;
+            try
+            {
+                Scribe.saver.InitSaving(path, "verification");
+                Scribe_Deep.Look(ref essence, "essence");
+                Scribe.saver.FinalizeSaving();
+                GuImmortalEssenceProduction restored = null;
+                Scribe.loader.InitLoading(path);
+                Scribe_Deep.Look(ref restored, "essence");
+                Scribe.loader.FinalizeLoading();
+                restored.Settle(saveTick);
+                Check(restored.TotalUnits == startingStock && restored.ReadState().FractionalCycles == before.FractionalCycles,
+                    "Reload and replay preserve stock and the partial cycle.");
+                int end = 2 * GenDate.TicksPerDay;
+                essence.Settle(end);
+                restored.Settle(end);
+                Check(restored.TotalUnits == essence.TotalUnits && restored.LifetimeAccrued == essence.LifetimeAccrued
+                    && restored.ReadState().FractionalCycles == essence.ReadState().FractionalCycles,
+                    "The reloaded ledger produces the same next settlement without fractional duplication.");
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+        Console.WriteLine("PASS approved grades, effective time flow, interrupted custody replay and fractional essence persistence.");
     }
 
     private static void CheckSessionScribe(GuAscensionSession session, string directory)

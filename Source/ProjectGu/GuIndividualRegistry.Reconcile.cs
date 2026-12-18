@@ -439,7 +439,7 @@ namespace ProjectGu
 
         private void SweepContained(GuRecord record, int tick)
         {
-            if (record.ContainerKind == GuContainerKind.WorldSite) return;
+            if (record.ContainerKind is GuContainerKind.WorldSite or GuContainerKind.ImmortalAperture) return;
             if (record.ContainerKind == GuContainerKind.Habitat)
             {
                 if (HabitatOf(record) == null) AbandonHabitat(record, record.LastKnown, tick);

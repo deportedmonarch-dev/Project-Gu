@@ -72,24 +72,36 @@ public sealed partial class LiveLifecycleChecks
         return (session, record);
     }
 
+    private static GuRecord StoreAscensionFixtureGu(Pawn pawn, Hediff_Aperture aperture, string speciesName = "GU_DevTestSpringGu")
+    {
+        EnsureInventoryFixtureSpace(pawn);
+        var registry = IndividualRegistry;
+        var species = DefDatabase<GuSpeciesDef>.GetNamed(speciesName);
+        var cell = OpenInventoryCell(pawn);
+        Prefs.DevMode = true;
+        Check(registry.TrySpawnDevelopmentGu(species, pawn.Map, cell,
+            configuredSpecies: speciesName != "GU_DevTestSpringGu", out var wild), "Spawned a Gu for the custody assertion.");
+        var record = registry.Resolve(wild);
+        Thing_GuDormantProjection dormant;
+        string reason;
+        bool captured = speciesName == "GU_DevTestSpringGu"
+            ? registry.TryMakeDormant(wild, record.CustodyRevision, cell, out dormant, out reason)
+            : registry.TryCaptureWild(wild, record.CustodyRevision, pawn, cell, out dormant, out reason);
+        Check(captured, reason);
+        Check(registry.TryTakeDormant(dormant, dormant.GuRevision, pawn, out reason), reason);
+        BindFixtureRefinement(record, pawn);
+        Check(registry.TryStoreDormant(dormant, dormant.GuRevision, pawn, aperture, out reason), reason);
+        Prefs.DevMode = false;
+        return record;
+    }
+
     private static IEnumerable<Func<bool>> PrepareAscensionLifecycle()
     {
         DisableFixtureAutosave();
         var (pawn, _) = PrepareAscensionPawns();
         var owner = GuImmortalEnvironments.Instance;
         var aperture = GuApertureActions.FindAperture(pawn);
-        EnsureInventoryFixtureSpace(pawn);
-        var registry = IndividualRegistry;
-        var species = DefDatabase<GuSpeciesDef>.GetNamed("GU_DevTestSpringGu");
-        var cell = OpenInventoryCell(pawn);
-        Prefs.DevMode = true;
-        Check(registry.TrySpawnDevelopmentGu(species, pawn.Map, cell, out var wild), "Spawned a Gu for the custody assertion.");
-        var record = registry.Resolve(wild);
-        Check(registry.TryMakeDormant(wild, record.CustodyRevision, cell, out var dormant, out var reason), reason);
-        Check(registry.TryTakeDormant(dormant, dormant.GuRevision, pawn, out reason), reason);
-        BindFixtureRefinement(record, pawn);
-        Check(registry.TryStoreDormant(dormant, dormant.GuRevision, pawn, aperture, out reason), reason);
-        Prefs.DevMode = false;
+        var record = StoreAscensionFixtureGu(pawn, aperture);
         var held = HeldGu(record);
 
         SustainColonists();
@@ -100,7 +112,7 @@ public sealed partial class LiveLifecycleChecks
         foreach (var frame in CaptureSpringScreen("ascension-contributors", requireOutput: true)) yield return frame;
         dialog.Close(doCloseSound: false);
 
-        Check(owner.TryCommitAscension(context, false, out reason), reason);
+        Check(owner.TryCommitAscension(context, false, out var reason), reason);
         TickUntil(() => owner.AscensionFor(pawn)?.ShatteringTicks >= 150, 300, "Phase 1 channels.");
         owner.CancelShattering(pawn, playerCanceled: true);
         Check(owner.AscensionFor(pawn) == null && GuApertureActions.FindAperture(pawn) == aperture

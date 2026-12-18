@@ -43,7 +43,7 @@ namespace ProjectGu.Immortal
 
         // Formation owns provisioning. Until I-1b supplies this provider, only development and fixtures seed qi.
         internal bool TryCreate(Pawn owner, GuImmortalFormation formation, Func<GuImmortalGrade, int> springReserveProvider,
-            out IGuImmortalEnvironment environment, out string reason)
+            out IGuImmortalEnvironment environment, out string reason, string attemptId = null, AscensionGradeBand ascensionGrade = null)
         {
             environment = null;
             if (!UnityData.IsInMainThread || generating || LongEventHandler.AnyEventNowOrWaiting)
@@ -69,9 +69,20 @@ namespace ProjectGu.Immortal
             }
 
             int now = GenTicks.TicksGame;
-            var id = new GuImmortalEnvironmentId(Guid.NewGuid().ToString("N"));
-            var record = new GuImmortalEnvironmentRecord(id, owner, formation, now);
+            var id = new GuImmortalEnvironmentId(attemptId ?? Guid.NewGuid().ToString("N"));
+            if (byId.ContainsKey(id))
+            {
+                reason = "A blessed land already has this formation identity.";
+                return false;
+            }
+            var record = new GuImmortalEnvironmentRecord(id, owner, formation, now, ascensionGrade);
             record.InitializeEssenceProduction(now);
+            if (ascensionGrade != null && !record.EssenceProduction.TryDeposit(GuImmortalEssenceProduction.GreenGrape,
+                    (long)record.StartingGreenGrapeEssence * Cultivation.IGuEssenceStock.UnitsPerEssence))
+            {
+                reason = "The blessed land ledger could not hold the starting green grape essence.";
+                return false;
+            }
             if (springReserveProvider != null)
             {
                 int reserve = springReserveProvider(formation.Grade);
@@ -132,7 +143,7 @@ namespace ProjectGu.Immortal
                 record.Parent = parent;
                 byAddress[parent.Tile] = record;
                 parent.SetFaction(record.Owner?.Faction);
-                var map = GenStep_GuImmortalLand.GenerateLand(parent, record.Seed);
+                var map = GenStep_GuImmortalLand.GenerateLand(parent, record.Seed, record.MapSize);
                 GuImmortalMaterialization.ApplyCredits(map, record.Ledger);
                 int now = GenTicks.TicksGame;
                 if (record.Spring is { } spring)

@@ -208,7 +208,7 @@ public sealed partial class LiveLifecycleChecks
     private static GuImmortalEnvironmentRecord CreateDeathLand(GuImmortalEnvironments directory, Pawn owner, string scenario)
     {
         var economy = DefDatabase<GuImmortalEconomyDef>.GetNamed("GU_ImmortalEconomy");
-        var formation = new GuImmortalFormation(GenText.StableStringHash(scenario), GuImmortalGrade.Low, 1, 2);
+        var formation = new GuImmortalFormation(GenText.StableStringHash(scenario), GuImmortalGrade.Low, 1, 1.5);
         Check(directory.TryCreate(owner, formation, economy.ProvisionalSpringReserve, out var land, out var reason), reason);
         return (GuImmortalEnvironmentRecord)land;
     }

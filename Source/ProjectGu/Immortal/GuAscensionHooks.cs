@@ -54,7 +54,7 @@ namespace ProjectGu.Immortal
                 __result = (__result + "\n" + session.InspectLabel).TrimStart();
         }
 
-        // S3 will transfer custody. Until then keep the canonical held records on the exact shattered aperture.
+        // Hold the exact mortal claims through the shattered-aperture gap until outcome custody commits.
         private static bool BeforeApertureReconciliation(GuRecord record, Pawn host) =>
             record.ContainerKind != GuContainerKind.MortalAperture
             || GuImmortalEnvironments.Instance?.AscensionFor(host) is not { ApertureDestroyed: true, ApertureId: { } apertureId }

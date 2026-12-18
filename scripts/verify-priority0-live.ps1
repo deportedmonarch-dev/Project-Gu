@@ -22,6 +22,9 @@ param(
     [switch]$ImmortalFoundationDeath,
     [switch]$ImmortalFoundationReadiness,
     [switch]$ImmortalFoundationAscension,
+    [switch]$ImmortalFoundationAscensionSuccess,
+    [string]$AscensionLegacySave,
+    [string]$AscensionLegacySha256,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -139,6 +142,12 @@ if ($ImmortalFoundationAscension -and ($profiles.Count -ne 1 -or $profiles[0] -n
     $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or
     $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or $ImmortalFoundationReadiness)) {
     throw 'ImmortalFoundationAscension requires its own rendered ImmortalFoundation run.'
+}
+if ($ImmortalFoundationAscensionSuccess -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or !$Rendered -or
+    $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight -or
+    $ImmortalFoundationDeath -or $ImmortalFoundationReadiness -or $ImmortalFoundationAscension -or !$AscensionLegacySave -or
+    $AscensionLegacySha256 -notmatch '^[A-Fa-f0-9]{64}$')) {
+    throw 'ImmortalFoundationAscensionSuccess requires its own rendered ImmortalFoundation run and a SHA-256 pinned pre-I-1b land save.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -423,6 +432,10 @@ Measure-Phase 'sourcePreflight' {
         if (!$source.IsReadOnly) { throw "The archived immortal migration fixture must be read-only: $fixture" }
         $script:immortalLegacySource = $source.FullName
         $expected.Add($immortalLegacySource, $rows[0].Matches[0].Groups[1].Value)
+    }
+    if ($ImmortalFoundationAscensionSuccess) {
+        $script:immortalLegacySource = (Resolve-Path -LiteralPath $AscensionLegacySave).Path
+        $expected.Add($immortalLegacySource, $AscensionLegacySha256)
     }
     if ($V1Manifest) {
         $manifestPath = (Resolve-Path -LiteralPath $V1Manifest).Path
@@ -1107,6 +1120,22 @@ Measure-Phase 'planning' {
                 $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
                 Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
                 Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
+            } elseif ($ImmortalFoundationAscensionSuccess) {
+                foreach ($grade in 'low', 'medium', 'high') {
+                    $gradeData = Join-Path $testRoot "ImmortalAscension-$grade"
+                    New-ProfileConfig $gradeData $name
+                    $gradeUnit = New-Unit "ImmortalAscension-$grade" $gradeData "PASS $grade ascension and fresh-process reload. Evidence in $gradeData"
+                    Add-Launch $gradeUnit "ascension-success-$grade" $true ($grade -eq 'medium') "-guclanstart -guimmortalfoundation=ascension-success-$grade"
+                    if ($grade -eq 'low') {
+                        Add-Launch $gradeUnit 'ascension-success-resume' $false $false '-guclanstart -guimmortalfoundation=ascension-success-resume'
+                    }
+                    Add-Launch $gradeUnit 'ascension-success-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-success-reload'
+                }
+                $saveFolder = Join-Path $saveData 'Saves'
+                New-Item -ItemType Directory -Path $saveFolder | Out-Null
+                Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
+                $legacy = New-Unit 'ImmortalAscension-Legacy' $saveData "PASS pre-I-1b land reload. Evidence in $saveData"
+                Add-Launch $legacy 'ascension-land-legacy' $false $false '-guimmortalfoundation=ascension-land-legacy'
             } elseif ($ImmortalFoundationAscension) {
                 $unit = New-Unit $name $saveData "PASS $name ascension lifecycle and fresh-process reloads. Evidence in $saveData"
                 Add-Launch $unit 'ascension-prepare' $true $true '-guclanstart -guimmortalfoundation=ascension-prepare'
@@ -1431,9 +1460,11 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
             }
         }
     }
-    if (!$Problem -and $Step.Stage -in @('readiness-visual', 'ascension-prepare')) {
+    if (!$Problem -and $Step.Stage -in @('readiness-visual', 'ascension-prepare', 'ascension-success-medium')) {
         $ascensionScreens = if ($Step.Stage -eq 'readiness-visual') {
             'ascension-ready', 'ascension-lacking', 'ascension-fatal-warning', 'ascension-contributors'
+        } elseif ($Step.Stage -eq 'ascension-success-medium') {
+            'ascension-shattering', 'ascension-balancing', 'ascension-success-letter', 'ascension-success-land'
         } else {
             'ascension-contributors', 'ascension-shattering', 'ascension-balancing'
         }
@@ -1444,14 +1475,14 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
                 break
             }
         }
-        if (!$Problem -and $Step.Stage -eq 'ascension-prepare') {
+        if (!$Problem -and $Step.Stage -ne 'readiness-visual') {
             $evidence = Join-Path $Unit.SaveData 'ascension-evidence'
             New-Item -ItemType Directory -Path $evidence | Out-Null
             foreach ($name in $ascensionScreens) {
                 Copy-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -Destination $evidence
             }
             foreach ($name in 'stdout.txt', 'stderr.txt', 'player.log') {
-                $log = Join-Path $Unit.SaveData "ascension-prepare.$name"
+                $log = Join-Path $Unit.SaveData "$($Step.Stage).$name"
                 if (Test-Path -LiteralPath $log) { Copy-Item -LiteralPath $log -Destination $evidence }
             }
         }
