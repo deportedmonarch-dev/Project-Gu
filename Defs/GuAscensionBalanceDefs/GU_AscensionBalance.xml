@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ProjectGu.Immortal.GuAscensionBalanceDef>
+    <defName>GU_AscensionBalance</defName>
+    <label>ascension balance</label>
+    <!-- S1 provisional availability values. Each record earns half its cap at halfSaturation. -->
+    <sufficientAt>40</sufficientAt>
+    <abundantAt>70</abundantAt>
+    <foundationPerRank>6</foundationPerRank>
+    <foundationPerStage>2</foundationPerStage>
+    <foundationCap>36</foundationCap>
+    <aptitudeWeight>16</aptitudeWeight>
+    <healthWeight>16</healthWeight>
+    <!-- No attainment subsystem yet. All pawns get the same 8-point allowance. -->
+    <neutralAttainment>8</neutralAttainment>
+    <physiqueBonus>15</physiqueBonus>
+    <lifestyleGroupsCounted>2</lifestyleGroupsCounted>
+    <lifestyles>
+      <li>
+        <label>Husbandry</label>
+        <records>
+          <li><record>PlantsHarvested</record><halfSaturation>100</halfSaturation><cap>9</cap></li>
+          <li><record>AnimalsTamed</record><halfSaturation>8</halfSaturation><cap>9</cap></li>
+        </records>
+      </li>
+      <li>
+        <label>Making</label>
+        <records>
+          <li><record>ThingsConstructed</record><halfSaturation>40</halfSaturation><cap>9</cap></li>
+          <li><record>ThingsCrafted</record><halfSaturation>40</halfSaturation><cap>9</cap></li>
+        </records>
+      </li>
+      <li>
+        <label>Study and care</label>
+        <records>
+          <li><record>ResearchPointsResearched</record><halfSaturation>1200</halfSaturation><cap>9</cap></li>
+          <li><record>TimesTendedOther</record><halfSaturation>20</halfSaturation><cap>9</cap></li>
+        </records>
+      </li>
+      <li>
+        <label>Combat</label>
+        <records>
+          <li><record>KillsHumanlikes</record><halfSaturation>10</halfSaturation><cap>9</cap></li>
+          <li><record>PawnsDownedHumanlikes</record><halfSaturation>15</halfSaturation><cap>9</cap></li>
+        </records>
+      </li>
+    </lifestyles>
+
+    <openSky>68</openSky>
+    <constructedRoof>8</constructedRoof>
+    <thickRoof>0</thickRoof>
+    <tileSky>42</tileSky>
+    <tileWeather>5</tileWeather>
+    <clearWeather>12</clearWeather>
+    <precipitationPenalty>12</precipitationPenalty>
+    <temperateHeaven>20</temperateHeaven>
+    <extremeHeaven>8</extremeHeaven>
+    <temperateEarth>25</temperateEarth>
+    <extremeEarth>10</extremeEarth>
+    <unknownBiomeFraction>0.5</unknownBiomeFraction>
+    <tileTerrain>16</tileTerrain>
+    <fertilityForFullTerrain>1</fertilityForFullTerrain>
+    <fertileTerrain>34</fertileTerrain>
+    <floorTerrain>6</floorTerrain>
+    <defaultHilliness>10</defaultHilliness>
+    <smallHills>14</smallHills>
+    <largeHills>18</largeHills>
+    <mountains>21</mountains>
+    <springRadius>8</springRadius>
+    <nearbySpring>25</nearbySpring>
+
+    <imbalanceWeight>0.6</imbalanceWeight>
+    <moderateAt>30</moderateAt>
+    <extremeAt>60</extremeAt>
+    <moderateMaxFailureChance>0.4</moderateMaxFailureChance>
+    <extremeMaxFailureChance>0.9</extremeMaxFailureChance>
+    <extremeMaxDeathChanceOnFailure>0.5</extremeMaxDeathChanceOnFailure>
+    <damageHealthPercentPerPoint>2</damageHealthPercentPerPoint>
+    <damageCap>30</damageCap>
+    <mentalBreakPoints>15</mentalBreakPoints>
+    <mentalBreakCap>30</mentalBreakCap>
+    <physiqueVolatility>30</physiqueVolatility>
+    <grades>
+      <li>
+        <grade>Low</grade><minQuality>1</minQuality><mapSize>50</mapSize><springReserve>20</springReserve>
+        <baseTimeFlow>1.5</baseTimeFlow><essencePerInternalDay>1</essencePerInternalDay><startingGreenGrapeEssence>1</startingGreenGrapeEssence>
+      </li>
+      <li>
+        <grade>Medium</grade><minQuality>40</minQuality><mapSize>60</mapSize><springReserve>40</springReserve>
+        <baseTimeFlow>2</baseTimeFlow><essencePerInternalDay>2</essencePerInternalDay><startingGreenGrapeEssence>2</startingGreenGrapeEssence>
+      </li>
+      <li>
+        <grade>High</grade><minQuality>70</minQuality><mapSize>70</mapSize><springReserve>60</springReserve>
+        <baseTimeFlow>3</baseTimeFlow><essencePerInternalDay>3</essencePerInternalDay><startingGreenGrapeEssence>3</startingGreenGrapeEssence>
+      </li>
+    </grades>
+  </ProjectGu.Immortal.GuAscensionBalanceDef>
+</Defs>

@@ -20,6 +20,7 @@ param(
     [switch]$ImmortalFoundationEconomy,
     [switch]$ImmortalFoundationDaylight,
     [switch]$ImmortalFoundationDeath,
+    [switch]$ImmortalFoundationReadiness,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -127,6 +128,11 @@ if ($ImmortalFoundationDaylight -and ($profiles -notcontains 'ImmortalFoundation
 }
 if ($ImmortalFoundationDeath -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight)) {
     throw 'ImmortalFoundationDeath requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationReadiness -and ($profiles -notcontains 'ImmortalFoundation' -or !$Rendered -or
+    $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or
+    $ImmortalFoundationDaylight -or $ImmortalFoundationDeath)) {
+    throw 'ImmortalFoundationReadiness requires its own rendered ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1095,6 +1101,9 @@ Measure-Phase 'planning' {
                 $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
                 Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
                 Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
+            } elseif ($ImmortalFoundationReadiness) {
+                $unit = New-Unit $name $saveData "PASS $name ascension readiness. Evidence in $saveData"
+                Add-Launch $unit 'readiness-visual' $true $true '-guclanstart -guimmortalfoundation=readiness-visual'
             } elseif ($ImmortalFoundationDeath) {
                 $unit = New-Unit $name $saveData "PASS $name death continuity and fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'death' $true $false '-guclanstart -guimmortalfoundation=death'
@@ -1393,6 +1402,15 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
             }
         }
         foreach ($name in $screenshots) {
+            $image = Get-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -ErrorAction SilentlyContinue
+            if (!$image -or $image.Length -eq 0) {
+                $Problem = "Rendered evidence missing: $name.png. See $($Unit.SaveData)"
+                break
+            }
+        }
+    }
+    if (!$Problem -and $Step.Stage -eq 'readiness-visual') {
+        foreach ($name in 'ascension-ready', 'ascension-lacking', 'ascension-fatal-warning') {
             $image = Get-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -ErrorAction SilentlyContinue
             if (!$image -or $image.Length -eq 0) {
                 $Problem = "Rendered evidence missing: $name.png. See $($Unit.SaveData)"

@@ -45,6 +45,7 @@ public sealed partial class LiveLifecycleChecks
             case "death": Run(PrepareImmortalDeath, "death"); break;
             case "death-reload": Run(VerifyImmortalDeathReload, "death-reload"); break;
             case "death-visual": immortalEnvironmentVisual = ImmortalDeathVisual().GetEnumerator(); break;
+            case "readiness-visual": immortalEnvironmentVisual = ImmortalReadinessVisual().GetEnumerator(); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;

@@ -26,6 +26,7 @@ int samples = args.Contains("--focused") ? 64 : seedRange;
 var root = args[0];
 CultivationFoundationChecks.Run(root);
 ImmortalProductionSettlementChecks.Run();
+AscensionChecks.Run(root);
 var springDef = XDocument.Load(Path.Combine(root, "Defs/ThingDefs/GU_SpiritSpring.xml"));
 var springSettings = springDef.Descendants("li")
     .Single(node => (string)node.Attribute("Class") == "ProjectGu.Springs.CompProperties_GuSpiritSpring");

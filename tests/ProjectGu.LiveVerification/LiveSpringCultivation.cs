@@ -477,12 +477,12 @@ public sealed partial class LiveLifecycleChecks
         foreach (var step in ManualArtVisual()) yield return step;
     }
 
-    private static IEnumerable<Func<bool>> CaptureSpringScreen(string name, int settleFrames = 24)
+    private static IEnumerable<Func<bool>> CaptureSpringScreen(string name, int settleFrames = 24, bool requireOutput = false)
     {
         yield return Frames(settleFrames);
         var file = Path.Combine(GenFilePaths.SaveDataFolderPath, name + ".png");
         ScreenCapture.CaptureScreenshot(file);
-        if (GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")
+        if (requireOutput || GenCommandLine.CommandLineArgPassed("guspringcultivationvisual")
             || GenCommandLine.CommandLineArgPassed("gumanagedproductionvisual")
             || Environment.GetEnvironmentVariable("PROJECTGU_WAIT_FOR_SCREENSHOTS") == "1")
         {
