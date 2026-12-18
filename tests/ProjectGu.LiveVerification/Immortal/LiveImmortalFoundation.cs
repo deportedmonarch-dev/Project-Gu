@@ -34,6 +34,8 @@ public sealed partial class LiveLifecycleChecks
             case "environment-reload": Run(VerifyImmortalEnvironmentReload, "environment-reload"); break;
             case "environment-visual": immortalEnvironmentVisual = ImmortalEnvironmentVisual().GetEnumerator(); break;
             case "environment-retracted": Run(VerifyImmortalRetractionReload, "environment-retracted"); break;
+            case "usability": immortalEnvironmentVisual = ImmortalUsability().GetEnumerator(); break;
+            case "usability-reload": immortalEnvironmentVisual = ImmortalUsabilityReload().GetEnumerator(); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;

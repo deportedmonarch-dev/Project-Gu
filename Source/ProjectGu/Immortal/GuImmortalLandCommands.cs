@@ -13,6 +13,8 @@ namespace ProjectGu.Immortal
 
     internal static class GuImmortalLandCommands
     {
+        private const string NoInsideCell = "Clear a cell near the center of the blessed land for the inside entrance.";
+
         internal readonly record struct Availability(bool Loaded, bool StandingOwner, bool Placed, bool HasRoutes,
             bool OnSurface, bool Inside, bool OnSiteMap, bool BesideSite)
         {
@@ -134,6 +136,11 @@ namespace ProjectGu.Immortal
             }
 
             bool placing = action == GuImmortalLandAction.Place;
+            if (!placing && !FindInteriorCell(land.LiveMap).IsValid)
+            {
+                Reject(NoInsideCell);
+                return;
+            }
             var anchor = placing ? null : land.PlacementAnchor;
             var map = anchor?.Map ?? land.Owner.Map;
             CameraJumper.TryJump(anchor?.Cell ?? land.Owner.Position, map, CameraJumper.MovementMode.Cut);
@@ -191,15 +198,22 @@ namespace ProjectGu.Immortal
                 Reject("Materialize the blessed land to use physical access.");
                 return;
             }
-            foreach (var candidate in GenRadial.RadialCellsAround(inside.Center, 8, true))
+            var candidate = FindInteriorCell(inside);
+            if (!candidate.IsValid)
             {
-                if (!GuImmortalEnvironments.CanBuildEndpoint(inside, candidate)) continue;
-                var entrance = new GuImmortalEntrance(operation.Value, outside, candidate);
-                var result = environments.OpenEntrance(operation, land.Id, land.Owner, entrance);
-                Report(result, "Blessed land entrance opened.", new LookTargets(new GlobalTargetInfo(cell, map), new GlobalTargetInfo(candidate, inside)));
+                Reject(NoInsideCell);
                 return;
             }
-            Reject("Clear a cell near the center of the blessed land for the inside entrance.");
+            var entrance = new GuImmortalEntrance(operation.Value, outside, candidate);
+            var opened = environments.OpenEntrance(operation, land.Id, land.Owner, entrance);
+            Report(opened, "Blessed land entrance opened.", new LookTargets(new GlobalTargetInfo(cell, map), new GlobalTargetInfo(candidate, inside)));
+        }
+
+        private static IntVec3 FindInteriorCell(Map map)
+        {
+            foreach (var cell in GenRadial.RadialCellsAround(map.Center, 8, true))
+                if (GuImmortalEnvironments.CanBuildEndpoint(map, cell)) return cell;
+            return IntVec3.Invalid;
         }
 
         internal static LookTargets InteriorTarget(GuImmortalEnvironmentRecord land) => new(land.LiveMap.Center, land.LiveMap);

@@ -13,7 +13,9 @@ namespace ProjectGu.Immortal
             string location = land.PlacedSite is { Spawned: true } site
                 ? $"Placed at {Location(land.PlacementAnchor?.Map, site.Tile, land.PlacementAnchor?.Cell)}"
                 : $"Carried · {OwnerLocation(land.Owner)}";
-            return $"{location}\n{(land.LiveMap == null ? "Abstract" : "Materialized")} · Entrance {(FirstOpenRoute(land) == null ? "closed" : "open")}";
+            string representation = land.Representation == GuImmortalRepresentation.Abstract ? "Abstract"
+                : land.LiveMap == null ? "Materialized (map unavailable)" : "Materialized";
+            return $"{location}\n{representation} · Entrance {(FirstOpenRoute(land) == null ? "closed" : "open")}";
         }
 
         internal static string EndLocations(GuImmortalRoute route) =>
@@ -54,7 +56,7 @@ namespace ProjectGu.Immortal
                 Add("Jump to placed site", () => CameraJumper.TryJumpAndSelect(site));
             if (land.LiveMap is { } map)
                 Add("Jump to land interior", () => GuImmortalRemoteView.Open(land, map));
-            else Add("View abstract land", () => GuImmortalRemoteView.Open(land, null));
+            else Add("View land details", () => GuImmortalRemoteView.Open(land, null));
             foreach (var route in land.Routes)
             {
                 if (!route.IsOpen(land)) continue;
@@ -74,7 +76,7 @@ namespace ProjectGu.Immortal
                 ? new FloatMenuOption(label, () => { beforeAction?.Invoke(); run(); })
                 : new FloatMenuOption($"{label} ({refusal})", null));
 
-            if (!state.Loaded) Add("Materialize", () => GuImmortalLandCommands.Materialize(land));
+            if (land.Representation == GuImmortalRepresentation.Abstract) Add("Materialize", () => GuImmortalLandCommands.Materialize(land));
             var placement = state.Placed ? GuImmortalLandAction.Retract : GuImmortalLandAction.Place;
             Add(GuImmortalLandCommands.Label(placement), () =>
             {
