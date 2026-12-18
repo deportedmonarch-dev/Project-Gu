@@ -36,6 +36,7 @@ public sealed partial class LiveLifecycleChecks
             case "environment-retracted": Run(VerifyImmortalRetractionReload, "environment-retracted"); break;
             case "economy": Run(PrepareImmortalEconomy, "economy"); break;
             case "economy-reload": Run(VerifyImmortalEconomyReload, "economy-reload"); break;
+            case "economy-visual": immortalEnvironmentVisual = ImmortalEconomyVisual().GetEnumerator(); break;
             case "economy-legacy-prepare": Run(PrepareLegacyImmortalEconomy, "economy-legacy-prepare"); break;
             case "economy-legacy-reload": Run(VerifyLegacyImmortalEconomy, "economy-legacy-reload"); break;
             case "daylight": Run(PrepareImmortalDaylight, "daylight"); break;

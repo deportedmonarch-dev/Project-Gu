@@ -16,7 +16,7 @@ public sealed partial class LiveLifecycleChecks
         double Progress, long Stock, long Available, long Accrued, long Overflow);
     private sealed record SpringSnapshot(GuProductionPath Path, int Watermark, double Progress,
         int Reserve, int Stored, int Produced, long Lost);
-    private sealed record EconomyCensus(EconomySnapshot Essence, SpringSnapshot Spring);
+    private sealed record EconomyCensus(EconomySnapshot Essence, SpringSnapshot Spring, GuImmortalClock Clock);
 
     private static void PrepareImmortalEconomy()
     {
@@ -26,6 +26,8 @@ public sealed partial class LiveLifecycleChecks
         Find.TickManager.DebugSetTicksGame(now);
         foreach (var land in lands)
         {
+            Check(land.Clock == new GuImmortalClock(2, 2d * (GenDate.TicksPerDay * 31 + GenDate.TicksPerDay / 4), now),
+                "Loaded and abstract lands count the same elapsed internal time at twice the outside rate.");
             Check(GuImmortalEnvironments.SettleEconomy(land, now, out var reason), reason);
             var essence = land.EssenceProduction;
             Check(essence.TotalUnits == 60 * ImmortalEssenceUnit && essence.LifetimeAccrued == 60 * ImmortalEssenceUnit
@@ -47,7 +49,7 @@ public sealed partial class LiveLifecycleChecks
         }
 
         File.WriteAllText(ImmortalEconomyCensus, JsonSerializer.Serialize(
-            lands.Select(land => new EconomyCensus(SnapshotEconomy(land), SnapshotSpring(land)))));
+            lands.Select(land => new EconomyCensus(SnapshotEconomy(land), SnapshotSpring(land), land.Clock))));
         GameDataSaveLoader.SaveGame(SaveName);
     }
 
@@ -60,6 +62,7 @@ public sealed partial class LiveLifecycleChecks
             var land = directory.Record(new(expected.Essence.Land));
             Check(land != null && SnapshotEconomy(land) == expected.Essence,
                 "The fresh process restores the stock, reserved essence, partial cycle, watermark and lost output.");
+            Check(land.Clock == expected.Clock, "Fresh load restores the elapsed internal clock.");
             Check(GuImmortalEnvironments.SettleEconomy(land, expected.Essence.Watermark, out var reason)
                 && SnapshotEconomy(land) == expected.Essence, reason ?? "Replaying the saved watermark changes nothing.");
             Check(SnapshotSpring(land) == expected.Spring
@@ -70,12 +73,14 @@ public sealed partial class LiveLifecycleChecks
         var abstractLand = directory.Records.Single(land => land.Representation == GuImmortalRepresentation.Abstract);
         Check(GuImmortalEnvironments.SettleEconomy(abstractLand, GenTicks.TicksGame, out var settleReason), settleReason);
         var before = SnapshotEconomy(abstractLand);
+        var clockBefore = abstractLand.Clock;
         var springBefore = SnapshotSpring(abstractLand);
         directory.LoadedAllowance = 2;
         VerifyRejectedSpringMaterialization(directory, abstractLand, springBefore);
         Check(directory.TryMaterialize(abstractLand, out var refusal), refusal);
         Check(SnapshotEconomy(abstractLand) == before with { Representation = GuImmortalRepresentation.Loaded },
             "Materialization preserves the accounting and does not credit output twice.");
+        Check(abstractLand.Clock == clockBefore, "Materialization preserves the elapsed internal clock.");
         Check(SnapshotSpring(abstractLand) == springBefore with { Path = GuProductionPath.Native },
             "Materialization changes the spring path at the settled watermark and keeps fractional progress.");
         VerifyBlessedSpringHarvest(abstractLand);
@@ -121,10 +126,7 @@ public sealed partial class LiveLifecycleChecks
         var workingCell = anchor.OccupiedRect().ExpandedBy(1).EdgeCells.First(cell =>
             cell.Standable(map) && cell.GetThingList(map).Count == 0);
         GenSpawn.Spawn(worker, workingCell, map);
-        var option = anchor.TryGetComp<CompGuBlessedLandSpring>().CompFloatMenuOptions(worker)
-            .SingleOrDefault(entry => entry.Label == "Harvest primeval stones");
-        Check(option?.action != null, "A standing colony worker can order the native harvest job.");
-        option.action();
+        OrderBlessedSpringHarvest(anchor, worker);
         AdvanceEnvironmentUntil(() => spring.StoredStones == 0, 1000, "The worker harvested the twelve paid stones.");
 
         var def = DefDatabase<ThingDef>.GetNamed("GU_PrimevalStone");
@@ -139,6 +141,14 @@ public sealed partial class LiveLifecycleChecks
         Check(spring.StoredStones == 9 && spring.LifetimeProduced == 40 && spring.LostStones == 19
             && spring.ReadState().FractionalCycles == 0,
             "The loaded spring restocks after harvest, conserves the finite reserve and discards unfunded time.");
+    }
+
+    private static void OrderBlessedSpringHarvest(Thing anchor, Pawn worker)
+    {
+        var option = anchor.TryGetComp<CompGuBlessedLandSpring>().CompFloatMenuOptions(worker)
+            .SingleOrDefault(entry => entry.Label == "Harvest primeval stones");
+        Check(option?.action != null, "A standing colony worker can order the native harvest job.");
+        option.action();
     }
 
     private static void PrepareLegacyImmortalEconomy()

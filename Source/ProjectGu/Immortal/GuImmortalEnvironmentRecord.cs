@@ -47,7 +47,7 @@ namespace ProjectGu.Immortal
         public int Seed => seed;
         public GuImmortalGrade Grade => grade;
         public double Condition => condition;
-        public GuImmortalClock Clock => new(timeRatio, internalTicks, outsideTick);
+        public GuImmortalClock Clock => ReadClock(GenTicks.TicksGame);
         public IGuImmortalLedger Ledger => ledger;
         public IReadOnlyDictionary<string, long> DaoMarks => daoView ??= new(daoMarks);
         public GuImmortalRepresentation Representation => representation;
@@ -83,10 +83,17 @@ namespace ProjectGu.Immortal
 
         internal void CompleteMaterialization(int now)
         {
-            internalTicks += Math.Max(0L, (long)now - outsideTick) * timeRatio;
-            outsideTick = now;
+            var clock = ReadClock(now);
+            internalTicks = clock.InternalElapsedTicks;
+            outsideTick = clock.LastOutsideTick;
             representation = GuImmortalRepresentation.Loaded;
             Materializing = false;
+        }
+
+        private GuImmortalClock ReadClock(int now)
+        {
+            int through = Math.Max(now, outsideTick);
+            return new(timeRatio, internalTicks + ((long)through - outsideTick) * timeRatio, through);
         }
 
         public void ExposeData()
