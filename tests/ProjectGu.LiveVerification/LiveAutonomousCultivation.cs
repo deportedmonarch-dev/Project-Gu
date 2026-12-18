@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using ProjectGu;
 using ProjectGu.Clan;
 using ProjectGu.Cultivation;
@@ -198,6 +200,8 @@ public sealed partial class LiveLifecycleChecks
 
     private static IEnumerable<Func<bool>> RequiredAutonomousCultivationShot(string name)
     {
+        float requestedAt = UnityEngine.Time.realtimeSinceStartup;
+        Note($"Capture request {name}: {AutonomousCultivationCaptureState()}");
         foreach (var wait in Shot(name)) yield return wait;
 
         string path = Path.Combine(ShotFolder, name + ".png");
@@ -205,6 +209,28 @@ public sealed partial class LiveLifecycleChecks
         // Unity writes the screenshot asynchronously after the frame is rendered.
         float deadline = UnityEngine.Time.realtimeSinceStartup + 2f;
         yield return () => HasImage() || UnityEngine.Time.realtimeSinceStartup >= deadline;
-        Check(HasImage(), $"Autonomous cultivation screenshot missing or empty: {path}");
+        bool written = HasImage();
+        float elapsed = UnityEngine.Time.realtimeSinceStartup - requestedAt;
+        Note($"Capture result {name}: written={written}, elapsed={elapsed:F2}s, {AutonomousCultivationCaptureState()}");
+        Check(written, $"Autonomous cultivation screenshot missing or empty: {path}");
     }
+
+    private static string AutonomousCultivationCaptureState()
+    {
+        string screen = $"screen={UnityEngine.Screen.width}x{UnityEngine.Screen.height}, "
+            + $"screenMode={UnityEngine.Screen.fullScreenMode}, runInBackground={Prefs.RunInBackground}";
+        if (!OperatingSystem.IsWindows()) return screen;
+
+        using var process = Process.GetCurrentProcess();
+        IntPtr window = process.MainWindowHandle;
+        return $"{screen}, windowFound={window != IntPtr.Zero}, foreground={window != IntPtr.Zero && window == GetForegroundWindow()}, "
+            + $"minimized={window != IntPtr.Zero && IsIconic(window)}";
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsIconic(IntPtr window);
 }
