@@ -13,6 +13,7 @@ namespace ProjectGu.Immortal
     {
         private const int DefaultAllowance = 2;
         private readonly Dictionary<GuImmortalEnvironmentId, GuImmortalEnvironmentRecord> byId = new();
+        private readonly Dictionary<PlanetTile, GuImmortalEnvironmentRecord> byAddress = new();
         private readonly Dictionary<string, GuImmortalEnvironmentRecord> byOwner = new(StringComparer.Ordinal);
         private readonly GuImmortalAddressAllocator addresses = new();
         private List<GuImmortalEnvironmentRecord> records = new();
@@ -35,6 +36,7 @@ namespace ProjectGu.Immortal
         public IGuImmortalEnvironment Find(GuImmortalEnvironmentId environment) => byId.GetValueOrDefault(environment);
         public IGuImmortalEnvironment FindOwnedBy(Pawn owner) => owner == null ? null : byOwner.GetValueOrDefault(owner.GetUniqueLoadID());
         internal GuImmortalEnvironmentRecord Record(GuImmortalEnvironmentId id) => byId.GetValueOrDefault(id);
+        internal GuImmortalEnvironmentRecord RecordAt(PlanetTile address) => byAddress.GetValueOrDefault(address);
 
         public bool TryCreate(Pawn owner, GuImmortalFormation formation, out IGuImmortalEnvironment environment, out string reason) =>
             TryCreate(owner, formation, null, out environment, out reason);
@@ -127,6 +129,7 @@ namespace ProjectGu.Immortal
                     return false;
                 }
                 record.Parent = parent;
+                byAddress[parent.Tile] = record;
                 parent.SetFaction(record.Owner?.Faction);
                 var map = GenStep_GuImmortalLand.GenerateLand(parent, record.Seed);
                 GuImmortalMaterialization.ApplyCredits(map, record.Ledger);
@@ -149,7 +152,11 @@ namespace ProjectGu.Immortal
                 attachedSpring?.DetachRejectedAnchor();
                 if (record.Parent?.Map is { } map && !map.mapPawns.AllPawns.Any())
                     GuUndergroundLifecycleGuards.CleanupRejectedLevel(record.Parent);
-                if (record.Parent?.Destroyed == true) record.Parent = null;
+                if (record.Parent?.Destroyed == true)
+                {
+                    byAddress.Remove(record.Parent.Tile);
+                    record.Parent = null;
+                }
                 return false;
             }
             finally
@@ -212,11 +219,13 @@ namespace ProjectGu.Immortal
         private void RebuildIndex()
         {
             byId.Clear();
+            byAddress.Clear();
             byOwner.Clear();
             foreach (var record in records)
             {
                 if (record == null || string.IsNullOrEmpty(record.Id.Value) || !byId.TryAdd(record.Id, record))
                     continue;
+                if (record.Parent is { } parent) byAddress.TryAdd(parent.Tile, record);
                 if (!string.IsNullOrEmpty(record.OwnerId)) byOwner.TryAdd(record.OwnerId, record);
             }
         }

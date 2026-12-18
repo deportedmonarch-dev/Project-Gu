@@ -14,6 +14,20 @@ public sealed partial class LiveLifecycleChecks
     {
         var land = CreateEconomyFixtureLands(new(2267, GuImmortalGrade.Low, 1, 2))
             .Single(entry => entry.Representation == GuImmortalRepresentation.Loaded);
+        var address = land.LiveMap.Tile;
+        float longitude = Find.WorldGrid.LongLatOf(address).x;
+        int fallbackNoon = GenTicks.TicksAbs - GenDate.DayTick(GenTicks.TicksAbs, longitude) + GenDate.TicksPerDay / 2;
+        Check(GenLocalDate.DayTick(land.LiveMap) == GenDate.DayTick(GenTicks.TicksAbs, longitude)
+            && Enumerable.Range(0, 4).All(quarter =>
+            {
+                int noon = fallbackNoon + quarter * 15 * GenDate.TicksPerDay;
+                return GenCelestial.CelestialSunGlow(address, noon) > 0.8f
+                    && GenCelestial.CelestialSunGlow(address, noon + GenDate.TicksPerDay / 2) < 0.15f;
+            }),
+            "An unplaced land keeps its address longitude and a day-night cycle in every quadrum.");
+        var owner = land.Owner;
+        var anchor = new GuImmortalMapAnchor(owner.Map, Near(owner.Map, owner.Position, 1.5f));
+        RequireTransfer(GuImmortalEnvironments.Instance.Place(new("daylight-place"), land.Id, owner, anchor.Location));
         MeasureImmortalDaylight(land, "fresh");
         GameDataSaveLoader.SaveGame(SaveName);
     }
@@ -33,10 +47,15 @@ public sealed partial class LiveLifecycleChecks
             .Single(entry => entry.Representation == GuImmortalRepresentation.Loaded);
         var map = land.LiveMap;
         var surface = land.Owner.Map;
-        int windows = Find.WindowStack.Count;
+        CameraJumper.TryJump(surface.Center, surface, CameraJumper.MovementMode.Cut);
+        Check(Find.CurrentMap == surface, "The remote view starts on the surface.");
+        var dialogs = Find.WindowStack.Windows.OfType<Dialog_MessageBox>().ToArray();
         GuImmortalRemoteView.Open(land, map);
         yield return Frames(30);
-        Check(Find.CurrentMap == map && Find.WindowStack.Count == windows, "Remote opening selects the interior without an overlay window.");
+        Check(Find.CurrentMap == map && land.Owner.Map == surface,
+            "Remote viewing switches to the interior while the owner remains outside.");
+        Check(!Find.WindowStack.Windows.OfType<Dialog_MessageBox>().Except(dialogs).Any(),
+            "Remote viewing a loaded interior opens no overview dialog.");
         var camera = Find.CameraDriver.MapPosition;
         Check((camera - map.Center).LengthHorizontal < 3, "Remote opening centers the camera on the interior.");
         ReportDaylightView("remote opening", map, surface);
@@ -44,15 +63,17 @@ public sealed partial class LiveLifecycleChecks
         map.weatherManager.TransitionTo(WeatherDefOf.Clear);
         map.weatherManager.curWeatherAge = (int)WeatherManager.TransitionTicks;
 
-        foreach (var (clock, hour, label) in new[] { (surface, 8, "colony-morning"), (surface, 12, "colony-noon"),
-                     (map, 12, "noon"), (map, 0, "midnight") })
+        foreach (var (hour, label, lit) in new[] { (8, "colony-morning", true), (0, "colony-midnight", false) })
         {
             // Aim for the middle of the hour so a time-zone conversion at its boundary cannot shift it back.
             int localTick = hour * GenDate.TicksPerHour + GenDate.TicksPerHour / 2;
-            int wait = (localTick - GenLocalDate.DayTick(clock) + GenDate.TicksPerDay) % GenDate.TicksPerDay;
+            int wait = (localTick - GenLocalDate.DayTick(surface) + GenDate.TicksPerDay) % GenDate.TicksPerDay;
             Find.TickManager.DebugSetTicksGame(GenTicks.TicksGame + wait);
             yield return Frames(30);
-            Check(GenLocalDate.HourOfDay(clock) == hour, $"The {label} capture uses the intended local hour.");
+            Check(GenLocalDate.HourOfDay(surface) == hour && GenLocalDate.HourOfDay(map) == hour,
+                $"The {label} capture uses the same local hour on both maps.");
+            Check(lit ? map.skyManager.CurSkyGlow > 0.8f : map.skyManager.CurSkyGlow < 0.15f,
+                $"The interior has the expected sky glow at {label}.");
             ReportDaylightView(label, map, surface);
             string path = Path.Combine(GenFilePaths.SaveDataFolderPath, $"immortal-daylight-{label}.png");
             ScreenCapture.CaptureScreenshot(path);
@@ -77,6 +98,8 @@ public sealed partial class LiveLifecycleChecks
         var map = land.LiveMap;
         var surface = land.Owner.Map;
         Check(map != null && surface != null && map != surface, "Measure an interior with its owner outside.");
+        Check(land.PlacementAnchor?.Location.Tile == surface.Tile && map.Tile != surface.Tile,
+            "The placed land retains its distinct address and surface anchor.");
         var address = Find.WorldGrid.LongLatOf(map.Tile);
         var reference = Find.WorldGrid.LongLatOf(surface.Tile);
         var counter = map.GetComponent<ImmortalDaylightTickCounter>();
@@ -102,8 +125,16 @@ public sealed partial class LiveLifecycleChecks
         var seasonalPeaks = Enumerable.Range(0, 4).Select(quarter =>
         {
             int start = dayStartAbs + quarter * 15 * GenDate.TicksPerDay;
-            return Enumerable.Range(0, 24)
-                .Max(hour => GenCelestial.CelestialSunGlow(map.Tile, start + hour * GenDate.TicksPerHour));
+            float peak = 0f;
+            for (int hour = 0; hour < 24; hour++)
+            {
+                int tick = start + hour * GenDate.TicksPerHour;
+                float sunGlow = GenCelestial.CelestialSunGlow(map, tick);
+                Check(Mathf.Approximately(sunGlow, GenCelestial.CelestialSunGlow(surface, tick)),
+                    "The interior follows the surface sun in every quadrum.");
+                peak = Mathf.Max(peak, sunGlow);
+            }
+            return peak;
         }).ToArray();
         string report = JsonSerializer.Serialize(new
         {
@@ -115,6 +146,10 @@ public sealed partial class LiveLifecycleChecks
         Report(FormattableString.Invariant($"Daylight {phase}: address ({address.x:F2}, {address.y:F2}), surface ({reference.x:F2}, {reference.y:F2}), sun {samples.Min(s => s.SunGlow):F3}–{samples.Max(s => s.SunGlow):F3}, sky {samples.Min(s => s.SkyGlow):F3}–{samples.Max(s => s.SkyGlow):F3}, native ticks {samples[^1].MapTicks}, essence watermark {samples[0].EssenceWatermark}–{samples[^1].EssenceWatermark}, essence units {samples[0].EssenceUnits}–{samples[^1].EssenceUnits}."));
         Check(samples[^1].MapTicks == GenDate.TicksPerDay && samples.Select(sample => sample.Hour).Distinct().Count() == 24,
             "The loaded map ticks once per outside tick and its native local clock advances all day.");
+        Check(samples.All(sample => sample.Hour == sample.SurfaceHour && Mathf.Approximately(sample.SunGlow, sample.SurfaceSunGlow))
+            && GenLocalDate.DayTick(map) == GenLocalDate.DayTick(surface)
+            && GenLocalDate.DayOfYear(map) == GenLocalDate.DayOfYear(surface),
+            "The placed land shares the surface clock and sun across the measured day.");
         Check(samples[^1].EssenceWatermark > samples[0].EssenceWatermark && samples[^1].EssenceUnits > samples[0].EssenceUnits,
             "The I-1d production clock settles and accrues essence during the measured day.");
     }
