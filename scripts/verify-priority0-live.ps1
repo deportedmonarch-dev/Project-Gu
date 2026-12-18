@@ -18,6 +18,7 @@ param(
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
     [switch]$ImmortalFoundationEconomy,
+    [switch]$ImmortalFoundationDaylight,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -119,6 +120,9 @@ if ($ImmortalFoundationEnvironment -and ($profiles -notcontains 'ImmortalFoundat
 }
 if ($ImmortalFoundationEconomy -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment)) {
     throw 'ImmortalFoundationEconomy requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationDaylight -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy)) {
+    throw 'ImmortalFoundationDaylight requires its own ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1087,6 +1091,11 @@ Measure-Phase 'planning' {
                 $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
                 Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
                 Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
+            } elseif ($ImmortalFoundationDaylight) {
+                $unit = New-Unit $name $saveData "PASS $name daylight and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'daylight' $true $false '-guclanstart -guimmortalfoundation=daylight'
+                Add-Launch $unit 'daylight-reload' $false $false '-guclanstart -guimmortalfoundation=daylight-reload'
+                if ($Rendered) { Add-Launch $unit 'daylight-visual' $false $true '-guclanstart -guimmortalfoundation=daylight-visual' }
             } elseif ($ImmortalFoundationEconomy) {
                 $unit = New-Unit $name $saveData "PASS $name internal economy and fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'

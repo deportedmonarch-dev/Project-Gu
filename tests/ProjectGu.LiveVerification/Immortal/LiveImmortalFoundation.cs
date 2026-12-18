@@ -38,6 +38,9 @@ public sealed partial class LiveLifecycleChecks
             case "economy-reload": Run(VerifyImmortalEconomyReload, "economy-reload"); break;
             case "economy-legacy-prepare": Run(PrepareLegacyImmortalEconomy, "economy-legacy-prepare"); break;
             case "economy-legacy-reload": Run(VerifyLegacyImmortalEconomy, "economy-legacy-reload"); break;
+            case "daylight": Run(PrepareImmortalDaylight, "daylight"); break;
+            case "daylight-reload": Run(VerifyImmortalDaylightReload, "daylight-reload"); break;
+            case "daylight-visual": immortalEnvironmentVisual = ImmortalDaylightVisual().GetEnumerator(); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;

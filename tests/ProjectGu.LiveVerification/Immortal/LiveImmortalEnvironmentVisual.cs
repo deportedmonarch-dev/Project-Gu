@@ -14,11 +14,11 @@ public sealed partial class LiveLifecycleChecks
         {
             if (immortalEnvironmentVisual.Current is { } wait && !wait()) return;
             if (immortalEnvironmentVisual.MoveNext()) return;
-            Report("PASS environment-visual");
+            Report($"PASS {ImmortalFoundationStage}");
         }
         catch (Exception error)
         {
-            Report($"FAIL environment-visual {error}");
+            Report($"FAIL {ImmortalFoundationStage} {error}");
         }
         immortalEnvironmentVisual.Dispose();
         immortalEnvironmentVisual = null;
