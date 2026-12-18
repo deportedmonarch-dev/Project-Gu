@@ -8,8 +8,8 @@ namespace ProjectGu.Immortal
 {
     public sealed class Building_GuImmortalEntrance : Building
     {
-        private static readonly Vector3 CaveRopeDrawOffset = new(0f, 1f, 1f);
-        private Graphic caveRopeGraphic;
+        private const string OpenHatchTexture = "Things/Building/AncientHatch/AncientHatch_Open";
+        private Graphic openHatchGraphic;
         private string environmentId;
         private string entranceId;
         private bool inbound;
@@ -21,11 +21,15 @@ namespace ProjectGu.Immortal
         internal GuImmortalEnvironmentRecord Land => GuImmortalEnvironments.Instance?.Record(EnvironmentId);
         public override string LabelNoCount => inbound ? base.LabelNoCount : "blessed land exit";
 
-        protected override void DrawAt(Vector3 drawLoc, bool flip = false)
+        public override Graphic Graphic => ModsConfig.OdysseyActive
+            ? openHatchGraphic ??= GraphicDatabase.Get<Graphic_Single>(
+                OpenHatchTexture, ShaderDatabase.Cutout, def.graphicData.drawSize, Color.white)
+            : base.Graphic;
+
+        public override void DrawGUIOverlay()
         {
-            caveRopeGraphic ??= GraphicDatabase.Get<Graphic_Single_AgeSecs>(
-                def.graphicData.texPath, ShaderDatabase.CaveExitRope, def.graphicData.drawSize, Color.white);
-            caveRopeGraphic.Draw(drawLoc + CaveRopeDrawOffset, Rot4.North, this);
+            base.DrawGUIOverlay();
+            GenMapUI.DrawThingLabel(GenMapUI.LabelDrawPosFor(this, -1.1f), LabelCap, GenMapUI.DefaultThingLabelColor);
         }
 
         public override string GetInspectString()

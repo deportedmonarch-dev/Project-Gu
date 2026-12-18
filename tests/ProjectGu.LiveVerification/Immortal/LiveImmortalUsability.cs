@@ -68,10 +68,12 @@ public sealed partial class LiveLifecycleChecks
             usabilityClick = true;
             yield return Frames(16);
             Check(!usabilityClick && targeter.IsTargeting && land.PlacedSite == null, "An occupied cell is refused and targeting remains active.");
-            foreach (var wait in ImmortalUsabilityShot("target-refused")) yield return wait;
+            if (!visualOnly)
+                foreach (var wait in ImmortalUsabilityShot("target-refused")) yield return wait;
 
             usabilityHover = placement;
-            foreach (var wait in ImmortalUsabilityShot("target-accepted")) yield return wait;
+            if (!visualOnly)
+                foreach (var wait in ImmortalUsabilityShot("target-accepted")) yield return wait;
             usabilityClick = true;
             yield return Frames(8);
             Check(!targeter.IsTargeting && land.PlacementAnchor?.Cell == placement && land.PlacedSite.Spawned,
@@ -111,7 +113,8 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.CurrentMap == route.Outside.Map && !Find.Selector.IsSelected(route.Outside)
             && route.Outside.Position.GetThingList(home).Single() == route.Outside,
             "The unselected outside entrance is unobstructed on the viewed map.");
-        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 7f);
+        const float entranceCameraSize = 12f;
+        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, entranceCameraSize);
         foreach (var wait in ImmortalUsabilityShot("entrance-world")) yield return wait;
 
         CameraJumper.TryJumpAndSelect(owner);
@@ -120,16 +123,18 @@ public sealed partial class LiveLifecycleChecks
         int fills = aperture.FillCount;
         yield return Frames(12);
         Check(aperture.FillCount > fills, "The actual Aperture inspection tab renders.");
-        foreach (var wait in ImmortalUsabilityShot("aperture-tab")) yield return wait;
+        if (!visualOnly)
+            foreach (var wait in ImmortalUsabilityShot("aperture-tab")) yield return wait;
 
         DefDatabase<MainButtonDef>.GetNamed("GU_ImmortalLands").Worker.Activate();
         var overview = Find.WindowStack.WindowOfType<Window_GuImmortalLands>();
         Check(overview != null, "The main button opens the oversight window.");
-        foreach (var wait in ImmortalUsabilityShot("global-list")) yield return wait;
+        if (!visualOnly)
+            foreach (var wait in ImmortalUsabilityShot("global-list")) yield return wait;
         overview.Close();
 
         CameraJumper.TryJumpAndSelect(route.Outside);
-        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 7f);
+        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, entranceCameraSize);
         yield return Frames(10);
         Check(Find.CurrentMap == home && Find.Selector.IsSelected(route.Outside), "The outside entrance is selected on the surface.");
         Check(route.Outside.GetInspectString() == state + "\n" + ends, "The entrance inspector uses the same location lines.");

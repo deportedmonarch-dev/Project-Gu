@@ -7,11 +7,12 @@
     <thingClass>ProjectGu.Immortal.Building_GuImmortalEntrance</thingClass>
     <altitudeLayer>BuildingOnTop</altitudeLayer>
     <drawerType>RealtimeOnly</drawerType>
+    <drawGUIOverlay>true</drawGUIOverlay>
     <graphicData>
-      <!-- Use the Core cave rope until dedicated blessed land entrance art is accepted. -->
-      <texPath>Things/Building/Misc/CaveExit/CaveExit_Rope</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
-      <drawSize>(3,3)</drawSize>
+      <!-- Core opening for games without the Odyssey hatch graphic. -->
+      <texPath>Things/Building/Misc/GraveEmpty</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
+      <drawSize>(2,2)</drawSize>
     </graphicData>
     <rotatable>false</rotatable>
     <useHitPoints>false</useHitPoints>
