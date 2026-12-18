@@ -72,6 +72,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
     public override void LoadedGame()
     {
         if (ClanStart) NoteClanLoadedGame();
+        CaptureLoadedAscension();
         if (Hunting || HuntingZones || Hunters) Find.TickManager.Pause();
         pending = LoadedGameCheck;
     }

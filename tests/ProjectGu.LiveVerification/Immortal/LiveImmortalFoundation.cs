@@ -22,7 +22,7 @@ public sealed partial class LiveLifecycleChecks
 
     private static IGuImmortalEnvironments ImmortalDirectory => Current.Game.components.OfType<IGuImmortalEnvironments>().Single();
 
-    private static bool TryRunImmortalFoundation()
+    private bool TryRunImmortalFoundation()
     {
         switch (ImmortalFoundationStage)
         {

@@ -11,6 +11,7 @@ using Verse.AI;
 public sealed partial class LiveLifecycleChecks
 {
     private static string AscensionCensusPath => Path.Combine(GenFilePaths.SaveDataFolderPath, "ascension-session.json");
+    private AscensionCensus loadedAscensionCensus;
 
     private sealed record AscensionCensus(string Pawn, string Attempt, string Map, string Tile, string Cell,
         string Aperture, string ApertureLoadId, AscensionPhase Phase, int Shattering, int Balancing, bool Destroyed,
@@ -38,17 +39,35 @@ public sealed partial class LiveLifecycleChecks
         GameDataSaveLoader.SaveGame(SaveName);
     }
 
-    private static (GuAscensionSession Session, GuRecord Record) ReloadAscension(AscensionPhase phase)
+    private void CaptureLoadedAscension()
+    {
+        if (ImmortalFoundationStage is not ("ascension-shattering-reload" or "ascension-balancing-reload" or "ascension-pending-reload"))
+            return;
+        // Pause-on-load can execute one native tick before the first GameComponentUpdate.
+        var saved = ReadAscensionCensus();
+        var pawn = Find.CurrentMap.mapPawns.FreeColonistsSpawned.SingleOrDefault(candidate => candidate.GetUniqueLoadID() == saved.Pawn);
+        var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
+        var record = IndividualRegistry.Resolve(saved.Gu.Id);
+        if (session != null && record != null)
+            loadedAscensionCensus = AscensionState(session, record);
+    }
+
+    private static AscensionCensus ReadAscensionCensus() =>
+        JsonSerializer.Deserialize<AscensionCensus>(File.ReadAllText(AscensionCensusPath));
+
+    private (GuAscensionSession Session, GuRecord Record) ReloadAscension(AscensionPhase phase)
     {
         Find.TickManager.Pause();
         DisableFixtureAutosave();
         DebugSettings.enableStoryteller = false;
-        var census = JsonSerializer.Deserialize<AscensionCensus>(File.ReadAllText(AscensionCensusPath));
+        var census = ReadAscensionCensus();
+        Check(loadedAscensionCensus == census,
+            $"Fresh-process {phase} census. Expected {JsonSerializer.Serialize(census)}, loaded {JsonSerializer.Serialize(loadedAscensionCensus)}.");
         var pawn = Find.CurrentMap.mapPawns.FreeColonistsSpawned.Single(candidate => candidate.GetUniqueLoadID() == census.Pawn);
         var session = GuImmortalEnvironments.Instance.AscensionFor(pawn);
         var record = IndividualRegistry.Resolve(census.Gu.Id);
-        Check(session != null && record != null && session.Phase == phase && AscensionState(session, record) == census,
-            $"Fresh-process reload preserves all {phase} fields and held Gu custody.");
+        Check(session != null && record != null && session.Phase == phase,
+            $"The loaded {phase} session and held Gu are available for native progression.");
         return (session, record);
     }
 
@@ -98,7 +117,7 @@ public sealed partial class LiveLifecycleChecks
         foreach (var frame in CaptureSpringScreen("ascension-balancing", requireOutput: true)) yield return frame;
     }
 
-    private static void ContinueAscensionShattering()
+    private void ContinueAscensionShattering()
     {
         var (session, record) = ReloadAscension(AscensionPhase.Shattering);
         var pawn = session.Pawn;
@@ -122,7 +141,7 @@ public sealed partial class LiveLifecycleChecks
         SaveAscension(session, record);
     }
 
-    private static void ContinueAscensionBalancing()
+    private void ContinueAscensionBalancing()
     {
         var (session, record) = ReloadAscension(AscensionPhase.Balancing);
         var held = HeldGu(record);
@@ -137,7 +156,7 @@ public sealed partial class LiveLifecycleChecks
         SaveAscension(session, record);
     }
 
-    private static void VerifyPendingAscension()
+    private void VerifyPendingAscension()
     {
         var (session, _) = ReloadAscension(AscensionPhase.Pending);
         var outcome = session.Outcome;

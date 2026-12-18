@@ -5,11 +5,13 @@ Goal: commit Rank 5 Peak ascension from readiness, channel through shattering an
 ## Commits
 
 - Base `81373c5` completed S1. This checkpoint adds S2 lifecycle, the S1 readiness corrections, and checkpoint 2 fixtures.
+- `434dc54` implemented the S2 lifecycle. The follow-up captures the native reload census in `LoadedGame`, before the engine's pause-on-load tick.
 
 ## Verification
 
 - Managed `20261218-134345-track-b-verify` passed with 184 PASS lines. Earlier attempts stopped on log permissions, then managed fixture preferences and pawn equality. The fixture now runs with native Scribe initialization and sessions are indexed by pawn reference.
-- Native T3 all-DLC campaign ID `track-b-i1b-s2-20261218`. Read its run JSON first. Results and export are pending.
+- Native T3 `track-b-i1b-s2-20261218`: rendered stage, economy and death passed. Shattering reload failed the census comparison; balancing and pending reloads were skipped.
+- Native retry `track-b-i1b-s2-20261218-r2`: pending. The assertion reports expected and loaded fields on mismatch.
 
 ## Open issues and next step
 
