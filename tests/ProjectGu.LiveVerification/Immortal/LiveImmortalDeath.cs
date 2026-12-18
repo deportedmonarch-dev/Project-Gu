@@ -138,7 +138,7 @@ public sealed partial class LiveLifecycleChecks
 
         var inside = directory.Record(new(rows.Single(row => row.Scenario == "placed-inside").Land));
         var route = inside.Routes.Single();
-        var outsider = SpawnDeathColonist(route.Outside.Map, route.Outside.Position);
+        var outsider = route.Outside.Map.mapPawns.FreeColonistsSpawned.First();
         var denied = directory.Cross(new("death-reenter"), inside.Id, route.Id, GuImmortalCrossingDirection.Inbound, outsider);
         Check(denied.Status == GuImmortalOperationStatus.Refused && denied.Reason.Contains("sealed") && outsider.Map == route.Outside.Map,
             "A visitor cannot enter a sealed land.");

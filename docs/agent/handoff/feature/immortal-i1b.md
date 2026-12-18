@@ -14,11 +14,13 @@ Goal: commit Rank 5 Peak ascension from readiness, channel through shattering an
 - Native retry `track-b-i1b-s2-20261218-r2`: exact fresh-process Phase 1 census passed. The later combined damage and presentation-job assertion failed. Rendered, economy and death stages passed.
 - Native retry `track-b-i1b-s2-20261218-r3`: rendered and economy passed. Shattering reload printed identical serialized censuses but failed record equality. Death fixture failed to find an endpoint in its local search radius.
 - Native retry `track-b-i1b-s2-20261218-r4`: rendered, Phase 1 reload, forced damage and channeling recovery, economy and death passed. The Phase 2 fixture used an action lookup that requires a live aperture, so it failed to read the canonical held record.
-- Native retry `track-b-i1b-s2-20261218-r5`: pending. The fixture inspects held custody by canonical record ID after the aperture is destroyed.
+- Native retry `track-b-i1b-s2-20261218-r5`: all four S2 stages and economy passed. Death preparation and the reload census passed. Death reload then failed while spawning a new visitor beside the sealed gate.
+- Rendered evidence from r5 exported to `~/.projectgu/evidence/track-b-i1b-s2-20261218`. Three required PNGs and two logs with SHA-256 manifest. Visual review pending.
+- Targeted death regression `track-b-i1b-s2-20261218-death-r6`: pending. Uses an existing surface colonist for the sealed gate refusal.
 
 ## Open issues and next step
 
-- Confirm shattering and balancing reloads, resolved replay, and the I-1d/I-1f regression stages. Validate the three non-empty PNGs against the visible contributor rows, native phase bar, and inspect phase labels. Export the PNG/log directory using the assigned evidence export name after the run passes.
+- Read the targeted death run JSON and confirm both stages. Claude reviews the three exported PNGs for contributor rows, native phase bars, and inspect phase labels.
 - S2 keeps the exact held Gu record at its original aperture address across the transient destruction/reload gap. S3 owns custody transfer and outcome consequences. This checkpoint installs no replacement aperture and grants no rewards.
 
 ## Files
