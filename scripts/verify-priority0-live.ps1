@@ -15,6 +15,7 @@ param(
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
     [string]$MortalBreakthroughReplayData = '',
+    [string]$AutonomousCultivationVisualSave = '',
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
     [string]$CultivationWorkHistoricalSave = '',
@@ -70,6 +71,10 @@ $profiles = @(switch ($Profile) {
 })
 foreach ($legacy in @('Legacy31', 'Legacy39')) { if ($historical[$legacy]) { $profiles += $legacy } }
 $profiles = @($profiles | Select-Object -Unique)
+if ($AutonomousCultivationVisualSave -and ('AutonomousCultivation' -notin $profiles -or
+        !(Test-Path -LiteralPath $AutonomousCultivationVisualSave -PathType Leaf))) {
+    throw 'Pass an existing exercise save with -Profile AutonomousCultivation.'
+}
 if ($profiles -contains 'Fr01bCore' -and $profiles.Count -ne 1) {
     throw 'Fr01bCore must run alone because its disposable game copy excludes DLC directories.'
 }
@@ -426,7 +431,8 @@ Measure-Phase 'sourcePreflight' {
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
-          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource, $AutonomousCultivationVisualSave) +
+        @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -605,6 +611,13 @@ Measure-Phase 'planning' {
         if ($name -eq 'AutonomousCultivation') {
             $data = Join-Path $testRoot $name
             New-ProfileConfig $data $name
+            if ($AutonomousCultivationVisualSave) {
+                $unit = New-Unit $name $data "PASS $name screenshot replay. Evidence in $data"
+                New-Item -ItemType Directory -Path (Join-Path $data 'Saves') | Out-Null
+                Copy-CheckedSave $AutonomousCultivationVisualSave (Join-Path $data 'Saves/autostart.rws')
+                Add-Launch $unit 'visual' $false $true '-guclanstart -guc6autonomy=visual'
+                continue
+            }
             $unit = New-Unit $name $data "PASS $name jobs, policy, fresh-process reload and screenshots in $data"
             Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
             Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6autonomy=exercise'

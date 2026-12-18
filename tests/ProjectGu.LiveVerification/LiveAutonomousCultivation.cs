@@ -165,10 +165,15 @@ public sealed partial class LiveLifecycleChecks
         foreach (var wait in StepUntil(() => pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob
             && pawn.CurJob.targetA.Cell == seat && pawn.pather.Moving && pawn.Position != start,
             600, "The pawn walks toward the fixture stool without a direct order")) yield return wait;
+        // Waylith's pawn tween rate is zero during paused single-stepping.
+        pawn.Drawer.tweener.ResetTweenedPosToRoot();
+        Check(pawn.DrawPos.ToIntVec3() != start, "The walking frame shows the pawn away from its starting cell");
         foreach (var wait in Shot("03-walking-to-cultivate")) yield return wait;
         foreach (var wait in StepUntil(() => pawn.Position == seat && !pawn.pather.Moving
             && pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob && pawn.IsHashIntervalTick(100),
             600, "The pawn arrives at the fixture stool and gives the meditation cue")) yield return wait;
+        pawn.Drawer.tweener.ResetTweenedPosToRoot();
+        Check(pawn.DrawPos.ToIntVec3() == seat, "The seated frame shows the pawn on its stool");
         yield return Frames(8);
         foreach (var wait in Shot("04-seated-cultivation")) yield return wait;
 
