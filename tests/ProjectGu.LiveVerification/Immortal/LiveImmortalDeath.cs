@@ -98,7 +98,8 @@ public sealed partial class LiveLifecycleChecks
         var unlocatedOwner = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
         Find.WorldPawns.PassToWorld(unlocatedOwner, PawnDiscardDecideMode.KeepForever);
         var unplacedLand = CreateDeathLand(directory, unlocatedOwner, "unplaced");
-        Check(!unlocatedOwner.Tile.Valid && !unplacedLand.LastKnownTile.Valid, "The owner has never had a known location.");
+        Check(!directory.CurrentGeographicTile(unlocatedOwner).Valid && !unplacedLand.LastKnownTile.Valid,
+            "The owner has never had a known location.");
         KillDeathOwner(directory, unplacedLand, unlocatedOwner);
         rows.Add(CheckDeathCase("unplaced", unplacedLand, unlocatedOwner, PlanetTile.Invalid, visible: true));
 
@@ -258,11 +259,16 @@ public sealed partial class LiveLifecycleChecks
 
     private static DeathRow CheckDeathCase(string scenario, GuImmortalEnvironmentRecord land, Pawn owner, PlanetTile tile, bool visible)
     {
-        Check(land.FormerOwnerId == owner.GetUniqueLoadID()
-            && land.Placement.Kind == (tile.Valid ? GuImmortalPlacementKind.Placed : GuImmortalPlacementKind.Unplaced)
-            && land.Placement.Site == (tile.Valid ? tile : (PlanetTile?)null)
-            && (land.PlacedSite != null) == (visible && tile.Valid) && (DeathLetter(land) != null) == visible,
-            $"Death case {scenario} resolves placement, ownership history and player visibility.");
+        var placement = land.Placement;
+        Check(land.FormerOwnerId == owner.GetUniqueLoadID(),
+            $"Death case {scenario} retains the former owner's ID ({land.FormerOwnerId} expected {owner.GetUniqueLoadID()}).");
+        Check(tile.Valid ? placement.Kind == GuImmortalPlacementKind.Placed && placement.Site is { } site && site == tile
+                : placement.Kind == GuImmortalPlacementKind.Unplaced && !placement.Site.HasValue,
+            $"Death case {scenario} resolves placement ({placement.Kind}, tile {placement.Site?.ToString() ?? "none"}, expected {tile}).");
+        Check((land.PlacedSite != null) == (visible && tile.Valid),
+            $"Death case {scenario} has the expected world marker (present: {land.PlacedSite != null}).");
+        Check((DeathLetter(land) != null) == visible,
+            $"Death case {scenario} has the expected death letter (former owner faction: {owner.Faction}).");
         return SnapshotDeath(scenario, land);
     }
 
