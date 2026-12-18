@@ -1,5 +1,6 @@
 using ProjectGu.Immortal;
 using RimWorld;
+using RimWorld.Planet;
 using UnityEngine;
 using Verse;
 using Verse.AI;
@@ -16,6 +17,7 @@ public sealed partial class LiveLifecycleChecks
         var abstractLand = directory.Records.Single(entry => entry.Representation == GuImmortalRepresentation.Abstract);
         var owner = land.Owner;
         var home = owner.Map;
+        DismissEconomyNamingPrompts(home);
         var map = land.LiveMap;
         var spring = land.Spring.Anchor;
         var outside = new GuImmortalMapAnchor(home, Near(home, owner.Position, 1.5f));
@@ -37,9 +39,7 @@ public sealed partial class LiveLifecycleChecks
             view.weatherManager.TransitionTo(WeatherDefOf.Clear);
             view.weatherManager.curWeatherAge = (int)WeatherManager.TransitionTicks;
         }
-        CameraJumper.TryJumpAndSelect(spring, CameraJumper.MovementMode.Cut);
-        Find.CameraDriver.SetRootPosAndSize(spring.DrawPos, 13f);
-        foreach (var frame in CaptureSpringScreen("immortal-economy-spring")) yield return frame;
+        foreach (var frame in CaptureEconomySelection("spring", spring)) yield return frame;
 
         int ready = land.Spring.StoredStones;
         Check(ready == 12, "The loaded spring has twelve paid stones ready to harvest.");
@@ -48,9 +48,7 @@ public sealed partial class LiveLifecycleChecks
         var stoneDef = DefDatabase<ThingDef>.GetNamed("GU_PrimevalStone");
         var stones = map.listerThings.ThingsOfDef(stoneDef).Single();
         Check(stones.stackCount == ready, "Harvest places the full paid output on the map.");
-        Find.Selector.ClearSelection();
-        Find.Selector.Select(stones);
-        foreach (var frame in CaptureSpringScreen("immortal-economy-harvest")) yield return frame;
+        foreach (var frame in CaptureEconomySelection("harvest", stones)) yield return frame;
 
         int initialSurfaceStones = home.listerThings.ThingsOfDef(stoneDef).Sum(stack => stack.stackCount);
         route.Inside.Order(owner, stones);
@@ -70,10 +68,8 @@ public sealed partial class LiveLifecycleChecks
         owner.jobs.TryTakeOrderedJob(HaulAIUtility.HaulToCellStorageJob(owner, delivered, storage, true), JobTag.Misc);
         AdvanceEnvironmentUntil(() => storage.GetThingList(home).Any(thing => thing.def == stoneDef && thing.stackCount == ready),
             2000, "The native haul job deposits the stones in surface storage.");
-        Find.Selector.ClearSelection();
-        Find.Selector.Select(stockpile);
-        Find.CameraDriver.SetRootPosAndSize(route.Outside.DrawPos, 13f);
-        foreach (var frame in CaptureSpringScreen("immortal-economy-storage")) yield return frame;
+        var storedStones = storage.GetThingList(home).Single(thing => thing.def == stoneDef && thing.stackCount == ready);
+        foreach (var frame in CaptureEconomySelection("storage", storedStones)) yield return frame;
 
         Find.TickManager.DebugSetTicksGame(GenTicks.TicksGame + 1);
         GuImmortalRemoteView.Inspect(land);
@@ -89,6 +85,28 @@ public sealed partial class LiveLifecycleChecks
             yield return () => Time.frameCount >= deadline || new FileInfo(file) is { Exists: true, Length: > 0 };
             Check(new FileInfo(file) is { Exists: true, Length: > 0 }, $"Captured the economy {view}.");
         }
+    }
+
+    private static void DismissEconomyNamingPrompts(Map home)
+    {
+        if (!Faction.OfPlayer.HasName) Faction.OfPlayer.Name = "Economy test faction";
+        if (home.Parent is Settlement { namedByPlayer: false } settlement)
+            NamePlayerSettlementDialogUtility.Named(settlement, "Economy test settlement");
+
+        var windows = Find.WindowStack;
+        windows.TryRemove(typeof(Dialog_NamePlayerFactionAndSettlement), doCloseSound: false);
+        windows.TryRemove(typeof(Dialog_NamePlayerFaction), doCloseSound: false);
+        windows.TryRemove(typeof(Dialog_NamePlayerSettlement), doCloseSound: false);
+    }
+
+    private static IEnumerable<Func<bool>> CaptureEconomySelection(string view, Thing target)
+    {
+        CameraJumper.TryJumpAndSelect(target, CameraJumper.MovementMode.Cut);
+        Find.CameraDriver.SetRootPosAndSize(target.DrawPos, 13f);
+        yield return Frames(30);
+        Check(Find.CurrentMap == target.Map && Find.Selector.IsSelected(target),
+            $"The economy {view} capture shows the selected object on its map.");
+        foreach (var frame in CaptureSpringScreen($"immortal-economy-{view}", settleFrames: 0)) yield return frame;
     }
 
     private static void VerifyInsideEconomy(GuImmortalEnvironmentRecord land, GuImmortalEnvironmentRecord abstractLand, Pawn owner)
