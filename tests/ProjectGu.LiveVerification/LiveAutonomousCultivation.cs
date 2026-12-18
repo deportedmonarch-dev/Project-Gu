@@ -142,14 +142,14 @@ public sealed partial class LiveLifecycleChecks
         var (pawn, aperture) = AutonomousCultivator();
         Find.MainTabsRoot.SetCurrentTab(DefDatabase<MainButtonDef>.GetNamed("Schedule"));
         yield return Frames(8);
-        foreach (var wait in Shot("01-cultivate-timetable")) yield return wait;
+        foreach (var wait in RequiredAutonomousCultivationShot("01-cultivate-timetable")) yield return wait;
         Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Inspect);
         Find.Selector.ClearSelection();
         Find.Selector.Select(pawn, false, false);
         InspectPaneUtility.OpenTab(typeof(ITab_Pawn_Aperture));
         Find.CameraDriver.SetRootPosAndSize(pawn.DrawPos, 14f);
         yield return Frames(8);
-        foreach (var wait in Shot("02-permissions")) yield return wait;
+        foreach (var wait in RequiredAutonomousCultivationShot("02-permissions")) yield return wait;
 
         aperture.AutonomousCultivationAllowed = true;
         ScheduleAllHours(pawn, GuCultivationScheduleDefOf.GU_Cultivate);
@@ -168,14 +168,14 @@ public sealed partial class LiveLifecycleChecks
         // Waylith's pawn tween rate is zero during paused single-stepping.
         pawn.Drawer.tweener.ResetTweenedPosToRoot();
         Check(pawn.DrawPos.ToIntVec3() != start, "The walking frame shows the pawn away from its starting cell");
-        foreach (var wait in Shot("03-walking-to-cultivate")) yield return wait;
+        foreach (var wait in RequiredAutonomousCultivationShot("03-walking-to-cultivate")) yield return wait;
         foreach (var wait in StepUntil(() => pawn.Position == seat && !pawn.pather.Moving
             && pawn.CurJobDef == JobDriver_GuNourishAperture.NourishJob && pawn.IsHashIntervalTick(100),
             600, "The pawn arrives at the fixture stool and gives the meditation cue")) yield return wait;
         pawn.Drawer.tweener.ResetTweenedPosToRoot();
         Check(pawn.DrawPos.ToIntVec3() == seat, "The seated frame shows the pawn on its stool");
         yield return Frames(8);
-        foreach (var wait in Shot("04-seated-cultivation")) yield return wait;
+        foreach (var wait in RequiredAutonomousCultivationShot("04-seated-cultivation")) yield return wait;
 
         aperture.AutonomousCultivationAllowed = false;
         TickUntil(() => pawn.CurJobDef != JobDriver_GuNourishAperture.NourishJob, 100, "Disabling cultivation stops autonomous wall nourishment");
@@ -192,7 +192,19 @@ public sealed partial class LiveLifecycleChecks
         Check(aperture.BreakthroughRefusal() == null && aperture.AutonomousBreakthroughRefusal() != null && !aperture.HasUnresolvedBreakthrough,
             "The nourished wall is ready, but a hopeless assault remains idle with a feasibility explanation");
         yield return Frames(8);
-        foreach (var wait in Shot("05-breakthrough-feasibility")) yield return wait;
+        foreach (var wait in RequiredAutonomousCultivationShot("05-breakthrough-feasibility")) yield return wait;
         AssertNoErrors("autonomous-cultivation-visual");
+    }
+
+    private static IEnumerable<Func<bool>> RequiredAutonomousCultivationShot(string name)
+    {
+        foreach (var wait in Shot(name)) yield return wait;
+
+        string path = Path.Combine(ShotFolder, name + ".png");
+        bool HasImage() => new FileInfo(path) is { Exists: true, Length: > 0 };
+        // Unity writes the screenshot asynchronously after the frame is rendered.
+        float deadline = UnityEngine.Time.realtimeSinceStartup + 2f;
+        yield return () => HasImage() || UnityEngine.Time.realtimeSinceStartup >= deadline;
+        Check(HasImage(), $"Autonomous cultivation screenshot missing or empty: {path}");
     }
 }
