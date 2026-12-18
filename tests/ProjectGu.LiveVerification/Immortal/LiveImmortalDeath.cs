@@ -97,13 +97,15 @@ public sealed partial class LiveLifecycleChecks
 
         var unlocatedOwner = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
         Find.WorldPawns.PassToWorld(unlocatedOwner, PawnDiscardDecideMode.KeepForever);
+        unlocatedOwner.SetFactionDirect(Faction.OfPlayer);
         var unplacedLand = CreateDeathLand(directory, unlocatedOwner, "unplaced");
-        Check(!directory.CurrentGeographicTile(unlocatedOwner).Valid && !unplacedLand.LastKnownTile.Valid,
-            "The owner has never had a known location.");
+        Check(unlocatedOwner.Faction == Faction.OfPlayer && !directory.CurrentGeographicTile(unlocatedOwner).Valid
+            && !unplacedLand.LastKnownTile.Valid, "The player owner has never had a known location.");
         KillDeathOwner(directory, unplacedLand, unlocatedOwner);
         rows.Add(CheckDeathCase("unplaced", unplacedLand, unlocatedOwner, PlanetTile.Invalid, visible: true));
 
         var unknownOwner = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfAncients);
+        unknownOwner.SetFactionDirect(Faction.OfAncients);
         CaravanMaker.MakeCaravan([unknownOwner], unknownOwner.Faction, caravanTile, true);
         var unknownLand = CreateDeathLand(directory, unknownOwner, "unknown");
         KillDeathOwner(directory, unknownLand, unknownOwner);
@@ -111,6 +113,7 @@ public sealed partial class LiveLifecycleChecks
 
         var witness = SpawnDeathColonist(home);
         var witnessedOwner = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfAncients);
+        witnessedOwner.SetFactionDirect(Faction.OfAncients);
         GenSpawn.Spawn(witnessedOwner, Near(home, witness.Position, 1.5f), home);
         var witnessedLand = CreateDeathLand(directory, witnessedOwner, "witnessed");
         KillDeathOwner(directory, witnessedLand, witnessedOwner);
@@ -213,6 +216,7 @@ public sealed partial class LiveLifecycleChecks
     private static Pawn SpawnDeathColonist(Map map, IntVec3? closeTo = null)
     {
         var pawn = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
+        pawn.SetFactionDirect(Faction.OfPlayer);
         GenSpawn.Spawn(pawn, Near(map, closeTo ?? map.Center, closeTo.HasValue ? 1.5f : 14f), map);
         return pawn;
     }
