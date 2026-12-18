@@ -12,25 +12,20 @@
 - Add three optional values to the mortal aperture: `guAutonomousCultivationAllowed` (true), `guAutonomousBreakthroughAllowed` (false), and `guAutonomousRareAidsAllowed` (false). Reuse `guCultivationStoneAutomatic` for the automatic stone permission, with its existing true default and `guCultivationStoneAllowed` as the global stone-use gate. Legacy saves read the same defaults. Keep the existing stone ledger and C1 session keys. Rare aid consumption will use this permission when the content arrives in F.
 - Any new job-specific persistence stays with its native job driver. Existing direct orders remain available through the Aperture controls.
 
-## Verification
-
-Run managed verification, focused T2 behaviour and T3 fresh-process reload and migration on all five DLCs. Re-run RankOne, StoneAbsorption and MortalBreakthrough. Capture the Cultivate schedule block, a pawn walking to and sitting at cultivation, the four permission controls and a feasibility refusal in place of a hopeless attempt.
-
-## Implementation checkpoint
+## 2026-12-18 closeout
 
 - The native Cultivate picker uses the installed Waylith 1.7.5028 rev893 timetable controls. The work priority fallback matches Meditate. Rest and joy retain their Anything thresholds. If the assembly is loaded and `GU_Cultivate` is missing, its saved name resolves to Anything.
 - Autonomous rank assaults use essence already in the sea. They can follow scheduled stone absorption under the B budget and reserve. A started assault retains C1 continuation semantics across routine needs and interruptions. Rare aids have a saved opt-in ready for the F content.
-- The restored .NET SDK 10.0.405 ran the normal `scripts/verify.ps1` on `5afa2ea`, including `build.ps1`. Exit 0 with 181 PASS lines. Full log: `C:/Users/monve/.projectgu/logs/track-a-20261217-202128-d-standard.log`.
-- The all-five-DLC and Society Core `AutonomousCultivation` run on `5afa2ea` passed T2/T3 with 5 units and 12 game processes, with zero isolation problems. Bootstrap, exercise, fresh-process reload and visual execution passed. SpringVisit, NewArrivals21, NewArrivals18 and A6-S2 each passed migration and fresh-process reload on copies matched to the source SHA-256. Full logs: `C:/Users/monve/.projectgu/logs/track-a-20261217-202416-d-AutonomousCultivation.log` and `C:/Users/monve/.projectgu/logs/track-a-20261217-202416-d-AutonomousCultivation-stages.log`.
-- The first screenshot review found stale draw positions in the walk and seated frames. Test-only `20816dc` advances ticks between rendered frames and verifies the intended stool. The live fixture build passed with zero warnings and errors. Full log: `C:/Users/monve/.projectgu/logs/track-a-20261217-204824-d-live-fixture-build.log`.
+- `f5a8b73` implements the autonomy schedule and permissions. Test commits `20816dc` and `f663f9b` advance rendered frames and refresh paused pawn rendering for the visual replay.
+- `29ecb98` checks RankOne immediately after clan founding and opts the elder out of autonomy for the remaining manual steps. The earlier fixture advanced time through the disciple's journey and awakening before checking the elder. Voluntary cultivation during that interval is approved by MC6.
+- Relevant fixture code is in `tests/ProjectGu.LiveVerification/LiveClanStart.cs:161–173` and `tests/ProjectGu.LiveVerification/LiveRankOne.cs:16–31`.
 
-## Queued native verification
+### Verification evidence
 
-Check the lock holder and for a running RimWorld process before each acquisition. Run `scripts/verify-priority0-live.ps1` through `~/.projectgu/Invoke-NativeLocked.ps1`, one profile per acquisition, with `-Parallel 1 -SocietyCore -Expansions royalty,ideology,biotech,anomaly,odyssey`. Invoke the wrapper via PowerShell `-Command` with `-Arguments @(...)`. The wrapper forwards to a disposable script that binds `-Expansions` as an array in PowerShell. Full campaign logs go to `C:/Users/monve/.projectgu/logs/track-a-<yyyyMMdd-HHmmss>-d-<profile>.log`.
+- Focused managed verification on the RankOne fix passed with 181 PASS lines. Log `~/.projectgu/logs/20261218-015756-track-a-verify-focused.log`.
+- RankOne passed 1/1 on `29ecb98`, including new game, active cultivation reload and Peak reload in three processes with zero isolation problems. Receipt `~/.projectgu/runs/20261218-015911-track-a-RankOne.json`. Evidence `tests/obj/Priority0-c892dcd6be2f41739ecfe79af86d0276/RankOne`.
+- AutonomousCultivation passed T2/T3 5/5 with all five DLCs and Society Core. SpringVisit, NewArrivals21, NewArrivals18 and A6-S2 passed migration and fresh-process reload from hash-verified fixture copies. Log `~/.projectgu/logs/track-a-20261217-202416-d-AutonomousCultivation.log`.
+- StoneAbsorption passed 2/2 and MortalBreakthrough passed 5/5. Logs `~/.projectgu/logs/track-a-20261217-212251-d-StoneAbsorption.log` and `~/.projectgu/logs/track-a-20261217-213244-d-MortalBreakthrough.log`.
+- Visual replay execution passed 1/1. Log `~/.projectgu/logs/track-a-20261217-211220-d-AutonomousCultivation-visual-replay.log`. The log records the replay frame paths for Claude's visual review.
 
-1. `AutonomousCultivation` at T2/T3. Check scheduled and voluntary behaviour, stone limits, feasibility and the four permission values. Retain the fresh-process timetable and permission results, all four hash-verified migration and reload pairs, and the rendered timetable, permissions, walking, seated cultivation and feasibility frames.
-2. `RankOne`. Check stage advancement, wall nourishment and the Peak regression.
-3. `StoneAbsorption`. Check conservation, the treasury reserve and daily budget across fresh-process loads.
-4. `MortalBreakthrough`. Check the existing C1 session lifecycle, outcomes, needs interruptions and fresh-process migration against the same implementation revision.
-
-The owner authorized local verification and commits. Publishing, installation and merging are on hold. The stacked PR base is `integration/foundation-candidate`.
+Engineering verification for D is complete. RankOne was the only native unit affected by the fixture fix. Replay frame review is assigned to Claude, and gameplay acceptance remains with the owner.
