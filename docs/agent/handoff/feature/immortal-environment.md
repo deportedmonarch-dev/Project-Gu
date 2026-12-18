@@ -116,6 +116,12 @@ The normal `scripts/verify.ps1 -Focused` passed with SDK 10.0.405. At `db1e0fa`,
 
 Full logs are in `~/.projectgu/logs/track-b-20261217-202226-i1d-verify-focused.log` and `~/.projectgu/logs/track-b-20261217-202342-i1d-native-{economy,legacy,generation,environment}.log`. Each native log links to its disposable campaign directory and per-process evidence.
 
+### Daylight baseline
+
+Native campaign `f64501f1b91640d488eb896641a2cf9f` passed on a fresh land and in a fresh reload process. Its address was at longitude −90.00°, latitude 52.69°N. The owner's surface tile was at −50.15°, 28.83°N. Both native celestial and sky glow cycled from 0% to 100% on both measured days. The map ran exactly 60,000 native ticks on each day, and the I12 essence watermark advanced from 0 to 60,000 to 120,000 across the save. At surface hour 12, the land was at hour 9 and its sky glow measured about 85% while the surface was at 100%. The hidden address geometry sets the wrong time zone and seasonal latitude for this land. The tested tile had a normal day/night cycle. The separate I10 land clock snapshot stayed at its formation epoch while the I12 producer advanced. Log: `~/.projectgu/logs/track-b-20261217-203921-daylight-baseline.log`.
+
+At colony hour 7 the interior sky glow was 0% while the colony's sun glow was about 82%. At colony hour 8 the interior sky glow was about 8% while the colony's sun glow was at 100%. Both results repeated after reload. The generated interior's saved fog bitset and roof grid decoded to all zeroes. The rendered comparison exercises the actual remote view and measures camera position, windows, fog, roofs and ground glow at colony morning and noon and at interior noon and midnight.
+
 The remaining gameplay and visual checks are:
 
 1. Compare loaded and abstract accrual with the owner inside and outside. Check event boundaries for inspection, entry, harvest, materialization, and changes to ratio, condition, inputs, and ownership once each transition is implemented. Confirm that native pawn and crop ticks still run at 1×.

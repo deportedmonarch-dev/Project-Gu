@@ -32,26 +32,42 @@ public sealed partial class LiveLifecycleChecks
         var land = GuImmortalEnvironments.Instance.Records
             .Single(entry => entry.Representation == GuImmortalRepresentation.Loaded);
         var map = land.LiveMap;
-        Current.Game.CurrentMap = map;
+        var surface = land.Owner.Map;
+        int windows = Find.WindowStack.Count;
+        GuImmortalRemoteView.Open(land, map);
+        yield return Frames(30);
+        Check(Find.CurrentMap == map && Find.WindowStack.Count == windows, "Remote opening selects the interior without an overlay window.");
+        var camera = Find.CameraDriver.MapPosition;
+        Check((camera - map.Center).LengthHorizontal < 3, "Remote opening centers the camera on the interior.");
+        ReportDaylightView("remote opening", map, surface);
         Find.CameraDriver.SetRootPosAndSize(map.Center.ToVector3Shifted(), 32f);
         map.weatherManager.TransitionTo(WeatherDefOf.Clear);
         map.weatherManager.curWeatherAge = (int)WeatherManager.TransitionTicks;
 
-        foreach (var (hour, label) in new[] { (12, "noon"), (0, "midnight") })
+        foreach (var (clock, hour, label) in new[] { (surface, 8, "colony-morning"), (surface, 12, "colony-noon"),
+                     (map, 12, "noon"), (map, 0, "midnight") })
         {
             // Aim for the middle of the hour so a time-zone conversion at its boundary cannot shift it back.
             int localTick = hour * GenDate.TicksPerHour + GenDate.TicksPerHour / 2;
-            int wait = (localTick - GenLocalDate.DayTick(map) + GenDate.TicksPerDay) % GenDate.TicksPerDay;
+            int wait = (localTick - GenLocalDate.DayTick(clock) + GenDate.TicksPerDay) % GenDate.TicksPerDay;
             Find.TickManager.DebugSetTicksGame(GenTicks.TicksGame + wait);
             yield return Frames(30);
-            Check(GenLocalDate.HourOfDay(map) == hour, $"The {label} capture uses the intended local hour.");
-            Report(FormattableString.Invariant($"Daylight {label}: hour {GenLocalDate.HourOfDay(map)}, sun {GenCelestial.CurCelestialSunGlow(map):P1}, sky {map.skyManager.CurSkyGlow:P1}."));
+            Check(GenLocalDate.HourOfDay(clock) == hour, $"The {label} capture uses the intended local hour.");
+            ReportDaylightView(label, map, surface);
             string path = Path.Combine(GenFilePaths.SaveDataFolderPath, $"immortal-daylight-{label}.png");
             ScreenCapture.CaptureScreenshot(path);
             int deadline = Time.frameCount + 600;
             yield return () => Time.frameCount >= deadline || (File.Exists(path) && new FileInfo(path).Length > 0);
             Check(File.Exists(path) && new FileInfo(path).Length > 0, $"Captured {label}.");
         }
+    }
+
+    private static void ReportDaylightView(string label, Map map, Map surface)
+    {
+        int fogged = map.AllCells.Count(cell => cell.Fogged(map));
+        int roofed = map.AllCells.Count(cell => cell.Roofed(map));
+        surface.skyManager.SkyManagerUpdate();
+        Report(FormattableString.Invariant($"Daylight {label}: hours land/surface {GenLocalDate.HourOfDay(map)}/{GenLocalDate.HourOfDay(surface)}, sun {GenCelestial.CurCelestialSunGlow(map):P1}, sky land/surface {map.skyManager.CurSkyGlow:P1}/{surface.skyManager.CurSkyGlow:P1}, center ground glow {map.glowGrid.GroundGlowAt(map.Center):P1}, fogged {fogged}/{map.Area}, roofed {roofed}/{map.Area}."));
     }
 
     private static void MeasureImmortalDaylight(GuImmortalEnvironmentRecord land, string phase)
