@@ -169,6 +169,9 @@ namespace ProjectGu.Interface
             if (aperture.Breakthrough is not { } session) return;
             if (session.Status == GuCultivationSessionStatus.Resolved)
             {
+                if (session.Outcome == GuCultivationSessionOutcome.Abandoned
+                    && !aperture.ShowsAbandonedAssault(Find.TickManager.TicksGame)) return;
+
                 string outcome = session.Outcome switch
                 {
                     GuCultivationSessionOutcome.Succeeded => "Wall shattered",

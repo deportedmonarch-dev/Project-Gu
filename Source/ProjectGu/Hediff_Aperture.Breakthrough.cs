@@ -17,6 +17,13 @@ namespace ProjectGu
         internal double ApertureIntegrity => breakthrough?.Integrity ?? 1;
         internal bool HasUnresolvedBreakthrough => breakthrough?.Attempt?.Unresolved == true;
 
+        internal bool ShowsAbandonedAssault(int now) =>
+            stage == GuMinorStage.Peak
+            && breakthrough?.Attempt is { Session.Status: GuCultivationSessionStatus.Resolved,
+                Session.Outcome: GuCultivationSessionOutcome.Abandoned } attempt
+            && attempt.SourceRank == Rank && attempt.SourceStage == stage
+            && now - attempt.Session.SettledThroughTick is >= 0 and < GenDate.TicksPerHour;
+
         GuCultivationSessionSnapshot IGuCultivationSession.Snapshot => Breakthrough ?? default;
         event Action<GuCultivationSessionEvent> IGuCultivationSession.Changed
         {

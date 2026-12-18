@@ -29,3 +29,11 @@
 - Visual replay execution passed 1/1. Log `~/.projectgu/logs/track-a-20261217-211220-d-AutonomousCultivation-visual-replay.log`. The log records the replay frame paths for Claude's visual review.
 
 Engineering verification for D is complete. RankOne was the only native unit affected by the fixture fix. Replay frame review is assigned to Claude, and gameplay acceptance remains with the owner.
+
+## 2026-12-18 owner decision 3 corrections
+
+- Scope from `73b81b3`: retain the abandonment label for a resolved abandonment at the same Peak rank wall for one in-game hour. It hides when the wall no longer matches, a new attempt replaces it, or the hour expires. Preserve the saved attempt and the other panel rows.
+- New cultivators and saves without the key already default to rare aids off. Stored choices and the replay's explicit opt-in are preserved.
+- Focused managed verification passed, 182 PASS lines, `20261218-032615-track-a-verify-focused`.
+- Run `track-a-D-corrections-20261218`: one rendered AutonomousCultivation replay using the regenerated `~/.projectgu/evidence/track-a-D-replay-20261218/autostart.rws`. On completion read the receipt first, then export its `AutonomousCultivation` directory with `export-evidence.ps1 -Owner Track-A -Name track-a-D-corrections-20261218`. Claude checks that the stale orange abandonment label is absent in the aperture frames and the fixture opt-in remains visible.
+- Relevant code: `Hediff_Aperture.Breakthrough.cs` (abandonment display condition), `Interface/ITab_Pawn_Aperture.Cultivation.cs` (Aperture walls), and `CultivationFoundationChecks.cs` (managed display and Scribe cases).
