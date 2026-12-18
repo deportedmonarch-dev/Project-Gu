@@ -51,7 +51,7 @@ namespace ProjectGu.Immortal
                 reason = "Wait until RimWorld finishes the current operation.";
                 return false;
             }
-            if (!GuImmortalOwnerRetention.Installed || !GuUndergroundLifecycleGuards.Installed)
+            if (!GuImmortalOwnerRetention.Installed || !GuImmortalDeathHooks.Installed || !GuUndergroundLifecycleGuards.Installed)
             {
                 reason = "Blessed land lifecycle protections are unavailable.";
                 return false;
@@ -86,6 +86,7 @@ namespace ProjectGu.Immortal
             records.Add(record);
             byId.Add(id, record);
             byOwner.Add(record.OwnerId, record);
+            RememberOwnerLocation(owner);
             KeepExistingWorldPawn(owner);
             Materialize(record, out _);
             environment = record;
@@ -276,6 +277,7 @@ namespace ProjectGu.Immortal
 
         private static void KeepOwner(Pawn pawn, ref PawnDiscardDecideMode discardMode)
         {
+            GuImmortalEnvironments.Instance?.RememberOwnerLocation(pawn);
             if (discardMode == PawnDiscardDecideMode.Decide && pawn is { Discarded: false }
                 && GuImmortalEnvironments.Instance?.FindOwnedBy(pawn) != null)
                 discardMode = PawnDiscardDecideMode.KeepForever;

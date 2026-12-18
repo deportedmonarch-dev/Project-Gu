@@ -154,6 +154,10 @@ public sealed partial class LiveLifecycleChecks
     private static void PrepareLegacyImmortalEconomy()
     {
         var lands = CreateEconomyFixtureLands(new(2268, GuImmortalGrade.Low, 1, 2), provisionSpring: true);
+        var loaded = lands.Single(land => land.Representation == GuImmortalRepresentation.Loaded);
+        var owner = loaded.Owner;
+        var anchor = new GuImmortalMapAnchor(owner.Map, Near(owner.Map, owner.Position, 1.5f));
+        RequireTransfer(GuImmortalEnvironments.Instance.Place(new("legacy-economy-place"), loaded.Id, owner, anchor.Location));
         int firstStoneTick = GenTicks.TicksGame + GenDate.TicksPerDay / 2 + 1;
         Find.TickManager.DebugSetTicksGame(firstStoneTick);
         foreach (var land in lands)
@@ -182,6 +186,9 @@ public sealed partial class LiveLifecycleChecks
         foreach (var spring in springs)
             foreach (string key in timingKeys)
                 spring.Element(key)?.Remove();
+        foreach (string key in new[] { "guImmortalLastKnownTile", "guImmortalDroppedTile", "guImmortalFormerOwner", "guImmortalSealed", "guImmortalUnplaced" })
+            foreach (var node in fixture.Descendants(key).ToArray())
+                node.Remove();
         fixture.Save(path);
     }
 
@@ -192,6 +199,9 @@ public sealed partial class LiveLifecycleChecks
         Check(lands.Count == 2, "The B1-shaped fixture retained both blessed lands.");
         foreach (var land in lands)
         {
+            Check(land.Owner is { Dead: false } && !land.IsOwnerless && !land.IsSealed && land.FormerOwnerId == null
+                && land.Placement.Kind == (land.LiveMap != null ? GuImmortalPlacementKind.Placed : GuImmortalPlacementKind.Carried),
+                "Before I-1f, placed and carried saves restore their original ownership and placement.");
             var initialized = SnapshotEconomy(land);
             Check(initialized.Watermark == loadTick && initialized.Stock == 0 && initialized.Progress == 0
                 && initialized.Accrued == 0 && initialized.Overflow == 0,

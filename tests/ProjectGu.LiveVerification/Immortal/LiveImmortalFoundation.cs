@@ -42,6 +42,9 @@ public sealed partial class LiveLifecycleChecks
             case "daylight": Run(PrepareImmortalDaylight, "daylight"); break;
             case "daylight-reload": Run(VerifyImmortalDaylightReload, "daylight-reload"); break;
             case "daylight-visual": immortalEnvironmentVisual = ImmortalDaylightVisual().GetEnumerator(); break;
+            case "death": Run(PrepareImmortalDeath, "death"); break;
+            case "death-reload": Run(VerifyImmortalDeathReload, "death-reload"); break;
+            case "death-visual": immortalEnvironmentVisual = ImmortalDeathVisual().GetEnumerator(); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;
@@ -100,9 +103,6 @@ public sealed partial class LiveLifecycleChecks
         owners[1].DeSpawn();
         Find.WorldPawns.PassToWorld(owners[1]);
         Check(Find.WorldPawns.ForcefullyKeptPawns.Contains(owners[1]), "World custody retains the off-map owner.");
-        owners[2].Kill(null);
-        Check(owners[2].Dead && ImmortalDirectory.FindOwnedBy(owners[2])?.Id == lands[2].Id,
-            "The dead owner retains its environment relationship.");
 
         var census = lands.Select(SnapshotLand).ToArray();
         Check(census[0].Address != census[1].Address && census[0].TerrainHash != census[1].TerrainHash,

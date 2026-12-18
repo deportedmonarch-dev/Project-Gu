@@ -113,6 +113,7 @@ namespace ProjectGu.Immortal
             Scribe_References.Look(ref Parent, "guImmortalParent");
             Scribe_Values.Look(ref Materializing, "guImmortalMaterializing");
             ExposePlacement();
+            ExposeDeathContinuity();
             if (Scribe.mode == LoadSaveMode.PostLoadInit)
             {
                 ledger ??= new();

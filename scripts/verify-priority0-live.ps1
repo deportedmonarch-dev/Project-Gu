@@ -19,6 +19,7 @@ param(
     [switch]$ImmortalFoundationEnvironment,
     [switch]$ImmortalFoundationEconomy,
     [switch]$ImmortalFoundationDaylight,
+    [switch]$ImmortalFoundationDeath,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -123,6 +124,9 @@ if ($ImmortalFoundationEconomy -and ($profiles -notcontains 'ImmortalFoundation'
 }
 if ($ImmortalFoundationDaylight -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy)) {
     throw 'ImmortalFoundationDaylight requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationDeath -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight)) {
+    throw 'ImmortalFoundationDeath requires its own ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1091,6 +1095,11 @@ Measure-Phase 'planning' {
                 $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
                 Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
                 Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
+            } elseif ($ImmortalFoundationDeath) {
+                $unit = New-Unit $name $saveData "PASS $name death continuity and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'death' $true $false '-guclanstart -guimmortalfoundation=death'
+                Add-Launch $unit 'death-reload' $false $false '-guclanstart -guimmortalfoundation=death-reload'
+                if ($Rendered) { Add-Launch $unit 'death-visual' $false $true '-guclanstart -guimmortalfoundation=death-visual' }
             } elseif ($ImmortalFoundationDaylight) {
                 $unit = New-Unit $name $saveData "PASS $name daylight and fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'daylight' $true $false '-guclanstart -guimmortalfoundation=daylight'

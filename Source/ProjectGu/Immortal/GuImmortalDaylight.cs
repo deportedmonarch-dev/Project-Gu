@@ -50,8 +50,9 @@ namespace ProjectGu.Immortal
         {
             if (!tile.Valid || tile.LayerDef != AddressLayer) return grid.LongLatOf(tile);
 
-            var anchor = GuImmortalEnvironments.Instance?.RecordAt(tile)?.PlacementAnchor;
-            if (anchor?.Location.Tile is { Valid: true } surface && surface.Layer == grid.Surface)
+            var land = GuImmortalEnvironments.Instance?.RecordAt(tile);
+            var anchor = land?.PlacementAnchor?.Location.Tile ?? land?.Placement.Site;
+            if (anchor is { Valid: true } surface && surface.Layer == grid.Surface)
                 return grid.LongLatOf(surface);
 
             return new Vector2(grid.LongLatOf(tile).x, FallbackLatitude);

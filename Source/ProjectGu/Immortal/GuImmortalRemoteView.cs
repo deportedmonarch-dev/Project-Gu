@@ -43,12 +43,16 @@ namespace ProjectGu.Immortal
                 decimal unit = IGuEssenceStock.UnitsPerEssence;
                 lines.Add($"Immortal essence: {essence.TotalUnits / unit:0.##} / {essence.CapacityUnits / unit:0.##}");
             }
+            if (land is GuImmortalEnvironmentRecord { IsSealed: true })
+                lines.Add("Access: Sealed against entry. Existing occupants may exit.");
             if (land.Representation == GuImmortalRepresentation.Abstract)
-                lines.Add("This land has no physical map yet. Entry and hauling require a free loaded-land slot.");
+                lines.Add(land is GuImmortalEnvironmentRecord { IsSealed: true }
+                    ? "This land has no physical map yet."
+                    : "This land has no physical map yet. Entry and hauling require a free loaded-land slot.");
             else if (land is GuImmortalEnvironmentRecord { LiveMap: null })
                 lines.Add("The physical map is unavailable.");
             Find.WindowStack.Add(new Dialog_MessageBox(string.Join("\n", lines),
-                title: land.Owner == null ? "Blessed land" : $"{land.Owner.LabelShort}'s blessed land"));
+                title: land.Owner == null ? "Ownerless blessed land" : $"{land.Owner.LabelShort}'s blessed land"));
         }
     }
 }
