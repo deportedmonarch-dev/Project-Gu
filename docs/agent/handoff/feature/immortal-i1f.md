@@ -33,4 +33,16 @@ Economy captures are preserved with matching SHA-256 hashes under `~/.projectgu/
 
 `Source/ProjectGu/Immortal/GuImmortalEnvironmentRecord.cs` implements the clock projection. `tests/ProjectGu.LiveVerification/Immortal/LiveImmortalEconomy.cs` checks accounting and reload. `LiveImmortalEconomyVisual.cs` drives native entry, production and hauling.
 
-Next, draft the I-1b plan per `~/.projectgu/assignments/2026-12-18-TRACK-B-FRESH.md` and send it for Claude review before implementing ascension. G5 is deferred to CR53. The I-1f owner decisions are ratified.
+The first economy captures require a fixture-only recapture because the native naming dialog obscured the spring, harvest and storage views. G5 is deferred to CR53.
+
+## 2026-12-18 · I-1f checkpoint
+
+- `9130f75` implements the ratified death lifecycle and records I-1f-Q1/Q2. A land keeps its contents and production, exits remain available, and entry is sealed. Placement uses the existing address or the best available owner location. Unknown placements stay unplaced and an unrevealed location stays hidden.
+- Fixture corrections `355499b`, `690f394` and `8715e2a` cover caravan selection, assertion diagnostics and explicit pawn factions. The first three death runs failed before the final fixture correction.
+- Managed verifier `20261218-024358-track-b-verify` passed with 182 PASS lines.
+- T3 death campaign `20261218-025643-track-b-ImmortalFoundation` passed fresh, fresh-process reload and rendered stages across nine death cases. It verified persisted contents, denied entry, colonist and animal exit, and continued production.
+- T3 legacy `20261218-030227-track-b-ImmortalFoundation` passed the archive and generated pre-I-1f owned/placed save with fresh-process reload.
+- T3 default `20261218-030745-track-b-ImmortalFoundation` passed foundation generation and fresh-process reload. Environment `20261218-031259-track-b-ImmortalFoundation` passed fresh, reload and retracted stages.
+- Four captures are preserved for visual review under `~/.projectgu/evidence/track-b-i1f-20261218/`.
+
+Next, revise the I-1b plan for owner review, then recapture the I-1d economy fixture. I-1b implementation awaits owner review.
