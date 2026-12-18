@@ -1,3 +1,15 @@
+# 2026-12-18 · I-1b S3a visual checkpoint, resolution blocked
+
+Goal: make both phases visible and resolve success with exactly one land, owner and starting grant.
+
+- Commit for this heading: visible channeling, inspect progress and instability, and required frame captures without the cancel message.
+- Managed `20261218-143702-track-b-verify`: 184 PASS. Initial invocation `20261218-143653-track-b-verify` could not write the log.
+- Native visual follow-up `track-b-i1b-s3a-visual-20261218` uses the existing S2 profile. Its result and rendered review are pending.
+- The S2 fixture reached the job. The channel report suppressed the custom inspect line by design. The bar fix attaches and updates an enlarged native mote on channel ticks. The previous frame's exact render failure remains unconfirmed.
+- Success is blocked on custody. `GuContainerKind` only has MortalAperture, WorldSite and Habitat. `TryWithdrawDormant` requires a live aperture, supports dormant item projections, and places them in inventory. The S2 hook preserves the records on the shattered aperture only while the session lives. Closing it without a destination would break custody.
+- Next: supply the Track A I5 transfer seam for immortal held Gu, or have the owner authorize a specific alternative that preserves IM7. Then implement the attempt-keyed success transaction, grade inputs, time flow and ledger changes, and run the all-grade fresh-process and legacy verification with the four required captures.
+- Files: `Jobs/JobDriver_GuAscension.cs:12–64`, `Immortal/GuAscensionSession.cs:43–63`, `Immortal/GuAscensionHooks.cs:50–61`, `tests/ProjectGu.LiveVerification/Immortal/LiveImmortalAscension.cs:100–123`, `GuIndividualRegistry.Aperture.cs:94–159` (source paths relative to `Source/ProjectGu/`).
+
 # 2026-12-18 · I-1b S2
 
 Goal: commit Rank 5 Peak ascension from readiness, channel through shattering and balancing, and persist a pending outcome.

@@ -105,16 +105,21 @@ public sealed partial class LiveLifecycleChecks
         owner.CancelShattering(pawn, playerCanceled: true);
         Check(owner.AscensionFor(pawn) == null && GuApertureActions.FindAperture(pawn) == aperture
             && HeldGu(record) == held, "Cancel removes the attempt and preserves the aperture and held Gu.");
+        Messages.Clear();
         Check(owner.TryCommitAscension(context, false, out reason), reason);
         var session = owner.AscensionFor(pawn);
         TickUntil(() => session.ShatteringTicks >= 850, 950, "Reached mid-Phase 1.");
-        Check(!session.ApertureDestroyed && pawn.jobs.curDriver is JobDriver_GuAscension,
-            "Phase 1 still has its mortal aperture and native channeling job.");
+        Check(!session.ApertureDestroyed && pawn.jobs.curDriver?.CurToilString == "GuChannelAscension",
+            "Phase 1 still has its mortal aperture and is on the channel toil.");
+        TickUntil(() => pawn.IsHashIntervalTick(JobDriver_GuAscension.EffectInterval),
+            JobDriver_GuAscension.EffectInterval, "The Phase 1 visual pulse is at the pawn.");
         foreach (var frame in CaptureSpringScreen("ascension-shattering", requireOutput: true)) yield return frame;
         SaveAscension(session, record);
         TickUntil(() => session.BalancingTicks >= 950, 2300, "Reached mid-Phase 2.");
-        Check(session.ApertureDestroyed && pawn.jobs.curDriver is JobDriver_GuAscension,
-            "Phase 2 displays the channeling job after aperture destruction.");
+        Check(session.ApertureDestroyed && pawn.jobs.curDriver?.CurToilString == "GuChannelAscension",
+            "Phase 2 stays on the channel toil after aperture destruction.");
+        TickUntil(() => pawn.IsHashIntervalTick(JobDriver_GuAscension.EffectInterval),
+            JobDriver_GuAscension.EffectInterval, "The Phase 2 visual pulse is at the pawn.");
         foreach (var frame in CaptureSpringScreen("ascension-balancing", requireOutput: true)) yield return frame;
     }
 

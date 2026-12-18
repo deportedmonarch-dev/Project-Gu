@@ -40,6 +40,23 @@ namespace ProjectGu.Immortal
         internal float Progress => Phase == AscensionPhase.Shattering ? (float)ShatteringTicks / ShatteringDuration
             : (float)BalancingTicks / BalancingDuration;
 
+        internal string InspectLabel
+        {
+            get
+            {
+                if (Phase == AscensionPhase.Pending) return Label;
+                string label = $"{Label} {Progress:0%}";
+                if (Phase != AscensionPhase.Balancing) return label;
+                var balance = GuAscension.Balance;
+                float instability = Instability(balance);
+                var band = GuAscension.RiskBand(balance, instability);
+                return $"{label} · instability {instability:0.#} ({band.ToString().ToLowerInvariant()})";
+            }
+        }
+
+        internal float Instability(GuAscensionBalanceDef balance) =>
+            Math.Clamp(Imbalance * balance.imbalanceWeight + Damage + MentalBreak + Physique, 0f, 100f);
+
         internal void AbsorbQi()
         {
             HumanAbsorbed = HumanAvailable * Progress;
@@ -69,9 +86,8 @@ namespace ProjectGu.Immortal
         internal void Resolve(GuAscensionBalanceDef balance)
         {
             if (Outcome != AscensionOutcome.Unresolved) return;
-            float instability = Math.Clamp(Imbalance * balance.imbalanceWeight + Damage + MentalBreak + Physique, 0f, 100f);
             float quality = Math.Min(HumanAbsorbed, Math.Min(HeavenAbsorbed, EarthAbsorbed));
-            Outcome = EvaluateOutcome(balance, Seed, instability, quality);
+            Outcome = EvaluateOutcome(balance, Seed, Instability(balance), quality);
         }
 
         internal static AscensionOutcome EvaluateOutcome(GuAscensionBalanceDef balance, int seed, float instability, float quality)

@@ -51,7 +51,7 @@ namespace ProjectGu.Immortal
         {
             if (GuImmortalEnvironments.Instance?.AscensionFor(__instance) is { } session
                 && __instance.CurJobDef != Jobs.JobDriver_GuAscension.Def)
-                __result = (__result + "\n" + session.Label).TrimStart();
+                __result = (__result + "\n" + session.InspectLabel).TrimStart();
         }
 
         // S3 will transfer custody. Until then keep the canonical held records on the exact shattered aperture.

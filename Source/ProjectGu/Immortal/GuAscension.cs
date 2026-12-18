@@ -156,14 +156,19 @@ namespace ProjectGu.Immortal
         {
             int min = Math.Min(human.Available, Math.Min(heaven.Available, earth.Available));
             int max = Math.Max(human.Available, Math.Max(heaven.Available, earth.Available));
-            var grade = min == 0 ? null : balance.grades.OrderByDescending(band => band.minQuality)
-                .FirstOrDefault(band => min >= band.minQuality);
+            var grade = GradeForQuality(balance, min);
             // Project full absorption and no Phase 2 disruptions beyond any known physique volatility.
             float instability = Math.Clamp((max - min) * balance.imbalanceWeight
                 + (extremePhysique ? balance.physiqueVolatility : 0f), 0f, MaximumQi);
-            var risk = instability >= balance.extremeAt ? AscensionRiskBand.Extreme
-                : instability >= balance.moderateAt ? AscensionRiskBand.Moderate : AscensionRiskBand.Low;
-            return new AscensionAssessment(human, heaven, earth, min, grade?.grade, instability, risk);
+            return new AscensionAssessment(human, heaven, earth, min, grade?.grade, instability, RiskBand(balance, instability));
         }
+
+        internal static AscensionGradeBand GradeForQuality(GuAscensionBalanceDef balance, float quality) =>
+            quality < 1 ? null : balance.grades.OrderByDescending(band => band.minQuality)
+                .FirstOrDefault(band => quality >= band.minQuality);
+
+        internal static AscensionRiskBand RiskBand(GuAscensionBalanceDef balance, float instability) =>
+            instability >= balance.extremeAt ? AscensionRiskBand.Extreme
+                : instability >= balance.moderateAt ? AscensionRiskBand.Moderate : AscensionRiskBand.Low;
     }
 }
