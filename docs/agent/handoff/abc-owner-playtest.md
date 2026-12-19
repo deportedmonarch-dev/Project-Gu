@@ -55,3 +55,19 @@ Recorded in the [decision register](../../DECISIONS.md) as ABC-1 to ABC-8 (corre
 - **ABC-7:** direct Claude development; plan approved in principle; wait for ascension feedback before implementing.
 - **ABC-8:** Royalty stays optional. Without Royalty, Gu Yue research is ordinary research; legacy manuals kept, no config or load errors from missing generated Defs. Techprint distribution uses a Project GU-specific faction category only (no vanilla factions); the scenario supplies the manual; future distribution not implemented now. Verify with and without Royalty.
 - **S39 GVS / S40 PMB:** gameplay visibility and player management burden are standing acceptance criteria.
+
+## Owner ascension feedback 2026-12-19
+
+The current ascension is too quick, visually unimpressive, mechanically shallow and insufficiently consequential. The owner requested a proposal (not yet authorized) for an ascension presentation and pacing slice that preserves the verified I-1b persistence architecture, three-Qi model and two-phase state machine, covering:
+
+1. Explicit selection of the ascension location.
+2. Meaningful preparation and phase durations.
+3. Visually distinct aperture shattering.
+4. An unmistakable point-of-no-return event.
+5. Visible representation of three-Qi convergence.
+6. Readable instability and disruption feedback.
+7. Distinct success, failure and catastrophe effects.
+8. Validation of outcome probabilities across risk bands.
+9. Functional immortal aperture management after success (see ABC-4).
+
+Constraints: reuse native animations, postures, effects, flecks, sounds and interactions where practical; ascension recognizable from the normal colony camera, not only menus or progress bars; no mandatory balancing minigame; no tribulations, Dao marks, environmental Qi depletion or advanced immortal systems in this slice; exact durations, effects and balance changes go to the owner for approval before implementation; S39 (GVS) and S40 (PMB) are binding acceptance criteria.
