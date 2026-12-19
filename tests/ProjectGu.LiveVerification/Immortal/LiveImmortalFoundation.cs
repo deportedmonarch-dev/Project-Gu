@@ -70,6 +70,8 @@ public sealed partial class LiveLifecycleChecks
             case "usability": immortalEnvironmentVisual = ImmortalUsability().GetEnumerator(); break;
             case "usability-visual": immortalEnvironmentVisual = ImmortalUsability(visualOnly: true).GetEnumerator(); break;
             case "usability-reload": immortalEnvironmentVisual = ImmortalUsabilityReload().GetEnumerator(); break;
+            case "integration-abc": immortalEnvironmentVisual = IntegrationAbcAscension().GetEnumerator(); break;
+            case "integration-abc-reload": Run(IntegrationAbcReload, "integration-abc-reload"); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;

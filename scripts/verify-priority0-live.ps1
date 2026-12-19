@@ -31,6 +31,7 @@ param(
     [string]$AscensionLegacySha256,
     [switch]$ImmortalFoundationUsability,
     [switch]$ImmortalFoundationUsabilityVisual,
+    [switch]$IntegrationAbc,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -179,6 +180,12 @@ if (($ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual) -and
         $ImmortalFoundationAscensionFailureVisual -or
         ($ImmortalFoundationUsability -and $ImmortalFoundationUsabilityVisual))) {
     throw 'Select one usability mode for a rendered ImmortalFoundation run.'
+}
+if ($IntegrationAbc -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $Rendered -or $ImmortalFoundationLegacy -or
+    $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or
+    $ImmortalFoundationReadiness -or $ImmortalFoundationAscension -or $ImmortalFoundationAscensionSuccess -or
+    $ImmortalFoundationAscensionOutcomes -or $ImmortalFoundationAscensionFailureVisual -or $ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual)) {
+    throw 'IntegrationAbc requires its own headless ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1258,6 +1265,10 @@ Measure-Phase 'planning' {
                 Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
                 Add-Launch $unit 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
                 if ($Rendered) { Add-Launch $unit 'economy-visual' $false $true '-guclanstart -guimmortalfoundation=economy-visual' }
+            } elseif ($IntegrationAbc) {
+                $unit = New-Unit 'IntegrationAbc' $saveData "PASS I1B-14 A+B+C ascension custody, essence, land commands, reload and owner death. Evidence in $saveData"
+                Add-Launch $unit 'integration-abc' $true $false '-guclanstart -guimmortalfoundation=integration-abc'
+                Add-Launch $unit 'integration-abc-reload' $false $false '-guclanstart -guimmortalfoundation=integration-abc-reload'
             } elseif ($ImmortalFoundationUsabilityVisual) {
                 $unit = New-Unit $name $saveData "PASS $name rendered entrance, location displays and targeting refusal. Evidence in $saveData"
                 Add-Launch $unit 'usability-visual' $true $true '-guclanstart -guimmortalfoundation=usability-visual'
