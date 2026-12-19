@@ -80,6 +80,15 @@ namespace ProjectGu.Interface
         public readonly List<ApertureGuEntry> Gu = new();
         /// <summary>Gu whose techniques this cultivator can use or will be able to use: refined by them and in their keeping.</summary>
         public readonly List<GuRecord> KnownGu = new();
+        /// <summary>Why each known Gu's techniques cannot be used now (absent when they can). Same checks as the combat command.</summary>
+        public readonly Dictionary<string, string> TechniqueRefusals = new();
+
+        /// <summary>The blessed land of an ascended immortal, shown in place of a mortal aperture (ABC-4).</summary>
+        internal Immortal.GuImmortalEnvironmentRecord Land { get; private set; }
+        public bool IsImmortal => Aperture == null && Land != null;
+        public double ImmortalEssence { get; private set; }
+        public double ImmortalEssenceCapacity { get; private set; }
+        public string ImmortalEssenceNote { get; private set; }
 
         private float refreshedAt = -10f;
         private readonly List<Thing_GuDormantProjection> held = new();
@@ -87,7 +96,7 @@ namespace ProjectGu.Interface
 
         /// <summary>Increments on every refresh, so callers can cache text derived from the snapshot.</summary>
         public int Version { get; private set; }
-        public bool Valid => Pawn != null && Aperture != null;
+        public bool Valid => Pawn != null && (Aperture != null || Land != null);
         public bool AtPeak => Stage == (int)GuMinorStage.Peak;
 
         internal string QualityLabel(int slot)
@@ -114,7 +123,11 @@ namespace ProjectGu.Interface
             Aperture = GuApertureActions.FindAperture(pawn);
             Gu.Clear();
             KnownGu.Clear();
+            TechniqueRefusals.Clear();
             ChannelActions.Clear();
+            Land = null;
+            ImmortalEssence = ImmortalEssenceCapacity = 0;
+            ImmortalEssenceNote = null;
             NourishAction = AdvanceAction = null;
             AutoTend = false;
             ActiveChannel = null;
@@ -123,7 +136,11 @@ namespace ProjectGu.Interface
             ActivityLabel = null;
             AutonomousBreakthroughRefusal = null;
             Array.Clear(Amounts, 0, Amounts.Length);
-            if (Aperture == null) return;
+            if (Aperture == null)
+            {
+                RefreshImmortal(pawn);
+                return;
+            }
 
             Disclosure = DisclosureFor(pawn);
             CanManage = Disclosure == ApertureDisclosure.Full && GuApertureActions.CanManage(pawn, Aperture);
@@ -203,7 +220,64 @@ namespace ProjectGu.Interface
             foreach (var thing in nearby) if (!held.Contains(thing)) AddDormant(thing, GuApertureGuPlacement.Nearby, pawn, registry);
             foreach (var entry in Gu)
                 if (entry.RecognizesHost && entry.Placement != GuApertureGuPlacement.Nearby) KnownGu.Add(entry.Record);
+            foreach (var record in KnownGu)
+                if (registry.AbilityRefusal(record, pawn) is { } refusal) TechniqueRefusals[record.Id] = refusal;
         }
+
+        /// <summary>
+        /// An ascended immortal (ABC-4): retained Gu, their allegiance and nourishment, lawful storage and withdrawal, immortal
+        /// essence and the blessed land. Mortal cultivation, walls, breakthroughs and primeval essence do not apply.
+        /// </summary>
+        private void RefreshImmortal(Pawn pawn)
+        {
+            if (Immortal.GuImmortalEnvironments.Instance?.FindOwnedBy(pawn) is not Immortal.GuImmortalEnvironmentRecord land
+                || GuIndividualRegistry.ImmortalManager(land) != pawn) return;
+            Land = land;
+            Disclosure = DisclosureFor(pawn);
+            CanManage = Disclosure == ApertureDisclosure.Full && GuApertureActions.CanManageImmortal(pawn, land);
+            Rank = Immortal.GuImmortalEssenceProduction.GreenGrape.Rank;
+            Stage = 0;
+            RankDef = GuApertureRankDef.ForRank(Rank);
+            Vitality = GuApertureVitality.Healthy;
+            CrackSeverity = 0f;
+            Capacity = Total = WallNourishment = WallRequired = 0;
+            CanAdvance = false;
+            ReadActivity(pawn);
+            if (Disclosure != ApertureDisclosure.Full) return;
+
+            if (land.EssenceProduction is { } essence)
+            {
+                if (!Immortal.GuImmortalEnvironments.SettleEconomy(land, GenTicks.TicksGame, out string reason)) ImmortalEssenceNote = reason;
+                decimal unit = IGuEssenceStock.UnitsPerEssence;
+                ImmortalEssence = (double)(essence.TotalUnits / unit);
+                ImmortalEssenceCapacity = (double)(essence.CapacityUnits / unit);
+            }
+
+            var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
+            if (registry == null) return;
+            Claims = registry.ImmortalClaimCount(land);
+            foreach (var record in registry.ImmortalApertureOccupants(land))
+            {
+                var entry = Entry(record, null, GuApertureGuPlacement.Aperture, pawn, registry);
+                if (CanManage && GuApertureActions.WithdrawImmortal(pawn, land, registry, record) is { } withdraw) entry.Actions.Add(withdraw);
+                Gu.Add(entry);
+            }
+            GuApertureActions.CollectDormant(pawn, held, CanManage ? nearby : null);
+            foreach (var thing in held) AddDormant(thing, GuApertureGuPlacement.Inventory, pawn, registry);
+            foreach (var thing in nearby) if (!held.Contains(thing)) AddDormant(thing, GuApertureGuPlacement.Nearby, pawn, registry);
+            foreach (var entry in Gu)
+                if (entry.RecognizesHost && entry.Placement != GuApertureGuPlacement.Nearby)
+                {
+                    KnownGu.Add(entry.Record);
+                    if (entry.Record.Species?.abilities is { Count: > 0 })
+                        TechniqueRefusals[entry.Record.Id] = ImmortalTechniqueNote;
+                }
+            AutoTend = CanManage && Sustenance.GuSustenanceComponent.Instance?.AutoTendEnabled(pawn) == true;
+        }
+
+        /// <summary>Immortal ability expenditure is unresolved (ABC-4): shown as reference, never cast from immortal essence.</summary>
+        internal const string ImmortalTechniqueNote =
+            "Immortals cannot yet use mortal Gu techniques: how immortal essence pays for them has not been decided.";
 
         private void AddDormant(Thing_GuDormantProjection thing, GuApertureGuPlacement placement, Pawn pawn, GuIndividualRegistry registry)
         {
@@ -211,7 +285,10 @@ namespace ProjectGu.Interface
             var entry = Entry(record, thing, placement, pawn, registry);
             if (CanManage)
             {
-                if (placement == GuApertureGuPlacement.Inventory && GuApertureActions.Store(pawn, Aperture, registry, thing) is { } store) entry.Actions.Add(store);
+                var store = placement != GuApertureGuPlacement.Inventory ? null
+                    : Land != null && Aperture == null ? GuApertureActions.StoreImmortal(pawn, Land, registry, thing)
+                    : GuApertureActions.Store(pawn, Aperture, registry, thing);
+                if (store != null) entry.Actions.Add(store);
                 if (GuApertureActions.EnforceWill(pawn, registry, thing) is { } enforce) entry.Actions.Add(enforce);
                 if (GuApertureActions.AbandonWill(pawn, registry, thing) is { } abandon) entry.Actions.Add(abandon);
             }

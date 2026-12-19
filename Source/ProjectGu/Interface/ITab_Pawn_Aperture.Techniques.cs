@@ -44,9 +44,14 @@ namespace ProjectGu.Interface
             Rect head = new Rect(portrait.xMax + 10f, y, c.width - 58f, 48f);
             float hy = head.y;
             ApertureTabStyle.Line(head, ref hy, species?.LabelCap ?? record.SpeciesDefName, ApertureTabStyle.Heading, GameFont.Medium);
-            ApertureTabStyle.Line(head, ref hy, $"Rank {record.Rank} Gu" + (species?.role.NullOrEmpty() == false ? $" · {species.role}" : "")
-                + (stored ? " · stored in the aperture: its techniques are available" : " · carried: store it in the aperture to use its techniques"),
-                stored ? ApertureTabStyle.Accent : ApertureTabStyle.Warning, GameFont.Tiny);
+            // The same authoritative check as the command bar (F4): never claim "available" when no command will appear.
+            view.TechniqueRefusals.TryGetValue(record.Id, out string refusal);
+            bool usable = species?.abilities is { Count: > 0 } && refusal == null;
+            string standing = species?.abilities is not { Count: > 0 } ? (stored ? " · stored in the aperture" : " · carried")
+                : usable ? " · stored in the aperture: its techniques are available"
+                : $" · {refusal.TrimEnd('.').UncapitalizeFirst()}";
+            ApertureTabStyle.Line(head, ref hy, $"Rank {record.Rank} Gu" + (species?.role.NullOrEmpty() == false ? $" · {species.role}" : "") + standing,
+                usable || species?.abilities is not { Count: > 0 } ? ApertureTabStyle.Accent : ApertureTabStyle.Warning, GameFont.Tiny);
             y = Mathf.Max(portrait.yMax, hy) + 4f;
 
             if (species?.effectNotes != null)
@@ -77,7 +82,9 @@ namespace ProjectGu.Interface
             foreach (var (label, value) in Numbers(ability)) Stat(box, ref y, label, value);
             int cooldown = GuCombatLedger.Instance?.CooldownRemaining(record.Id, Find.TickManager.TicksGame) ?? 0;
             if (cooldown > 0) Stat(box, ref y, "Recovering", cooldown.ToStringTicksToPeriod(), ApertureTabStyle.Warning);
-            if (!stored) Stat(box, ref y, "Status", "Unavailable until stored in the aperture", ApertureTabStyle.Warning);
+            if (view.TechniqueRefusals.TryGetValue(record.Id, out string refusal) && view.Gu.FirstOrDefault(entry => entry.Record == record)?.Nourishment.Impaired != true)
+                Stat(box, ref y, "Status", "Unavailable: " + refusal.UncapitalizeFirst(), ApertureTabStyle.Warning);
+            else if (!stored) Stat(box, ref y, "Status", "Unavailable until stored in the aperture", ApertureTabStyle.Warning);
             if (record.Species?.SimulatedFeeding is { } feeding)
             {
                 // The restriction the authoritative ability check enforces; feeding itself lives on the Gu page.

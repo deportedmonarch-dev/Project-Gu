@@ -232,6 +232,37 @@ namespace ProjectGu.Interface
                 registry.TryWithdrawDormant(id, revision, host, aperture, out _, out string reason) ? null : reason);
         }
 
+        // ---- Immortal aperture custody (ABC-4) -------------------------------------------------------------------
+
+        internal static bool CanManageImmortal(Pawn host, Immortal.GuImmortalEnvironmentRecord land) =>
+            host?.IsColonistPlayerControlled == true && GuIndividualRegistry.ImmortalManager(land) == host;
+
+        internal static GuApertureAction StoreImmortal(Pawn host, Immortal.GuImmortalEnvironmentRecord land, GuIndividualRegistry registry,
+            Thing_GuDormantProjection thing)
+        {
+            if (!CanManageImmortal(host, land) || registry?.Resolve(thing) is not { } record || !registry.IsRecognizedByCultivator(record, host)) return null;
+            string label = $"Store {Describe(record)}";
+            int claims = registry.ImmortalClaimCount(land);
+            if (claims >= GuIndividualRegistry.ImmortalApertureCapacity)
+                return new GuApertureAction(GuApertureActionKind.Store, label, record.Id, null,
+                    $"the aperture is full ({claims}/{GuIndividualRegistry.ImmortalApertureCapacity})");
+            if (record.RefinementProcess != null)
+                return new GuApertureAction(GuApertureActionKind.Store, label, record.Id, null, "will-enforcement is in progress");
+            int revision = thing.GuRevision;
+            return new GuApertureAction(GuApertureActionKind.Store, label, record.Id, () =>
+                registry.TryStoreImmortal(thing, revision, host, land, out string reason) ? null : reason);
+        }
+
+        internal static GuApertureAction WithdrawImmortal(Pawn host, Immortal.GuImmortalEnvironmentRecord land, GuIndividualRegistry registry,
+            GuRecord record)
+        {
+            if (!CanManageImmortal(host, land) || record == null || registry == null || !registry.IsRecognizedByCultivator(record, host)) return null;
+            string id = record.Id;
+            int revision = record.CustodyRevision;
+            return new GuApertureAction(GuApertureActionKind.Withdraw, $"Withdraw {Describe(record)}", id, () =>
+                registry.TryWithdrawImmortal(id, revision, host, land, out _, out string reason) ? null : reason);
+        }
+
         /// <summary>Starting or resuming will-enforcement over a dormant Gu, or null when the cultivator cannot.</summary>
         public static GuApertureAction EnforceWill(Pawn host, GuIndividualRegistry registry, Thing_GuDormantProjection thing)
         {

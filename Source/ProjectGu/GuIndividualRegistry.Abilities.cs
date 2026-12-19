@@ -66,6 +66,23 @@ namespace ProjectGu
             return true;
         }
 
+        /// <summary>
+        /// Why this exact Gu's techniques cannot be used by this pawn right now, or null when they can. Uses the same checks as
+        /// <see cref="IsAbilityGrantedBy"/>, so the Techniques page never promises a command the pawn does not have (F4).
+        /// </summary>
+        internal string AbilityRefusal(GuRecord record, Pawn pawn)
+        {
+            if (record?.Species?.abilities is not { Count: > 0 }) return "This Gu grants no technique.";
+            if (pawn is not { Spawned: true } || pawn.Map?.Disposed != false) return "The cultivator must be present on a map.";
+            if (pawn.Downed) return "The cultivator is downed.";
+            if (!TryGetRegisteredAperture(pawn, out var cultivator, out var live))
+                return "This aperture is not registered to its cultivator, so its Gu cannot act for them.";
+            if (!apertureOf.TryGetValue(record.Id, out var bound) || bound != live) return "Store it in the aperture to use its techniques.";
+            if (record.RefinementProcess != null) return "Will-enforcement is still in progress.";
+            if (!GrantsAbilities(record, live, cultivator.CultivatorId)) return "This Gu does not recognize this cultivator as its master.";
+            return StarvationImpairment(record);
+        }
+
         private static bool GrantsAbilities(GuRecord record, Hediff_Aperture aperture, string ownerId) =>
             record is { IsActionable: true, RefinementProcess: null } && IsLiveAperture(aperture, record)
             && record.Species?.abilities is { Count: > 0 }

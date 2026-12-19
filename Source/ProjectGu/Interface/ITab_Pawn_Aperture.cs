@@ -38,7 +38,10 @@ namespace ProjectGu.Interface
             size = PreferredSize;
         }
 
-        public override bool IsVisible => GuApertureActions.FindAperture(SelPawn) != null;
+        /// <summary>Any pawn with a mortal aperture, and a living immortal who owns a blessed land (ABC-4).</summary>
+        public override bool IsVisible => GuApertureActions.FindAperture(SelPawn) != null
+            || Immortal.GuImmortalEnvironments.Instance?.FindOwnedBy(SelPawn) is Immortal.GuImmortalEnvironmentRecord land
+                && GuIndividualRegistry.ImmortalManager(land) == SelPawn;
 
         public override void OnOpen()
         {
@@ -68,16 +71,28 @@ namespace ProjectGu.Interface
 
             Rect pageRect = new Rect(outer.x, outer.y + HeaderHeight + TabsHeight, outer.width, outer.height - HeaderHeight - TabsHeight);
             tabs.Clear();
-            AddTab("Cultivation", ApertureTabPage.Cultivation);
-            AddTab("Gu", ApertureTabPage.Gu);
-            AddTab("Techniques", ApertureTabPage.Techniques);
-            AddTab("Foundation", ApertureTabPage.Foundation);
+            if (View.IsImmortal)
+            {
+                // Immortals keep their Gu, essence and land; mortal cultivation and foundation pages do not apply (ABC-4).
+                if (Page == ApertureTabPage.Foundation) Page = ApertureTabPage.Cultivation;
+                AddTab("Immortal aperture", ApertureTabPage.Cultivation);
+                AddTab("Gu", ApertureTabPage.Gu);
+                AddTab("Techniques", ApertureTabPage.Techniques);
+            }
+            else
+            {
+                AddTab("Cultivation", ApertureTabPage.Cultivation);
+                AddTab("Gu", ApertureTabPage.Gu);
+                AddTab("Techniques", ApertureTabPage.Techniques);
+                AddTab("Foundation", ApertureTabPage.Foundation);
+            }
             TabDrawer.DrawTabs(pageRect, tabs, 160f);
 
             ApertureTabStyle.Section(pageRect);
             Rect inner = pageRect.ContractedBy(10f);
             switch (Page)
             {
+                case ApertureTabPage.Cultivation when View.IsImmortal: DrawImmortalOverview(inner); break;
                 case ApertureTabPage.Cultivation: DrawCultivation(inner); break;
                 case ApertureTabPage.Gu: DrawGu(inner); break;
                 case ApertureTabPage.Techniques: DrawTechniques(inner); break;
@@ -95,6 +110,16 @@ namespace ProjectGu.Interface
         {
             var view = View;
             string name = view.Pawn.LabelShortCap;
+            if (view.IsImmortal)
+            {
+                ApertureTabStyle.Label(new Rect(rect.x, rect.y, rect.width, 32f), $"{name}'s immortal aperture", ApertureTabStyle.Heading, GameFont.Medium);
+                string immortal = $"Gu Immortal · {view.Land.Grade} grade blessed land";
+                if (view.Disclosure == ApertureDisclosure.Full && view.Land.EssenceProduction != null)
+                    immortal += $"  —  immortal essence {view.ImmortalEssence:0.##} / {view.ImmortalEssenceCapacity:0.##}";
+                if (view.Disclosure == ApertureDisclosure.Observed) immortal += "  (outward observation only)";
+                ApertureTabStyle.Label(new Rect(rect.x, rect.y + 30f, rect.width, 24f), immortal, ApertureTabStyle.Muted);
+                return;
+            }
             string standing = view.RankDef?.implemented == false ? $"Rank {view.Rank}" : $"Rank {view.Rank} · {StageLabel(view)} Stage";
             ApertureTabStyle.Label(new Rect(rect.x, rect.y, rect.width, 32f), $"{name}'s aperture", ApertureTabStyle.Heading, GameFont.Medium);
             string sub = standing + (view.RankDef != null ? $"  —  {view.RankDef.EssenceLabelCap}" : "");

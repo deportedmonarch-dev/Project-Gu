@@ -313,6 +313,8 @@ namespace ProjectGu.Interface
             string names = string.Join(", ", abilities.Where(ability => ability != null).Select(ability => ability.LabelCap.ToString()));
             bool granting = entry.RecognizesHost && entry.Placement == GuApertureGuPlacement.Aperture && entry.Record.RefinementProcess == null;
             if (granting && entry.Nourishment.Impaired) return $"{names} (unavailable while it is withering from starvation)";
+            // Same authoritative check as the command bar (F4).
+            if (granting && View.TechniqueRefusals.TryGetValue(entry.Record.Id, out string refusal)) return $"{names} (unavailable: {refusal.TrimEnd('.').UncapitalizeFirst()})";
             return granting ? $"{names} (available)" : $"{names} (only while refined by and stored in its master's aperture)";
         }
 
