@@ -21,6 +21,7 @@ internal static class ClanStartChecks
         CheckScenario(scenario, coreDefs, modDefs, rimWorldPath);
         CheckRoles(root, coreDefs);
         CheckTravel(root);
+        CheckMoonlightFounders(root);
         CheckPlanner();
         CheckAptitude();
         CheckConfigErrors(root);
@@ -77,6 +78,22 @@ internal static class ClanStartChecks
             Check(core.Contains(stat.Name.LocalName), $"Role stat {stat.Name.LocalName} exists in Core.");
     }
 
+
+    // ABC-12: the finite wild Moonlight pair belongs only to authored Gu Yue contexts; generic springs never carry Moonlight Gu.
+    private static void CheckMoonlightFounders(string root)
+    {
+        var profiles = Directory.EnumerateFiles(Path.Combine(root, "Defs"), "*.xml", SearchOption.AllDirectories)
+            .SelectMany(file => XDocument.Load(file).Descendants("ProjectGu.Springs.GuSpringProfileDef")).ToList();
+        var withMoonlight = profiles.Where(p => p.Descendants("initialCohorts").Descendants("species").Any(s => s.Value == "GU_MoonlightGu")).ToList();
+        Check(withMoonlight.Count > 0 && withMoonlight.All(p => p.Element("origin")?.Value == "Authored"),
+            $"Only authored spring profiles carry wild Moonlight Gu ({string.Join(", ", withMoonlight.Select(p => p.Element("defName")?.Value + ":" + p.Element("origin")?.Value))}).");
+        var debugPlacement = File.ReadAllText(Path.Combine(root, "Source", "ProjectGu", "Underground", "Building_GuPocketProbeEndpoint.cs"));
+        var authoredUses = Directory.EnumerateFiles(Path.Combine(root, "Source"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => File.ReadAllText(file).Contains("GuSpringOrigin.Authored")).Select(Path.GetFileName).OrderBy(n => n).ToList();
+        Check(authoredUses.SequenceEqual(new[] { "Building_GuPocketProbeEndpoint.cs", "ScenPart_GuClanStart.cs" })
+            && debugPlacement.Contains("Prefs.DevMode"),
+            $"The authored cavern is placed only by the Gu Yue clan start and the Development Mode debug action ({string.Join(", ", authoredUses)}).");
+    }
     private static void CheckTravel(string root)
     {
         var site = XDocument.Load(Path.Combine(root, "Defs", "MapGeneration", "GU_SpiritSpringCavern.xml"))

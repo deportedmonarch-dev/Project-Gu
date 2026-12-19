@@ -56,3 +56,10 @@ The owner judged the current mortal-to-immortal ascension too quick, visually un
 - Preserve the I-1b persistence architecture, the three-Qi model and the two-phase state machine unless a reviewed design supersedes them with a migration path.
 - No mandatory player-controlled balancing minigame (I1B-1).
 - S39 (Gameplay Visibility) and S40 (Player Management Burden) apply.
+
+## 9. Deferred immortal aperture requirements (ABC-12)
+Three limitations were accepted for the ABC corrections candidate only. They are open gameplay requirements, not design decisions:
+- **Immortal aperture capacity** currently equals the mortal capacity. The immortal aperture milestone defines its real capacity.
+- **Mortal Gu techniques** are listed for reference only in the immortal aperture. The immortal aperture / Vital Gu milestone decides how mortal Gu are used after ascension.
+- **Refinement** is unavailable to immortals. The refinement milestone defines immortal refinement, including any later use of captured Hope Gu as recipe ingredients.
+- No essence conversion (immortal to primeval or otherwise) or expenditure rule may be invented in the meantime; each needs an owner decision.
