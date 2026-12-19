@@ -25,7 +25,7 @@ param(
     [switch]$ImmortalFoundationAscensionSuccess,
     [switch]$ImmortalFoundationAscensionOutcomes,
     [switch]$ImmortalFoundationAscensionFailureVisual,
-    [string]$AscensionUnits = '',
+    [string[]]$AscensionUnits = @(),
     [string]$AscensionLegacySave,
     [string]$AscensionLegacySha256,
     [string]$CultivationWorkHistoricalSave = '',

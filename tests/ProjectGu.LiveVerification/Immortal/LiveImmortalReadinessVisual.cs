@@ -16,10 +16,15 @@ public sealed partial class LiveLifecycleChecks
         Map map = Find.CurrentMap;
         DismissEconomyNamingPrompts(map);
         map.weatherManager.TransitionTo(WeatherDefOf.Clear);
-        var pawns = map.mapPawns.FreeColonistsSpawned.Take(2).ToArray();
-        Check(pawns.Length == 2, "The clan fixture supplies two colonists for the readiness comparison.");
-        var favorable = pawns[0];
-        var risky = pawns[1];
+        SustainColonists();
+        var colonists = map.mapPawns.FreeColonistsSpawned;
+        // Clan generation can give the first colonist an injury or illness that needs medical rest.
+        var favorable = colonists.FirstOrDefault(pawn => !pawn.Downed && !pawn.InBed()
+            && !HealthAIUtility.ShouldSeekMedicalRest(pawn))
+            ?? throw new InvalidOperationException("The clan fixture supplies no standing colonist who can channel without medical rest.");
+        var risky = colonists.FirstOrDefault(pawn => pawn != favorable)
+            ?? throw new InvalidOperationException("The clan fixture supplies no second colonist for the readiness comparison.");
+        var pawns = new[] { favorable, risky };
 
         var springDef = DefDatabase<ThingDef>.GetNamed("GU_SpiritSpring");
         var springCell = GenRadial.RadialCellsAround(favorable.Position, 7f, false)
