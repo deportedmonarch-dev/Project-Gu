@@ -76,6 +76,7 @@ public sealed partial class LiveLifecycleChecks
                 Current.Game.CurrentMap = cave;
                 Find.CameraDriver.SetRootPosAndSize(spring.parent.Position.ToVector3Shifted(), 12f);
                 Find.WindowStack.Add(new FloatMenu(options) { vanishIfMouseDistant = false });
+                yield return Frames(45);
                 yield return Capture("abc-f3-catch-menu");
                 Find.WindowStack.WindowOfType<FloatMenu>()?.Close(false);
                 menuCaptured = true;
