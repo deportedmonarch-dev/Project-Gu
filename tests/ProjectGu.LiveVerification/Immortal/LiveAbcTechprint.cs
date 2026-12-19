@@ -51,8 +51,10 @@ public sealed partial class LiveLifecycleChecks
             techprint = supplied[0];
             Check(!GuYue.TechprintRequirementMet && GuYue.TechprintsApplied == 0, "The techprint requirement is unmet until it is applied");
             var reader = home.mapPawns.FreeColonistsSpawned.First(p => !p.WorkTypeIsDisabled(WorkTypeDefOf.Research));
+            Check(techprint.IsForbidden(Faction.OfPlayer), "Like every vanilla starting item, the manual techprint starts forbidden");
+            AllowLikePlayer(techprint);
             var option = techprint.TryGetComp<CompTechprint>().CompFloatMenuOptions(reader).Single();
-            Check(option.Label.Contains("ancestral Moonlight manual"), $"Right-clicking offers the native apply order by name ({option.Label})");
+            Check(option.action != null && option.Label.Contains("ancestral Moonlight manual"), $"Once allowed, right-clicking offers the native apply order by name ({option.Label})");
         }
         else
         {
@@ -141,5 +143,18 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.Maps.All(map => map.listerThings.ThingsOfDef(LegacyManual).Count == 0
             && (GuYueTechprint.Techprint == null || map.listerThings.ThingsOfDef(GuYueTechprint.Techprint).Count == 0)),
             "No manual was spawned for a colony that already has the knowledge");
+    }
+}
+
+public sealed partial class LiveLifecycleChecks
+{
+    /// <summary>Clicks the item's native Allow toggle, as a player does for forbidden starting items.</summary>
+    private static void AllowLikePlayer(Thing thing)
+    {
+        if (!thing.IsForbidden(Faction.OfPlayer)) return;
+        var allow = thing.GetGizmos().OfType<Command_Toggle>().FirstOrDefault(g => g.defaultLabel == "CommandAllow".Translate());
+        Check(allow != null, $"{thing.LabelCap} shows the native Allow toggle");
+        allow.toggleAction();
+        Check(!thing.IsForbidden(Faction.OfPlayer), $"{thing.LabelCap} is allowed");
     }
 }

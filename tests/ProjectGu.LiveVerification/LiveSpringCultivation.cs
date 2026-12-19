@@ -66,6 +66,7 @@ public sealed partial class LiveLifecycleChecks
             reader.needs.food.CurLevelPercentage = 1f;
             reader.needs.rest.CurLevelPercentage = 1f;
             reader.jobs.StopAll();
+            AllowLikePlayer(techprint);
             var apply = techprint.TryGetComp<CompTechprint>().CompFloatMenuOptions(reader).Single();
             Check(apply.action != null && apply.Label.Contains("ancestral Moonlight manual"), $"Right-clicking the manual offers the native apply order ({apply.Label})");
             apply.action();
