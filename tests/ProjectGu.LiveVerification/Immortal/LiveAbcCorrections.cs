@@ -91,10 +91,12 @@ public sealed partial class LiveLifecycleChecks
             map.reservationManager.ReleaseAllClaimedBy(rival);
 
             // Blocked: walled into one cell whose spot is held by someone else. Nothing is offered.
-            var walls = GenAdj.CellsAdjacent8Way(new TargetInfo(open, map)).Where(cell => cell.InBounds(map) && cell.GetFirstPawn(map) == null)
-                .Select(cell => GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.BlocksGranite), cell, map)).ToList();
-            rival.Position = Near(map, open + new IntVec3(4, 0, 0), 2f);
+            rival.Position = FindOpenArea(map, open + new IntVec3(6, 0, 0), 1);
             rival.Notify_Teleported();
+            var walls = GenAdj.CellsAdjacent8Way(new TargetInfo(open, map)).Where(cell => cell.InBounds(map))
+                .Select(cell => GenSpawn.Spawn(ThingMaker.MakeThing(ThingDefOf.Wall, ThingDefOf.BlocksGranite), cell, map, WipeMode.Vanish)).ToList();
+            Check(GenAdj.CellsAdjacent8Way(new TargetInfo(open, map)).All(cell => !cell.InBounds(map) || !cell.Walkable(map)),
+                "The first cultivator is walled into its cell.");
             Check(rival.Reserve(open, JobMaker.MakeJob(JobDefOf.Wait, open)), "The rival holds the walled-in cell.");
             Check(giver.TryIssueJobPackage(first, default).Job == null, "A walled-in cultivator whose spot is held is offered no nourishment job.");
             map.reservationManager.ReleaseAllClaimedBy(rival);
