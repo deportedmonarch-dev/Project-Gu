@@ -165,6 +165,12 @@ public sealed partial class LiveLifecycleChecks
 
         // Ordinary play: no Development Mode from here on.
         Prefs.DevMode = false;
+        if (RankOne)
+        {
+            ExerciseRankOne(elder, elderAperture);
+            return;
+        }
+
         Pawn disciple = disciples.First();
         var discipleRecord = Cultivators.GetOrCreate(disciple);
         Check(discipleRecord.State == AwakeningState.Unattempted, "The disciple has not attempted awakening");
@@ -211,11 +217,6 @@ public sealed partial class LiveLifecycleChecks
         if (Slice0)
         {
             ExerciseSlice0(disciple, spring);
-            return;
-        }
-        if (RankOne)
-        {
-            ExerciseRankOne(elder, elderAperture);
             return;
         }
         if (Alpha1)

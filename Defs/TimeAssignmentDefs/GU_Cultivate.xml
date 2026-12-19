@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <TimeAssignmentDef>
+    <defName>GU_Cultivate</defName>
+    <label>cultivate</label>
+    <color>(0.22, 0.65, 0.57)</color>
+  </TimeAssignmentDef>
+</Defs>

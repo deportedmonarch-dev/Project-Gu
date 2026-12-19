@@ -3,6 +3,7 @@ using ProjectGu;
 using ProjectGu.Cultivation;
 using ProjectGu.Interface;
 using ProjectGu.Progression;
+using RimWorld;
 using Verse;
 
 internal static class CultivationFoundationChecks
@@ -186,13 +187,63 @@ internal static class CultivationFoundationChecks
     {
         string input = Path.Combine(directory, "cultivation-v1.xml");
         string output = Path.Combine(directory, "cultivation-v2.xml");
-        try { CheckScribe(input, output); }
+        try
+        {
+            CheckScribe(input, output);
+            CheckAutonomyPresentation(input);
+        }
         finally
         {
             File.Delete(input);
             File.Delete(output);
         }
         Console.WriteLine("PASS schema one to two Scribe migration, exact mixed-rank stock, saved wall overage and partial work, and independent pacing and proficiency persistence.");
+    }
+
+    private static void CheckAutonomyPresentation(string input)
+    {
+        var newAperture = new Hediff_Aperture();
+        newAperture.Initialize(40);
+        Check(!newAperture.AutonomousRareAidsAllowed && !newAperture.ShowsAbandonedAssault(100),
+            "A new cultivator has rare aids off and no abandonment label");
+
+        const int settled = 100;
+        foreach (var (rank, stage, status, outcome, expected) in new[]
+        {
+            (1, "Peak", "Resolved", "Abandoned", true),
+            (1, "Initial", "Resolved", "Abandoned", false),
+            (2, "Peak", "Resolved", "Abandoned", false),
+            (1, "Peak", "Active", "None", false),
+            (1, "Peak", "Resolved", "OrdinaryFailure", false)
+        })
+        {
+            File.WriteAllText(input, $"""
+                <verification><aperture>
+                  <guRank>{rank}</guRank><guEssenceSchema>1</guEssenceSchema><guRankOneStage>{stage}</guRankOneStage>
+                  <guAutonomousRareAidsAllowed>True</guAutonomousRareAidsAllowed>
+                  <guCultivationBreakthrough>
+                    <guCultivationBreakthroughSchema>1</guCultivationBreakthroughSchema>
+                    <guCultivationBreakthroughAttempt>
+                      <guCultivationSessionStatus>{status}</guCultivationSessionStatus>
+                      <guCultivationSessionOutcome>{outcome}</guCultivationSessionOutcome>
+                      <guCultivationSessionSettledTick>{settled}</guCultivationSessionSettledTick>
+                      <guCultivationBreakthroughSourceRank>1</guCultivationBreakthroughSourceRank>
+                      <guCultivationBreakthroughSourceStage>Peak</guCultivationBreakthroughSourceStage>
+                    </guCultivationBreakthroughAttempt>
+                  </guCultivationBreakthrough>
+                </aperture></verification>
+                """);
+            Hediff_Aperture loaded = null;
+            Scribe.loader.InitLoading(input);
+            Scribe_Deep.Look(ref loaded, "aperture");
+            Scribe.loader.FinalizeLoading();
+            Check(loaded.AutonomousRareAidsAllowed, "A saved rare-aid opt-in is restored");
+            Check(loaded.ShowsAbandonedAssault(settled) == expected
+                && loaded.ShowsAbandonedAssault(settled + GenDate.TicksPerHour - 1) == expected
+                && !loaded.ShowsAbandonedAssault(settled + GenDate.TicksPerHour),
+                $"Abandonment visibility for Rank {rank} {stage}, {status}, {outcome}, including expiry");
+        }
+        Console.WriteLine("PASS abandonment label visibility and new, missing, and saved rare-aid settings.");
     }
 
     private static void CheckScribe(string input, string output)
@@ -207,10 +258,12 @@ internal static class CultivationFoundationChecks
         Check(aperture != null && aperture.CultivationState == new GuCultivationState(1, GuMinorStage.Initial)
             && aperture.PrimevalEssence.TotalUnits == 4500000000 && aperture.PrimevalEssence.UnitsAt(new(1, GuMinorStage.Initial)) == 4500000000,
             "Schema zero scalar essence keeps its exact amount as Rank 1 Initial");
+        Check(!aperture.AutonomousRareAidsAllowed, "An absent rare-aid setting loads as off");
 
         File.WriteAllText(input, """
             <verification><aperture>
               <guAptitude>40</guAptitude><guRank>1</guRank><guEssenceSchema>1</guEssenceSchema>
+              <guAutonomousRareAidsAllowed>False</guAutonomousRareAidsAllowed>
               <guRankOneStage>Middle</guRankOneStage><guEssenceInitial>500000000</guEssenceInitial>
               <guEssenceMiddle>2123456789</guEssenceMiddle><guEssencePeak>100</guEssencePeak>
               <guWallNourishment>90000000000</guWallNourishment><guWallWorkTicks>127</guWallWorkTicks>
@@ -222,6 +275,7 @@ internal static class CultivationFoundationChecks
         Check(aperture != null && aperture.CultivationState == new GuCultivationState(1, GuMinorStage.Middle)
             && aperture.CanAdvanceMinorStage && aperture.WallNourishment == 90 && aperture.WallWorkTicks == 127,
             "Schema one reading preserves excess wall nourishment and the partial pulse without advancing");
+        Check(!aperture.AutonomousRareAidsAllowed, "A saved rare-aid opt-out is restored");
         Check(aperture.PrimevalEssence.TotalUnits == 2623456889 && aperture.PrimevalEssence.TryDeposit(new(4, GuMinorStage.Upper), Unit),
             "The exact fixed-point Rank 1 mixture migrates and can coexist with other ranks");
 

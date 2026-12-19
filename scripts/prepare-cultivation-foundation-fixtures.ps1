@@ -2,7 +2,8 @@ param(
     [Parameter(Mandatory)][string]$RunFolder,
     [Parameter(Mandatory)][string]$ProfileName,
     [switch]$WithSocietyCore,
-    [switch]$WithBreakthroughChecks
+    [switch]$WithBreakthroughChecks,
+    [switch]$WithAutonomousChecks
 )
 $ErrorActionPreference = 'Stop'
 if (!$WithSocietyCore) { throw 'CultivationFoundation requires -SocietyCore for its historical saves.' }
@@ -54,6 +55,7 @@ foreach ($fixture in $expectedNames) {
 
     $unit = New-Unit $label $data "PASS $label migration and fresh-process reload. Evidence in $data"
     $extraCheck = if ($WithBreakthroughChecks) { ' -guc6breakthroughmigration' } else { '' }
+    if ($WithAutonomousChecks) { $extraCheck += ' -guc6autonomymigration' }
     Add-Launch $unit 'migration' $false $false "-gucultivationfoundation=migration$extraCheck"
     Add-Launch $unit 'reload' $false $false "-gucultivationfoundation=reload$extraCheck"
 }

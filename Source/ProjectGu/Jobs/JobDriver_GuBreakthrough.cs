@@ -49,18 +49,42 @@ namespace ProjectGu.Jobs
             return true;
         }
 
-        public override bool TryMakePreToilReservations(bool errorOnFailed) => TryBind();
+        public override bool TryMakePreToilReservations(bool errorOnFailed)
+        {
+            // Only the autonomous job giver targets the cultivator when proposing a new attempt.
+            return job.targetA.Pawn == pawn ? CanStartAutonomousAssault() : TryBind();
+        }
+
+        private bool CanStartAutonomousAssault()
+        {
+            aperture = GuApertureActions.FindAperture(pawn);
+            return JobGiver_GuCultivate.CanCultivateNow(pawn, aperture) && aperture.AutonomousBreakthroughAllowed
+                && aperture.AutonomousBreakthroughRefusal() == null;
+        }
 
         protected override IEnumerable<Toil> MakeNewToils()
         {
             AddFinishAction(_ =>
             {
-                if (TryBind()) aperture.InterruptAssault(Hediff_Aperture.InterruptionReason(pawn) ?? "interrupted");
+                if (job.targetA.Pawn != pawn && TryBind()) aperture.InterruptAssault(Hediff_Aperture.InterruptionReason(pawn) ?? "interrupted");
             });
             var assault = ToilMaker.MakeToil("GuAssaultRankWall");
             assault.defaultCompleteMode = ToilCompleteMode.Never;
             assault.socialMode = RandomSocialMode.Off;
-            assault.initAction = () => pawn.pather.StopDead();
+            assault.initAction = () =>
+            {
+                if (job.targetA.Pawn == pawn)
+                {
+                    if (!CanStartAutonomousAssault() || !aperture.TryStartBreakthrough(allowStones: false))
+                    {
+                        EndJobWith(JobCondition.Incompletable);
+                        return;
+                    }
+                    job.SetTarget(TargetIndex.A, LocalTargetInfo.Invalid);
+                    TryBind();
+                }
+                pawn.pather.StopDead();
+            };
             assault.tickAction = () =>
             {
                 if (!TryBind() || !aperture.TickAssault())

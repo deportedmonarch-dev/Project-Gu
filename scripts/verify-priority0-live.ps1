@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation', 'AutonomousCultivation')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -15,6 +15,7 @@ param(
     [switch]$SpringCultivationSocietyCore,
     [switch]$SocietyCore,
     [string]$MortalBreakthroughReplayData = '',
+    [string]$AutonomousCultivationVisualSave = '',
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
     [string]$CultivationWorkHistoricalSave = '',
@@ -70,6 +71,10 @@ $profiles = @(switch ($Profile) {
 })
 foreach ($legacy in @('Legacy31', 'Legacy39')) { if ($historical[$legacy]) { $profiles += $legacy } }
 $profiles = @($profiles | Select-Object -Unique)
+if ($AutonomousCultivationVisualSave -and ('AutonomousCultivation' -notin $profiles -or
+        !(Test-Path -LiteralPath $AutonomousCultivationVisualSave -PathType Leaf))) {
+    throw 'Pass an existing exercise save with -Profile AutonomousCultivation.'
+}
 if ($profiles -contains 'Fr01bCore' -and $profiles.Count -ne 1) {
     throw 'Fr01bCore must run alone because its disposable game copy excludes DLC directories.'
 }
@@ -426,7 +431,8 @@ Measure-Phase 'sourcePreflight' {
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
-          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource) + @($script:slice0Legacy | ForEach-Object { $_.Path })
+          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource, $AutonomousCultivationVisualSave) +
+        @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
         if ($sourceSaves.ContainsKey($path)) { continue }
@@ -600,6 +606,24 @@ Measure-Phase 'planning' {
     foreach ($name in $profiles) {
         if ($name -eq 'CultivationFoundation') {
             & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore
+            continue
+        }
+        if ($name -eq 'AutonomousCultivation') {
+            $data = Join-Path $testRoot $name
+            New-ProfileConfig $data $name
+            if ($AutonomousCultivationVisualSave) {
+                $unit = New-Unit $name $data "PASS $name screenshot replay. Evidence in $data"
+                New-Item -ItemType Directory -Path (Join-Path $data 'Saves') | Out-Null
+                Copy-CheckedSave $AutonomousCultivationVisualSave (Join-Path $data 'Saves/autostart.rws')
+                Add-Launch $unit 'visual' $false $true '-guclanstart -guc6autonomy=visual'
+                continue
+            }
+            $unit = New-Unit $name $data "PASS $name jobs, policy, fresh-process reload and screenshots in $data"
+            Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
+            Add-Launch $unit 'exercise' $false $false '-guclanstart -guc6autonomy=exercise'
+            Add-Launch $unit 'reload' $false $false '-guclanstart -guc6autonomy=reload'
+            Add-Launch $unit 'visual' $false $true '-guclanstart -guc6autonomy=visual'
+            & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore -WithAutonomousChecks
             continue
         }
         if ($name -eq 'MortalBreakthrough') {

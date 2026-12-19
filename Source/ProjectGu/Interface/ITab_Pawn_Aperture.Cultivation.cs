@@ -56,6 +56,8 @@ namespace ProjectGu.Interface
             Widgets.BeginScrollView(column, ref cultivationScroll, viewRect);
             float y = 0f;
             Rect c = new Rect(0f, 0f, viewRect.width, 0f);
+            DrawAutonomousCultivation(c, ref y, view);
+            y += 8f;
             DrawSea(c, ref y, view);
             y += 8f;
             DrawWalls(c, ref y, view);
@@ -70,6 +72,34 @@ namespace ProjectGu.Interface
             if (Prefs.DevMode) DrawDevPreview(c, ref y);
             cultivationContentHeight = Mathf.Max(y + 8f, column.height);
             Widgets.EndScrollView();
+        }
+
+        private void DrawAutonomousCultivation(Rect column, ref float y, ApertureView view)
+        {
+            if (!view.CanManage) return;
+            var aperture = view.Aperture;
+            ApertureTabStyle.Line(column, ref y, "Autonomous cultivation", ApertureTabStyle.Heading, GameFont.Medium);
+            DrawPermission(column, ref y, "Cultivate", GuCultivationPermission.Cultivate, aperture.AutonomousCultivationAllowed);
+
+            if (GuStoneAbsorption.Settings is { } stones)
+            {
+                var settings = stones.ForPawn(view.Pawn.GetUniqueLoadID());
+                DrawPermission(column, ref y, "Absorb primeval stones", GuCultivationPermission.AbsorbStones, settings.Automatic, disabled: !settings.Allowed);
+            }
+
+            DrawPermission(column, ref y, "Attempt breakthroughs", GuCultivationPermission.Breakthrough, aperture.AutonomousBreakthroughAllowed);
+            DrawPermission(column, ref y, "Use rare aids", GuCultivationPermission.RareAids, aperture.AutonomousRareAidsAllowed);
+            if (view.AutonomousBreakthroughRefusal is { } refusal)
+                ApertureTabStyle.Line(column, ref y, refusal, ApertureTabStyle.Warning, GameFont.Small);
+        }
+
+        private void DrawPermission(Rect column, ref float y, string label, GuCultivationPermission permission, bool value, bool disabled = false)
+        {
+            bool displayed = value && !disabled;
+            Widgets.CheckboxLabeled(new Rect(column.x, y, column.width, RowHeight), label, ref displayed, disabled);
+            y += RowHeight;
+            if (!disabled && displayed != value)
+                Run(GuApertureActions.SetCultivationPermission(View.Pawn, View.Aperture, permission, displayed));
         }
 
         private void DrawSea(Rect c, ref float y, ApertureView view)
@@ -139,6 +169,9 @@ namespace ProjectGu.Interface
             if (aperture.Breakthrough is not { } session) return;
             if (session.Status == GuCultivationSessionStatus.Resolved)
             {
+                if (session.Outcome == GuCultivationSessionOutcome.Abandoned
+                    && !aperture.ShowsAbandonedAssault(Find.TickManager.TicksGame)) return;
+
                 string outcome = session.Outcome switch
                 {
                     GuCultivationSessionOutcome.Succeeded => "Wall shattered",

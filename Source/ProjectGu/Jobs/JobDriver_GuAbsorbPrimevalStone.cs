@@ -14,10 +14,12 @@ namespace ProjectGu.Jobs
         private const TargetIndex Spot = TargetIndex.B;
         private bool ForBreakthrough => job.def == JobGiver_GuBreakthrough.StoneJob;
         private bool ManualAllocation => ForBreakthrough || job.playerForced;
+        private bool ScheduledCultivation => job.targetC.Pawn == pawn;
         private string breakthroughAttemptId;
 
         public override bool TryMakePreToilReservations(bool errorOnFailed)
         {
+            if (ScheduledCultivation && !CanCultivateNow()) return false;
             if (ForBreakthrough)
             {
                 var aperture = GuApertureActions.FindAperture(pawn);
@@ -33,6 +35,7 @@ namespace ProjectGu.Jobs
         protected override IEnumerable<Toil> MakeNewToils()
         {
             this.FailOn(() => !GuStoneAbsorption.CanHandleStones(pawn));
+            if (ScheduledCultivation) this.FailOn(() => pawn.IsHashIntervalTick(30) && !CanCultivateNow());
             if (ForBreakthrough) this.FailOn(() => Hediff_Aperture.InterruptionReason(pawn) != null || BreakthroughAperture() == null);
             var approach = Toils_Goto.GotoThing(Stone, PathEndMode.Touch);
             approach.FailOnDespawnedNullOrForbidden(Stone);
@@ -53,11 +56,14 @@ namespace ProjectGu.Jobs
 
             yield return Toils_General.Do(() =>
             {
-                if (!IsHoldingStone() || !GuStoneAbsorption.TryComplete(pawn, job.GetTarget(Stone).Thing, ManualAllocation, duration))
+                if ((ScheduledCultivation && !CanCultivateNow()) || !IsHoldingStone()
+                    || !GuStoneAbsorption.TryComplete(pawn, job.GetTarget(Stone).Thing, ManualAllocation, duration))
                     EndJobWith(JobCondition.Incompletable);
                 else if (ForBreakthrough) BreakthroughAperture()?.RecordBreakthroughStone();
             });
         }
+
+        private bool CanCultivateNow() => JobGiver_GuCultivate.CanCultivateNow(pawn, GuApertureActions.FindAperture(pawn));
 
         private bool IsHoldingStone() =>
             job.GetTarget(Stone).Thing is { Destroyed: false } stone && pawn.carryTracker.CarriedThing == stone;
@@ -78,15 +84,18 @@ namespace ProjectGu.Jobs
 
         private void FindSeatOrSpot()
         {
-            var seat = GenClosest.ClosestThingReachable(pawn.Position, pawn.Map,
-                ThingRequest.ForGroup(ThingRequestGroup.BuildingArtificial), PathEndMode.OnCell,
-                TraverseParms.For(pawn, Danger.None), 8f, candidate =>
-                    candidate.def.building?.isSittable == true && candidate.Faction == pawn.Faction
-                    && !candidate.IsForbidden(pawn) && !candidate.IsBurning() && pawn.CanReserveSittableOrSpot(candidate.Position));
+            var seat = FindNearbySeat(pawn);
             IntVec3 spot = seat?.Position ?? pawn.Position;
             if (seat != null && !pawn.ReserveSittableOrSpot(spot, job, errorOnFailed: false)) spot = pawn.Position;
             job.SetTarget(Spot, spot);
         }
+
+        internal static Thing FindNearbySeat(Pawn pawn) =>
+            GenClosest.ClosestThingReachable(pawn.Position, pawn.Map,
+                ThingRequest.ForGroup(ThingRequestGroup.BuildingArtificial), PathEndMode.OnCell,
+                TraverseParms.For(pawn, Danger.None), 8f, candidate =>
+                    candidate.def.building?.isSittable == true && candidate.Faction == pawn.Faction
+                    && !candidate.IsForbidden(pawn) && !candidate.IsBurning() && pawn.CanReserveSittableOrSpot(candidate.Position));
 
         private void DrawAbsorptionEffect()
         {
