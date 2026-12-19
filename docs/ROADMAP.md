@@ -126,8 +126,9 @@ After Alpha 6, the owner prioritizes the Southern Border gameplay loop. Slice 4 
 
 Future refinement work must model allegiance independently of biological dormancy and physical custody. Ordinary pickup and drop apply to unrefined dormant Gu. Mortal-aperture storage requires appropriately refined Gu, and introducing an unrefined Gu for refinement is a distinct process. The Development Mode aperture transfer remains a custody fixture. Treat immortal apertures and blessed lands as persistent physical environments that can hold refined and unrefined Gu in active or dormant form. [Approved design](PROJECT-VISION.md) · [Custody and refinement rules](RFC-0002-GU-INDIVIDUALS-AND-CUSTODY.md#physical-custody-refinement-and-aperture-rules)
 
-### Beast Strength and Phantom Framework
+**Deferred ascension redesign (ABC-9).** The I-1b ascension remains the interim system. The comprehensive redesign waits for its supporting systems: Vital Gu relationships, external ascension hazards and tribulations, mortal Gu destruction with accountable outcomes, natural inspiration, Immortal Gu advancement, dedicated Ten Extreme Physique mechanics, a tribulation framework in internal aperture time, and ascension as a visible world event. [Requirements](design/master-cultivation/27-ASCENSION-LONG-TERM-REQUIREMENTS.md)
 
+### Beast Strength and Phantom Framework
 The Black Boar integration delivers permanent bodily attainment. Beast phantom combat and the wider Strength Path framework remain future work.
 
 - A dedicated strength cultivation activity consumes primeval essence. About 15 in-game days of regular cultivation impart full boar strength.

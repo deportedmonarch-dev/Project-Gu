@@ -18,8 +18,8 @@
   - Saves written 03:03–03:33 CT: `Autosave-5`, `Autosave-1` and `Economy test faction.rws`.
   - These are the owner's private saves: never commit them; copy them only to a disposable location.
 - **Written findings received 2026-12-19:** the owner's eight-point directive, recorded below.
-- **The correction plan is approved in principle (2026-12-19).** Implementation waits for the owner's remaining ascension design
-  feedback, which may extend or reorder this scope.
+- **Correction batch AUTHORIZED 2026-12-19 (ABC-10).** Ascension redesign deferred (ABC-9, design file 27); the interim I-1b ascension
+  is kept unchanged in this batch.
 
 ## Standing conditions on every correction (owner)
 
@@ -71,3 +71,5 @@ The current ascension is too quick, visually unimpressive, mechanically shallow 
 9. Functional immortal aperture management after success (see ABC-4).
 
 Constraints: reuse native animations, postures, effects, flecks, sounds and interactions where practical; ascension recognizable from the normal colony camera, not only menus or progress bars; no mandatory balancing minigame; no tribulations, Dao marks, environmental Qi depletion or advanced immortal systems in this slice; exact durations, effects and balance changes go to the owner for approval before implementation; S39 (GVS) and S40 (PMB) are binding acceptance criteria.
+
+**Outcome (2026-12-19):** the owner deferred the comprehensive ascension redesign (ABC-9). Long-term requirements: [design file 27](../../design/master-cultivation/27-ASCENSION-LONG-TERM-REQUIREMENTS.md). The correction batch is authorized (ABC-10).
