@@ -67,11 +67,28 @@ namespace ProjectGu.Botany
                 float min = props.SeedMinGrowth(plant.def);
                 text.Append(plant.Growth > min ? "Flowering: petals or seeds can be gathered" : $"Regrowing: flowers again at {min:P0} growth");
             }
+            if (Plant is { Spawned: true } harvestable && harvestable.def.plant.Harvestable && harvestable.def.plant.harvestedThingDef != null)
+                AppendLine(text, HarvestRoute(harvestable));
             string feeds = GuPlantFramework.FeedsSummary(parent.def);
             if (!feeds.NullOrEmpty()) AppendLine(text, feeds);
             if (!props.cultivable) AppendLine(text, "Wild only: cannot be sown");
             else if (props.SeedGated) AppendLine(text, $"Sowing uses {props.sowingMaterialCount} {props.sowingMaterial.label} per plant");
             return text.ToString();
+        }
+
+        /// <summary>
+        /// How this plant's harvest reaches the colony (F2, S39/S40). Native growers harvest a growing zone's crop automatically;
+        /// a plant outside such a zone needs a harvest order, so the player is told how to make it automatic.
+        /// </summary>
+        private static string HarvestRoute(Plant plant)
+        {
+            var map = plant.Map;
+            string yield = plant.def.plant.harvestedThingDef.label;
+            if (plant.Position.GetPlantToGrowSettable(map) is { } settable && settable.GetPlantDefToGrow() == plant.def)
+                return $"Growers harvest its {yield} automatically in this growing zone";
+            if (map.designationManager.DesignationOn(plant, DesignationDefOf.HarvestPlant) != null)
+                return $"Ordered for harvest: plant cutters will gather its {yield}";
+            return $"Not in a {plant.def.label} growing zone: cover it with one for automatic {yield} harvests";
         }
 
         public override string GetDescriptionPart() => GuPlantFramework.Describe(parent.def, Props);
