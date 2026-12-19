@@ -123,6 +123,52 @@ public sealed partial class LiveLifecycleChecks
         Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Inspect);
         yield return Capture("abc-f3-spring-inspect");
 
+        // F2: a wild moon orchid explains how to make its harvest automatic; covered by a moon orchid growing zone, a grower
+        // harvests its petals with no order, and the orchid stays to regrow.
+        var orchidDef = DefDatabase<ThingDef>.GetNamed("GU_MoonOrchid");
+        var petalDef = DefDatabase<ThingDef>.GetNamed("GU_MoonOrchidPetals");
+        var orchid = cave.listerThings.ThingsOfDef(orchidDef).OfType<Plant>()
+            .Where(p => !p.Position.Fogged(cave) && cave.zoneManager.ZoneAt(p.Position) == null && catcher.CanReach(p, PathEndMode.Touch, Danger.Deadly))
+            .OrderBy(p => p.Position.DistanceToSquared(catcher.Position)).First();
+        orchid.Growth = 1f;
+        orchid.DirtyMapMesh(cave);
+        Check(orchid.HarvestableNow && orchid.LifeStage == PlantLifeStage.Mature, "A wild moon orchid is in flower");
+        Check(orchid.GetInspectString().Contains("Not in a moon orchid growing zone: cover it with one for automatic moon orchid petals harvests"),
+            $"Outside a growing zone the orchid says how to make its harvest automatic: {orchid.GetInspectString()}");
+        Current.Game.CurrentMap = cave;
+        Find.CameraDriver.SetRootPosAndSize(orchid.Position.ToVector3Shifted(), 9f);
+        Find.Selector.ClearSelection();
+        Find.Selector.Select(orchid);
+        yield return Frames(30);
+        yield return Capture("abc-f2-wild-orchid");
+        var zone = new Zone_Growing(cave.zoneManager);
+        cave.zoneManager.RegisterZone(zone);
+        zone.AddCell(orchid.Position);
+        zone.SetPlantDefToGrow(orchidDef);
+        Check(orchid.GetInspectString().Contains("Growers harvest its moon orchid petals automatically in this growing zone"),
+            $"In the zone the orchid says growers harvest it automatically: {orchid.GetInspectString()}");
+        int petalsBefore = cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount);
+        foreach (var grower in new[] { catcher, watcher })
+        {
+            grower.workSettings.EnableAndInitialize();
+            grower.workSettings.SetPriority(WorkTypeDefOf.Growing, 1);
+            grower.needs.food.CurLevelPercentage = 1f;
+            grower.needs.rest.CurLevelPercentage = 1f;
+            grower.jobs.StopAll();
+        }
+        Current.Game.playSettings.useWorkPriorities = true;
+        TickUntil(() => cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) > petalsBefore, 6000,
+            "A grower harvested the zone's orchid on its own, with no order");
+        Check(!orchid.Destroyed && orchid.Spawned && !orchid.HarvestableNow && orchid.def.plant.harvestAfterGrowth > 0f
+            && Math.Abs(orchid.Growth - orchid.def.plant.harvestAfterGrowth) < 0.05f,
+            $"The orchid stays and regrows after the harvest (growth {orchid.Growth:P0})");
+        var petals = cave.listerThings.ThingsOfDef(petalDef).OrderBy(t => t.Position.DistanceToSquared(orchid.Position)).First();
+        Find.Selector.ClearSelection();
+        Find.Selector.Select(petals);
+        Find.CameraDriver.SetRootPosAndSize(orchid.Position.ToVector3Shifted(), 9f);
+        yield return Frames(30);
+        yield return Capture("abc-f2-zone-harvest");
+
         File.WriteAllText(AbcEcologyPath, JsonSerializer.Serialize(new AbcEcologyState(caught.ToArray(), spring.HopeGuAvailable,
             spring.MatureCountFor(moonDef.defName), source.CohortFor(hopeDef.defName).ReceiptDebits, source.CohortFor(moonDef.defName).ReceiptDebits)));
         GameDataSaveLoader.SaveGame(SaveName);
