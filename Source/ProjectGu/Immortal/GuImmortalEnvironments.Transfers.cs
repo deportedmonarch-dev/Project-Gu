@@ -38,13 +38,7 @@ namespace ProjectGu.Immortal
                     || !owner.Position.AdjacentTo8WayOrInside(anchor.Cell))
                     return "Place the blessed land on clear ground beside its owner.";
 
-                var site = (GuImmortalPlacedSite)WorldObjectMaker.MakeWorldObject(
-                    DefDatabase<WorldObjectDef>.GetNamed("GU_ImmortalPlacedSite"));
-                site.EnvironmentId = land.Id;
-                site.Tile = outside.Tile;
-                site.SetFaction(owner.Faction);
-                Verse.Find.WorldObjects.Add(site);
-                land.PlacedSite = site;
+                land.PlacedSite = CreatePlacedSite(land, outside.Tile, owner.Faction);
                 land.PlacementAnchor = anchor;
                 return null;
             });
@@ -121,6 +115,7 @@ namespace ProjectGu.Immortal
                 if (!TryArrival(pawn, point, null, out var map, out var cell)
                     && (inbound || !TryArrival(pawn, route.Anchor, null, out map, out cell)))
                     return "Clear the landing area on the other side.";
+                if (inbound && !SettleEconomy(land, GenTicks.TicksGame, out refusal)) return refusal;
                 var origin = new GuImmortalMapAnchor(pawn.Map, pawn.Position);
                 var move = new GuImmortalPawnMove(pawn, origin, new GuImmortalMapAnchor(map, cell));
                 if (!TryMoves(operation, new() { move }, () => route.IsOpen(land), out refusal)) return refusal;
@@ -176,7 +171,13 @@ namespace ProjectGu.Immortal
             if (land?.LiveMap == null) return NoMap;
             route = land.Routes.Find(entry => entry.Id == entranceId);
             if (route?.IsOpen(land) != true) return "This blessed land entrance is closed.";
-            if (!CanAct(pawn) || pawn.Faction != land.Owner?.Faction || !pawn.IsColonistPlayerControlled)
+            if (land.IsSealed && direction == GuImmortalCrossingDirection.Inbound)
+                return "This blessed land is sealed. Occupants may leave, but nobody may enter.";
+            if (land.IsSealed && direction == GuImmortalCrossingDirection.Outbound)
+            {
+                if (pawn is not { Spawned: true, Downed: false, Dead: false }) return "The occupant must be able to reach the exit.";
+            }
+            else if (!CanAct(pawn) || pawn.Faction != land.Owner?.Faction || !pawn.IsColonistPlayerControlled)
                 return "Only standing, authorized colonists may cross.";
             switch (direction)
             {
@@ -193,6 +194,17 @@ namespace ProjectGu.Immortal
             if (pawn.carryTracker?.CarriedThing is Pawn or Corpse)
                 return "Put down the carried pawn or corpse before crossing.";
             return null;
+        }
+
+        private static GuImmortalPlacedSite CreatePlacedSite(GuImmortalEnvironmentRecord land, PlanetTile tile, Faction faction)
+        {
+            var site = (GuImmortalPlacedSite)WorldObjectMaker.MakeWorldObject(
+                DefDatabase<WorldObjectDef>.GetNamed("GU_ImmortalPlacedSite"));
+            site.EnvironmentId = land.Id;
+            site.Tile = tile;
+            if (faction != null) site.SetFaction(faction);
+            Verse.Find.WorldObjects.Add(site);
+            return site;
         }
 
         private GuImmortalOperationResult Transfer(GuImmortalOperationId operation, GuImmortalEnvironmentId environment,

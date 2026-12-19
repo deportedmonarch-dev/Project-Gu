@@ -25,6 +25,8 @@ const int seedRange = 5760;
 int samples = args.Contains("--focused") ? 64 : seedRange;
 var root = args[0];
 CultivationFoundationChecks.Run(root);
+ImmortalProductionSettlementChecks.Run();
+AscensionChecks.Run(root);
 var springDef = XDocument.Load(Path.Combine(root, "Defs/ThingDefs/GU_SpiritSpring.xml"));
 var springSettings = springDef.Descendants("li")
     .Single(node => (string)node.Attribute("Class") == "ProjectGu.Springs.CompProperties_GuSpiritSpring");
@@ -105,7 +107,7 @@ var profiles = XDocument.Load(Path.Combine(root, "Defs/SpringProfileDefs/GU_Spri
 var authored = profiles.Root!.Elements().Single(node => node.Element("defName")?.Value == "GU_AuthoredMoonOrchidSpring");
 var botanicalTargets = ReadTargets(authored.Element("flora")!);
 int botanicalRadius = (int)springSettings.Element("botanicalHabitatRadius")!;
-ManagedEngineChecks.Run(springDef, args[1], targets);
+ManagedEngineChecks.Run(springDef, args[1], targets, root);
 VerifyHuntingBudget();
 VerifyHunterDefinitions(root);
 ClanStartChecks.Run(root, args[1]);

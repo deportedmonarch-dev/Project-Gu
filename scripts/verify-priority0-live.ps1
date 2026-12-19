@@ -18,6 +18,17 @@ param(
     [string]$AutonomousCultivationVisualSave = '',
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
+    [switch]$ImmortalFoundationEconomy,
+    [switch]$ImmortalFoundationDaylight,
+    [switch]$ImmortalFoundationDeath,
+    [switch]$ImmortalFoundationReadiness,
+    [switch]$ImmortalFoundationAscension,
+    [switch]$ImmortalFoundationAscensionSuccess,
+    [switch]$ImmortalFoundationAscensionOutcomes,
+    [switch]$ImmortalFoundationAscensionFailureVisual,
+    [string[]]$AscensionUnits = @(),
+    [string]$AscensionLegacySave,
+    [string]$AscensionLegacySha256,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -121,6 +132,44 @@ if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' 
 if ($ImmortalFoundationEnvironment -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy)) {
     throw 'ImmortalFoundationEnvironment requires its own ImmortalFoundation run.'
 }
+if ($ImmortalFoundationEconomy -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment)) {
+    throw 'ImmortalFoundationEconomy requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationDaylight -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy)) {
+    throw 'ImmortalFoundationDaylight requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationDeath -and ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight)) {
+    throw 'ImmortalFoundationDeath requires its own ImmortalFoundation run.'
+}
+if ($ImmortalFoundationReadiness -and ($profiles -notcontains 'ImmortalFoundation' -or !$Rendered -or
+    $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or
+    $ImmortalFoundationDaylight -or $ImmortalFoundationDeath)) {
+    throw 'ImmortalFoundationReadiness requires its own rendered ImmortalFoundation run.'
+}
+if ($ImmortalFoundationAscension -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or !$Rendered -or
+    $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or
+    $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or $ImmortalFoundationReadiness)) {
+    throw 'ImmortalFoundationAscension requires its own rendered ImmortalFoundation run.'
+}
+if ($ImmortalFoundationAscensionSuccess -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or !$Rendered -or
+    $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight -or
+    $ImmortalFoundationDeath -or $ImmortalFoundationReadiness -or $ImmortalFoundationAscension -or !$AscensionLegacySave -or
+    $AscensionLegacySha256 -notmatch '^[A-Fa-f0-9]{64}$')) {
+    throw 'ImmortalFoundationAscensionSuccess requires its own rendered ImmortalFoundation run and a SHA-256 pinned pre-I-1b land save.'
+}
+if ($ImmortalFoundationAscensionOutcomes -or $ImmortalFoundationAscensionFailureVisual) {
+    if ($profiles -notcontains 'ImmortalFoundation' -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or
+        $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or
+        $ImmortalFoundationReadiness -or $ImmortalFoundationAscension -or $ImmortalFoundationAscensionSuccess -or
+        ($ImmortalFoundationAscensionOutcomes -and ($Rendered -or $ImmortalFoundationAscensionFailureVisual)) -or
+        ($ImmortalFoundationAscensionFailureVisual -and !$Rendered)) {
+        throw 'Use the headless ascension outcomes campaign or the separate rendered failure stage.'
+    }
+    if ($ImmortalFoundationAscensionOutcomes -and (!$AscensionLegacySave -or $AscensionLegacySha256 -notmatch '^[A-Fa-f0-9]{64}$')) {
+        throw 'The outcomes campaign requires a SHA-256 pinned pre-I-1b land save.'
+    }
+}
+if ($AscensionUnits -and !$ImmortalFoundationAscensionOutcomes) { throw 'AscensionUnits selects retries within the outcomes campaign.' }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
 }
@@ -404,6 +453,10 @@ Measure-Phase 'sourcePreflight' {
         if (!$source.IsReadOnly) { throw "The archived immortal migration fixture must be read-only: $fixture" }
         $script:immortalLegacySource = $source.FullName
         $expected.Add($immortalLegacySource, $rows[0].Matches[0].Groups[1].Value)
+    }
+    if ($ImmortalFoundationAscensionSuccess -or $ImmortalFoundationAscensionOutcomes) {
+        $script:immortalLegacySource = (Resolve-Path -LiteralPath $AscensionLegacySave).Path
+        $expected.Add($immortalLegacySource, $AscensionLegacySha256)
     }
     if ($V1Manifest) {
         $manifestPath = (Resolve-Path -LiteralPath $V1Manifest).Path
@@ -1102,6 +1155,99 @@ Measure-Phase 'planning' {
                 Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
                 $unit = New-Unit $name $saveData "PASS $name archived legacy load. Evidence in $saveData"
                 Add-Launch $unit 'foundation-legacy' $false $false '-guimmortalfoundation=legacy'
+                $economyLegacy = Join-Path $testRoot 'ImmortalFoundationEconomyLegacy'
+                New-ProfileConfig $economyLegacy $name
+                $migration = New-Unit 'ImmortalFoundationEconomyLegacy' $economyLegacy "PASS B1-shaped blessed lands start essence at the load tick. Evidence in $economyLegacy"
+                Add-Launch $migration 'economy-legacy-prepare' $true $false '-guclanstart -guimmortalfoundation=economy-legacy-prepare'
+                Add-Launch $migration 'economy-legacy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-legacy-reload'
+            } elseif ($ImmortalFoundationAscensionFailureVisual) {
+                $unit = New-Unit 'ImmortalAscension-visual' $saveData "PASS rendered failure evidence. Evidence in $saveData"
+                Add-Launch $unit 'ascension-failure-visual' $true $true '-guclanstart -guimmortalfoundation=ascension-failure-visual'
+            } elseif ($ImmortalFoundationAscensionSuccess -or $ImmortalFoundationAscensionOutcomes) {
+                foreach ($grade in 'low', 'medium', 'high') {
+                    $gradeData = Join-Path $testRoot "ImmortalAscension-$grade"
+                    New-ProfileConfig $gradeData $name
+                    $gradeUnit = New-Unit "ImmortalAscension-$grade" $gradeData "PASS $grade ascension and fresh-process reload. Evidence in $gradeData"
+                    $renderGrade = $ImmortalFoundationAscensionSuccess -and $grade -eq 'medium'
+                    $stage = if ($grade -eq 'medium' -and !$renderGrade) { 'ascension-success-medium-headless' } else { "ascension-success-$grade" }
+                    Add-Launch $gradeUnit $stage $true $renderGrade "-guclanstart -guimmortalfoundation=$stage"
+                    if ($grade -eq 'low') {
+                        Add-Launch $gradeUnit 'ascension-success-resume' $false $false '-guclanstart -guimmortalfoundation=ascension-success-resume'
+                    }
+                    Add-Launch $gradeUnit 'ascension-success-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-success-reload'
+                }
+                $saveFolder = Join-Path $saveData 'Saves'
+                New-Item -ItemType Directory -Path $saveFolder | Out-Null
+                Copy-CheckedSave $immortalLegacySource (Join-Path $saveFolder 'autostart.rws')
+                $legacy = New-Unit 'ImmortalAscension-Legacy' $saveData "PASS pre-I-1b land reload. Evidence in $saveData"
+                Add-Launch $legacy 'ascension-land-legacy' $false $false '-guimmortalfoundation=ascension-land-legacy'
+                if ($ImmortalFoundationAscensionOutcomes) {
+                    foreach ($case in 'moderate', 'catastrophe', 'death', 'damage', 'mental') {
+                        $caseData = Join-Path $testRoot "ImmortalAscension-failure-$case"
+                        New-ProfileConfig $caseData $name
+                        $failureUnit = New-Unit "ImmortalAscension-failure-$case" $caseData "PASS $case failure and fresh-process reload. Evidence in $caseData"
+                        Add-Launch $failureUnit "ascension-failure-$case" $true $false "-guclanstart -guimmortalfoundation=ascension-failure-$case"
+                        Add-Launch $failureUnit 'ascension-failure-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-failure-reload'
+                    }
+                    $regressions = [ordered]@{
+                        Lifecycle = @('ascension-prepare-headless', 'ascension-shattering-reload', 'ascension-balancing-reload', 'ascension-pending-reload')
+                        Foundation = @('prepare', 'reload')
+                        Economy = @('economy', 'economy-reload')
+                        EconomyMigration = @('economy-legacy-prepare', 'economy-legacy-reload')
+                        Death = @('death', 'death-reload')
+                        Daylight = @('daylight', 'daylight-reload')
+                        Environment = @('environment', 'environment-reload')
+                    }
+                    foreach ($regression in $regressions.Keys) {
+                        $regressionData = Join-Path $testRoot "ImmortalAscension-$regression"
+                        New-ProfileConfig $regressionData $name
+                        $regressionUnit = New-Unit "ImmortalAscension-$regression" $regressionData "PASS $regression regression. Evidence in $regressionData"
+                        $fresh = $true
+                        foreach ($probe in $regressions[$regression]) {
+                            $stage = switch ($probe) { 'prepare' { 'foundation' } 'reload' { 'foundation-reload' } default { $probe } }
+                            Add-Launch $regressionUnit $stage $fresh $false "-guclanstart -guimmortalfoundation=$probe"
+                            $fresh = $false
+                        }
+                        if ($regression -eq 'Environment') {
+                            Add-Action $regressionUnit 'Copy' @{ From = (Join-Path $regressionData 'Saves/immortal-retracted.rws'); To = (Join-Path $regressionData 'Saves/autostart.rws') }
+                            Add-Launch $regressionUnit 'environment-retracted' $false $false '-guclanstart -guimmortalfoundation=environment-retracted'
+                        }
+                    }
+                }
+            } elseif ($ImmortalFoundationAscension) {
+                $unit = New-Unit $name $saveData "PASS $name ascension lifecycle and fresh-process reloads. Evidence in $saveData"
+                Add-Launch $unit 'ascension-prepare' $true $true '-guclanstart -guimmortalfoundation=ascension-prepare'
+                Add-Launch $unit 'ascension-shattering-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-shattering-reload'
+                Add-Launch $unit 'ascension-balancing-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-balancing-reload'
+                Add-Launch $unit 'ascension-pending-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-pending-reload'
+                $economyData = Join-Path $testRoot 'ImmortalFoundationAscensionEconomy'
+                New-ProfileConfig $economyData $name
+                $economy = New-Unit 'ImmortalFoundationAscensionEconomy' $economyData "PASS $name ascension economy regression. Evidence in $economyData"
+                Add-Launch $economy 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
+                Add-Launch $economy 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
+                $deathData = Join-Path $testRoot 'ImmortalFoundationAscensionDeath'
+                New-ProfileConfig $deathData $name
+                $death = New-Unit 'ImmortalFoundationAscensionDeath' $deathData "PASS $name ascension death regression. Evidence in $deathData"
+                Add-Launch $death 'death' $true $false '-guclanstart -guimmortalfoundation=death'
+                Add-Launch $death 'death-reload' $false $false '-guclanstart -guimmortalfoundation=death-reload'
+            } elseif ($ImmortalFoundationReadiness) {
+                $unit = New-Unit $name $saveData "PASS $name ascension readiness. Evidence in $saveData"
+                Add-Launch $unit 'readiness-visual' $true $true '-guclanstart -guimmortalfoundation=readiness-visual'
+            } elseif ($ImmortalFoundationDeath) {
+                $unit = New-Unit $name $saveData "PASS $name death continuity and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'death' $true $false '-guclanstart -guimmortalfoundation=death'
+                Add-Launch $unit 'death-reload' $false $false '-guclanstart -guimmortalfoundation=death-reload'
+                if ($Rendered) { Add-Launch $unit 'death-visual' $false $true '-guclanstart -guimmortalfoundation=death-visual' }
+            } elseif ($ImmortalFoundationDaylight) {
+                $unit = New-Unit $name $saveData "PASS $name daylight and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'daylight' $true $false '-guclanstart -guimmortalfoundation=daylight'
+                Add-Launch $unit 'daylight-reload' $false $false '-guclanstart -guimmortalfoundation=daylight-reload'
+                if ($Rendered) { Add-Launch $unit 'daylight-visual' $false $true '-guclanstart -guimmortalfoundation=daylight-visual' }
+            } elseif ($ImmortalFoundationEconomy) {
+                $unit = New-Unit $name $saveData "PASS $name internal economy and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
+                Add-Launch $unit 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
+                if ($Rendered) { Add-Launch $unit 'economy-visual' $false $true '-guclanstart -guimmortalfoundation=economy-visual' }
             } elseif ($ImmortalFoundationEnvironment) {
                 $unit = New-Unit $name $saveData "PASS $name entrances, transfers, placement and retraction. Evidence in $saveData"
                 Add-Launch $unit 'environment' $true $false '-guclanstart -guimmortalfoundation=environment'
@@ -1392,6 +1538,36 @@ function Complete-Launch($Unit, $Step, [string]$Problem) {
             }
         }
     }
+    if (!$Problem -and $Step.Stage -in @('readiness-visual', 'ascension-prepare', 'ascension-success-medium', 'ascension-failure-visual')) {
+        $ascensionScreens = if ($Step.Stage -eq 'readiness-visual') {
+            'ascension-ready', 'ascension-lacking', 'ascension-fatal-warning', 'ascension-contributors'
+        } elseif ($Step.Stage -eq 'ascension-success-medium') {
+            'ascension-shattering', 'ascension-balancing', 'ascension-success-letter', 'ascension-success-land'
+        } elseif ($Step.Stage -eq 'ascension-failure-visual') {
+            'ascension-contributors', 'ascension-shattering', 'ascension-point-of-no-return', 'ascension-balancing',
+            'ascension-failure-letter', 'ascension-released-gu'
+        } else {
+            'ascension-contributors', 'ascension-shattering', 'ascension-balancing'
+        }
+        foreach ($name in $ascensionScreens) {
+            $image = Get-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -ErrorAction SilentlyContinue
+            if (!$image -or $image.Length -eq 0) {
+                $Problem = "Rendered evidence missing: $name.png. See $($Unit.SaveData)"
+                break
+            }
+        }
+        if (!$Problem -and $Step.Stage -ne 'readiness-visual') {
+            $evidence = Join-Path $Unit.SaveData 'ascension-evidence'
+            New-Item -ItemType Directory -Path $evidence | Out-Null
+            foreach ($name in $ascensionScreens) {
+                Copy-Item -LiteralPath (Join-Path $Unit.SaveData "$name.png") -Destination $evidence
+            }
+            foreach ($name in 'stdout.txt', 'stderr.txt', 'player.log') {
+                $log = Join-Path $Unit.SaveData "$($Step.Stage).$name"
+                if (Test-Path -LiteralPath $log) { Copy-Item -LiteralPath $log -Destination $evidence }
+            }
+        }
+    }
     if ($Problem) { Set-UnitFailed $Unit $Step $Problem; return }
     $Step.Status = 'PASS'
     $Unit.Index += 1
@@ -1525,6 +1701,13 @@ function Add-ResourceSample {
 }
 
 $originalLayerSetting = $env:VK_LOADER_LAYERS_DISABLE
+if ($AscensionUnits) {
+    $selected = @($AscensionUnits -split ',')
+    foreach ($unitName in $selected) {
+        if ($unitName -notin $units.Name) { throw "Unknown ascension retry unit: $unitName" }
+    }
+    $units.RemoveAll([Predicate[object]]{ param($unit) $unit.Name -notin $selected }) | Out-Null
+}
 $queue = New-Object System.Collections.Generic.Queue[object]
 foreach ($unit in $units) { $queue.Enqueue($unit) }
 try {

@@ -118,8 +118,8 @@ namespace ProjectGu
         private GuLocation ContainerLocation(GuRecord record, int tick)
         {
             if (record.ContainerKind is GuContainerKind.WorldSite or GuContainerKind.Habitat) return record.LastKnown;
-            if (!apertureOf.TryGetValue(record.Id, out var aperture)) return null;
-            var host = aperture.pawn;
+            var host = ApertureHostOf(record);
+            if (host == null) return null;
             return host.Dead ? GuLocation.Capture(host.Corpse?.MapHeld, host.Corpse?.PositionHeld ?? IntVec3.Invalid, host.GetUniqueLoadID(), tick)
                 : GuLocation.Capture(host.MapHeld, host.PositionHeld, host.GetUniqueLoadID(), tick);
         }
@@ -222,13 +222,15 @@ namespace ProjectGu
         {
             var species = record.Species;
             var map = location?.MapId == null ? null : Find.Maps.FirstOrDefault(candidate => candidate.GetUniqueLoadID() == location.MapId);
-            if (map == null || map.Disposed || !location.Cell.IsValid || FirstAdultProjectionStage(species?.wildProjectionKind) is not { } adult)
+            if (map == null || map.Disposed || !location.Cell.InBounds(map) || mapTeardowns.ContainsKey(map)
+                || FirstAdultProjectionStage(species?.wildProjectionKind) is not { } adult)
                 return false;
             IntVec3 cell = GenRadial.RadialCellsAround(location.Cell, 6f, true).FirstOrDefault(candidate => CanPlaceDormant(map, candidate, null), IntVec3.Invalid);
             if (!cell.IsValid) return false;
 
             Pawn_GuWildProjection prepared = null;
             bool committed = false;
+            bool wasTransitioning = CustodyTransitionInProgress;
             CustodyTransitionInProgress = true;
             try
             {
@@ -262,7 +264,7 @@ namespace ProjectGu
                             "The escaped Gu's native Pawn binding failed after commit.", Find.TickManager.TicksGame, location);
                     }
                 }
-                finally { CustodyTransitionInProgress = false; }
+                finally { CustodyTransitionInProgress = wasTransitioning; }
             }
         }
 

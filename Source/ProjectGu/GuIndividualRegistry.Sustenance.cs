@@ -56,8 +56,8 @@ namespace ProjectGu
                 if (record.ContainerKind == GuContainerKind.WorldSite) return GuSustenanceMode.OffMap;
                 if (record.ContainerKind == GuContainerKind.Habitat)
                     return HabitatOf(record) != null ? GuSustenanceMode.Advancing : GuSustenanceMode.Unavailable;
-                if (!apertureOf.TryGetValue(record.Id, out var aperture) || !IsBoundAperture(aperture, record)) return GuSustenanceMode.Unavailable;
-                var host = aperture.pawn;
+                var host = ApertureHostOf(record);
+                if (host == null) return GuSustenanceMode.Unavailable;
                 if (host.Dead) return GuSustenanceMode.DeceasedHost;
                 if (host.MapHeld == null) return GuSustenanceMode.OffMap;
                 return host.Faction == Faction.OfPlayer ? GuSustenanceMode.Advancing : GuSustenanceMode.OtherFaction;
@@ -74,9 +74,10 @@ namespace ProjectGu
             return holder != null && holder.Faction != Faction.OfPlayer ? GuSustenanceMode.OtherFaction : GuSustenanceMode.Advancing;
         }
 
-        /// <summary>The host whose live aperture holds this record, or null.</summary>
+        /// <summary>The host whose aperture holds this record, or null.</summary>
         internal Pawn ApertureHostOf(GuRecord record) =>
-            record != null && apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record) ? aperture.pawn : null;
+            record != null && apertureOf.TryGetValue(record.Id, out var aperture) && IsBoundAperture(aperture, record)
+                ? aperture.pawn : ImmortalApertureHost(record);
 
         /// <summary>
         /// How this feeder can reach the Gu with food, or None with the reason. Only the cultivator can feed Gu inside their
@@ -106,6 +107,8 @@ namespace ProjectGu
                     return GuFeedAccess.None;
                 }
                 reason = "only the cultivator whose aperture holds this Gu can feed it";
+                if (record.ContainerKind == GuContainerKind.ImmortalAperture)
+                    return ImmortalApertureHost(record) == feeder ? GuFeedAccess.Aperture : GuFeedAccess.None;
                 return record.ContainerKind == GuContainerKind.MortalAperture && apertureOf.TryGetValue(record.Id, out var aperture)
                     && IsLiveAperture(aperture, record) && aperture.pawn == feeder ? GuFeedAccess.Aperture : GuFeedAccess.None;
             }

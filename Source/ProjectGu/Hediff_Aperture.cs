@@ -88,7 +88,8 @@ namespace ProjectGu
         {
             base.PostRemoved();
             Combat.Hediff_GuSustainedEffect.Invalidate(this);
-            Current.Game?.GetComponent<GuIndividualRegistry>()?.EnqueueApertureEvent(this, GuUnresolvedCause.ApertureMissing, "The aperture Hediff was removed.");
+            if (!IsCommittedAscensionRemoval)
+                Current.Game?.GetComponent<GuIndividualRegistry>()?.EnqueueApertureEvent(this, GuUnresolvedCause.ApertureMissing, "The aperture Hediff was removed.");
         }
 
         public override void Notify_PawnDied(DamageInfo? dinfo, Hediff culprit)

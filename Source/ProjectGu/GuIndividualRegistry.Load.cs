@@ -189,7 +189,7 @@ namespace ProjectGu
                 }
 
                 foreach (var tag in tags[record.Id]) MarkRogue(tag, "The Gu is held in record-only containment.");
-                if (record.ContainerKind is GuContainerKind.WorldSite or GuContainerKind.Habitat) continue;
+                if (record.ContainerKind is GuContainerKind.WorldSite or GuContainerKind.Habitat or GuContainerKind.ImmortalAperture) continue;
                 pawns ??= PawnsByLoadId();
                 if (!pawns.TryGetValue(record.AnchorHint, out var host))
                 {

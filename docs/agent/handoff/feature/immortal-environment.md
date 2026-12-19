@@ -76,3 +76,56 @@ Results (logs in `~/.projectgu/logs`, local only):
 - Mod DLL built for that run: SHA-256 `ED74C0D7544D8EC2D0751136740384BB19A5124A16E97A70FEC30CD946A5BB78` (not packaged; an acceptance candidate needs `verify-install.ps1` on the exact payload).
 
 Visual review (S32): the abstract-land dialog is clear. The surface entrance reads only as a small dark marker under the selection brackets, and the land interior is a featureless dark ground in which the inside entrance cannot be distinguished; both are functional but presentation-incomplete.
+
+## I-1f death continuity verification queue (2026-12-17)
+
+`feature/immortal-i1f` starts at `a441d73`. The owner decisions about location when death supplies no valid tile, and visitor access to sealed lands before I-3, are pending. A native caravan can supply a tile. A free world pawn without a holder cannot.
+
+The native fixture uses the .NET 10 SDK. Managed checks ran using installed Roslyn, the .NET 10 reference pack and the .NET 10 runtime during the SDK outage. SDK 10.0.405 is restored. The native I-1d campaign results are below. Retain full logs in `~/.projectgu/logs` using `track-b-<yyyyMMdd-HHmmss>-<what>.log`.
+
+After the gameplay decisions and implementation, run these cases with `scripts/verify-priority0-live.ps1` under the native lock, all five DLCs, and `-Parallel 1`:
+
+1. Death continuity with a fresh-process reload for each outcome. Cover death inside a placed land, death outside with a placed land, carried death with open and closed entrances, and off-map death with and without a known tile. Cover an abstract land, witnessed versus undiscovered death, and visitor entry and exit under the approved rules. Compare owner history, placement, routes, map identity, terrain, inhabitants, physical goods and Gu, ledger, Dao marks, and clock before and after the relevant transitions.
+2. `ImmortalFoundation` generation and fresh-process reload, then the separate environment campaign with its fresh-process reloads.
+3. `ImmortalFoundationLegacy` with SocietyCore, using the existing hash-verified archived save on a disposable copy. Verify the old save loads with an empty immortal component and its underground address intact.
+4. A rendered death continuity stage. Capture the land and entrance after death, the notification or letter, and the ownership state as displayed to the player.
+
+## I-1d internal time and economy verification queue (2026-12-17)
+
+K-E is frozen at `7bc8cee` with the clarifications recorded in the shared interfaces freeze log. That row was committed in `0f517b4`. The settlement engine passed the focused managed suite under Roslyn, including historical ratios, input exhaustion and resupply, replay, native production spans, and a 400-million-tick gap processed across bounded updates. The production, managed, and live fixture assemblies all compiled. Logs are `~/.projectgu/logs/track-b-20261217-135343-i1d-settlement-*.log`.
+
+The review follow-up verifies that consecutive settlements debit and produce the same amounts with retained or pruned ratio history. Retained entries also survive the bounded catch-up case, while unordered and uncovered histories are refused. Roslyn compilation and all 178 focused managed checks passed. Logs are `~/.projectgu/logs/track-b-20261217-140352-i1d-ratio-history-*.log`.
+
+Newly formed lands accrue green grape essence in an independent I1 stock under the land ledger. Provisional generation rates are one, two and three units per internal day for low, medium and high grade respectively, before the condition multiplier. Each land saves its rate, time ratio and capacity (initially 60 units), so editing the provisional Def does not retune an existing stock retroactively. Roslyn compiled production, managed and live fixture assemblies, and all 178 focused groups passed, including the new stock and overflow case. Logs are `~/.projectgu/logs/track-b-20261217-142631-i1d-essence-*.log`.
+
+B1 lands with a missing essence child initialize empty at the saved game tick during PostLoadInit. The `ImmortalFoundationLegacy` queue now runs both the hash-verified pre-B1 archive and an independent generated B1-shaped fixture. The generated case removes the economy children from a disposable save containing loaded and abstract lands, then reloads in a fresh process to check the load-tick watermark, no retroactive accrual and normal generation thereafter. The archive stays untouched. Roslyn compilation, runner syntax checks and all 178 focused groups passed. Logs are `~/.projectgu/logs/track-b-20261217-143046-i1d-legacy-essence-*.log`.
+
+The dedicated essence fixture is queued as `-Profile ImmortalFoundation -ImmortalFoundationEconomy -Parallel 1`. It saves a loaded and an abstract land with the same grade, condition, ratio, capped stock, partial progress and reservation, then uses a fresh-process reload and materialization to check replay. It compiled but has yet to run natively.
+
+K-E amendment 1 (`d9937f4`) adds I15's finite `Reserve` resource. The spring spends one unit of its own qi per stone. Only development formation and fixtures provision the provisional grade-based reserve (20/40/60). The land ledger composes `GuSpringResource` and saves the stock, losses, ratio, rate, fractional cycle and watermark. Production runs at one stone per internal day before the land condition multiplier. Materialization settles the abstract span before activating native rare ticks on the bound anchor. Harvest uses a native job to place paid output in haulable stacks and debits the delivered stones from the ledger.
+
+The economy fixture queues both spring paths, explicit overflow, fresh-process replay, materialization partway through a cycle, native harvest, and depletion under the regular rare tick. It also injects a spring activation exception after attaching the anchor, checks that rollback leaves the abstract ledger without an anchor, then retries materialization. Check that the rendered spring can be found and reached on the materialized map, and that the harvest visibly places haulable stones. The generated legacy fixture also removes the timing fields from two spring ledgers with paid stones and checks that both paths initialize at the saved tick while preserving past accounting. Roslyn compiled all three assemblies, both changed Defs parsed, and all 178 focused managed groups passed. Logs are `~/.projectgu/logs/track-b-20261217-145723-i1d-spring-timed-*.log`.
+
+Under E1, inhabited lands stay loaded, so the spring has no Native-to-Settlement transition. A future unload implementation must settle native production through the unload tick before detaching the anchor and switching to abstract settlement.
+
+The spring rollback follow-up compiled under Roslyn, and all 178 focused managed groups passed. Logs are `~/.projectgu/logs/track-b-20261217-150117-i1d-spring-rollback-*.log`.
+
+### Restored SDK and native results
+
+The normal `scripts/verify.ps1 -Focused` passed with SDK 10.0.405. At `db1e0fa`, the native-lock campaigns passed with all five DLCs and `-Parallel 1`: economy including fresh-process replay, failed spring activation and retry, native harvest and depletion; hash-verified archive and generated B1/pre-clock legacy reload; generation and reload; and environment transfers, placement, retraction and reload. All five units passed across ten native processes. PowerShell initially rejected the wrapper before any native launch. The retry used its documented execution-policy invocation.
+
+Full logs are in `~/.projectgu/logs/track-b-20261217-202226-i1d-verify-focused.log` and `~/.projectgu/logs/track-b-20261217-202342-i1d-native-{economy,legacy,generation,environment}.log`. Each native log links to its disposable campaign directory and per-process evidence.
+
+### Daylight baseline
+
+Native campaign `f64501f1b91640d488eb896641a2cf9f` passed on a fresh land and in a fresh reload process. Its address was at longitude −90.00°, latitude 52.69°N. The owner's surface tile was at −50.15°, 28.83°N. Both native celestial and sky glow cycled from 0% to 100% on both measured days. The map ran exactly 60,000 native ticks on each day, and the I12 essence watermark advanced from 0 to 60,000 to 120,000 across the save. At surface hour 12, the land was at hour 9 and its sky glow measured about 85% while the surface was at 100%. The hidden address geometry sets the wrong time zone and seasonal latitude for this land. The tested tile had a normal day/night cycle. The separate I10 land clock snapshot stayed at its formation epoch while the I12 producer advanced. Log: `~/.projectgu/logs/track-b-20261217-203921-daylight-baseline.log`.
+
+At colony hour 7 the interior sky glow was 0% while the colony's sun glow was about 82%. At colony hour 8 the interior sky glow was about 8% while the colony's sun glow was at 100%. Both results repeated after reload. The generated interior's saved fog bitset and roof grid decoded to all zeroes. The rendered comparison exercises the actual remote view and measures camera position, windows, fog, roofs and ground glow at colony morning and noon and at interior noon and midnight.
+
+The remaining gameplay and visual checks are:
+
+1. Compare loaded and abstract accrual with the owner inside and outside. Check event boundaries for inspection, entry, harvest, materialization, and changes to ratio, condition, inputs, and ownership once each transition is implemented. Confirm that native pawn and crop ticks still run at 1×.
+2. Save with partial progress and accrued output, then reload in a fresh process. Repeat an already-settled event, fill storage, and verify archived saves initialize without retroactive output. Check the persisted watermark, exact input debits, retained output, explicit overflow, and physical harvest against the same accounting.
+3. Harvest the blessed spring, stockpile the stones, and haul them through a working entrance. Capture the spring harvest and storage and the player-facing essence stock and spend. Run the existing foundation and hash-verified legacy regressions after the new native profile.
+
+I-1b is absent from this branch, so the ascension grant has no production call site. Claude deferred G5 to the owner. I-1f remains paused on the separately reported owner decisions.

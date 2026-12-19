@@ -22,7 +22,7 @@ public sealed partial class LiveLifecycleChecks
 
     private static IGuImmortalEnvironments ImmortalDirectory => Current.Game.components.OfType<IGuImmortalEnvironments>().Single();
 
-    private static bool TryRunImmortalFoundation()
+    private bool TryRunImmortalFoundation()
     {
         switch (ImmortalFoundationStage)
         {
@@ -34,6 +34,39 @@ public sealed partial class LiveLifecycleChecks
             case "environment-reload": Run(VerifyImmortalEnvironmentReload, "environment-reload"); break;
             case "environment-visual": immortalEnvironmentVisual = ImmortalEnvironmentVisual().GetEnumerator(); break;
             case "environment-retracted": Run(VerifyImmortalRetractionReload, "environment-retracted"); break;
+            case "economy": Run(PrepareImmortalEconomy, "economy"); break;
+            case "economy-reload": Run(VerifyImmortalEconomyReload, "economy-reload"); break;
+            case "economy-visual": immortalEnvironmentVisual = ImmortalEconomyVisual().GetEnumerator(); break;
+            case "economy-legacy-prepare": Run(PrepareLegacyImmortalEconomy, "economy-legacy-prepare"); break;
+            case "economy-legacy-reload": Run(VerifyLegacyImmortalEconomy, "economy-legacy-reload"); break;
+            case "daylight": Run(PrepareImmortalDaylight, "daylight"); break;
+            case "daylight-reload": Run(VerifyImmortalDaylightReload, "daylight-reload"); break;
+            case "daylight-visual": immortalEnvironmentVisual = ImmortalDaylightVisual().GetEnumerator(); break;
+            case "death": Run(PrepareImmortalDeath, "death"); break;
+            case "death-reload": Run(VerifyImmortalDeathReload, "death-reload"); break;
+            case "death-visual": immortalEnvironmentVisual = ImmortalDeathVisual().GetEnumerator(); break;
+            case "readiness-visual": immortalEnvironmentVisual = ImmortalReadinessVisual().GetEnumerator(); break;
+            case "ascension-prepare": immortalEnvironmentVisual = PrepareAscensionLifecycle().GetEnumerator(); break;
+            case "ascension-prepare-headless": immortalEnvironmentVisual = PrepareAscensionLifecycle(rendered: false).GetEnumerator(); break;
+            case "ascension-shattering-reload": Run(ContinueAscensionShattering, "ascension-shattering-reload"); break;
+            case "ascension-balancing-reload": Run(ContinueAscensionBalancing, "ascension-balancing-reload"); break;
+            case "ascension-pending-reload": Run(VerifyPendingAscension, "ascension-pending-reload"); break;
+            case "ascension-success-low": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Low).GetEnumerator(); break;
+            case "ascension-success-medium": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium, rendered: true).GetEnumerator(); break;
+            case "ascension-success-medium-headless": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium).GetEnumerator(); break;
+            case "ascension-success-high": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.High).GetEnumerator(); break;
+            case "ascension-success-resume": Run(ResumePreparedAscension, "ascension-success-resume"); break;
+            case "ascension-success-reload": Run(VerifySuccessfulAscensionReload, "ascension-success-reload"); break;
+            case "ascension-land-legacy": Run(VerifyPreAscensionLandReload, "ascension-land-legacy"); break;
+            case "ascension-failure-visual": immortalEnvironmentVisual = PrepareFailedAscension("moderate", rendered: true).GetEnumerator(); break;
+            case "ascension-failure-reload": Run(VerifyFailedAscensionReload, "ascension-failure-reload"); break;
+            case "ascension-failure-moderate":
+            case "ascension-failure-catastrophe":
+            case "ascension-failure-death":
+            case "ascension-failure-damage":
+            case "ascension-failure-mental":
+                immortalEnvironmentVisual = PrepareFailedAscension(ImmortalFoundationStage["ascension-failure-".Length..]).GetEnumerator();
+                break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;
@@ -92,9 +125,6 @@ public sealed partial class LiveLifecycleChecks
         owners[1].DeSpawn();
         Find.WorldPawns.PassToWorld(owners[1]);
         Check(Find.WorldPawns.ForcefullyKeptPawns.Contains(owners[1]), "World custody retains the off-map owner.");
-        owners[2].Kill(null);
-        Check(owners[2].Dead && ImmortalDirectory.FindOwnedBy(owners[2])?.Id == lands[2].Id,
-            "The dead owner retains its environment relationship.");
 
         var census = lands.Select(SnapshotLand).ToArray();
         Check(census[0].Address != census[1].Address && census[0].TerrainHash != census[1].TerrainHash,

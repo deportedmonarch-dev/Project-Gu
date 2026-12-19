@@ -56,6 +56,7 @@ namespace ProjectGu.Interface
             Widgets.BeginScrollView(column, ref cultivationScroll, viewRect);
             float y = 0f;
             Rect c = new Rect(0f, 0f, viewRect.width, 0f);
+            Dialog_GuAscensionReadiness.DrawEntry(c, ref y, view.Pawn);
             DrawAutonomousCultivation(c, ref y, view);
             y += 8f;
             DrawSea(c, ref y, view);

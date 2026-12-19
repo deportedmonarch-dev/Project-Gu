@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <!-- Provisional I-1d rates and storage capacity pending ascension and economy balance. -->
+  <ProjectGu.Immortal.GuImmortalEconomyDef>
+    <defName>GU_ImmortalEconomy</defName>
+    <lowEssencePerInternalDay>1</lowEssencePerInternalDay>
+    <mediumEssencePerInternalDay>2</mediumEssencePerInternalDay>
+    <highEssencePerInternalDay>3</highEssencePerInternalDay>
+    <essenceCapacity>60</essenceCapacity>
+    <!-- Development and fixture qi only. Ascension will supply the real reserve. -->
+    <lowSpringReserve>20</lowSpringReserve>
+    <mediumSpringReserve>40</mediumSpringReserve>
+    <highSpringReserve>60</highSpringReserve>
+    <springOutputCapacity>12</springOutputCapacity>
+    <springTicksPerStone>60000</springTicksPerStone>
+  </ProjectGu.Immortal.GuImmortalEconomyDef>
+</Defs>

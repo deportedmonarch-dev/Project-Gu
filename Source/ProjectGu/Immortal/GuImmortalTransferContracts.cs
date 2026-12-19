@@ -4,7 +4,7 @@ using Verse;
 
 namespace ProjectGu.Immortal
 {
-    public enum GuImmortalPlacementKind { Carried, Placed }
+    public enum GuImmortalPlacementKind { Carried, Placed, Unplaced }
 
     /// <summary>External world placement. Site is present when placed and is independent of the hidden map address.</summary>
     public readonly record struct GuImmortalPlacement(GuImmortalPlacementKind Kind, PlanetTile? Site);

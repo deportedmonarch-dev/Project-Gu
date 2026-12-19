@@ -12,9 +12,12 @@ namespace ProjectGu.Immortal
         internal List<GuImmortalRoute> Routes = new();
         internal Dictionary<string, GuImmortalMapAnchor> Returns = new();
 
-        private GuImmortalPlacement ReadPlacement() => PlacedSite is { Spawned: true }
-            ? new(GuImmortalPlacementKind.Placed, PlacedSite.Tile)
-            : new(GuImmortalPlacementKind.Carried, null);
+        private GuImmortalPlacement ReadPlacement()
+        {
+            if (PlacedSite is { Spawned: true }) return new(GuImmortalPlacementKind.Placed, PlacedSite.Tile);
+            if (DroppedTile.Valid) return new(GuImmortalPlacementKind.Placed, DroppedTile);
+            return new(Unplaced ? GuImmortalPlacementKind.Unplaced : GuImmortalPlacementKind.Carried, null);
+        }
 
         private IReadOnlyList<GuImmortalEntrance> ReadEntrances() => Routes.Where(route => route.IsOpen(this))
             .Select(route => route.Entrance).ToArray();
@@ -90,9 +93,33 @@ namespace ProjectGu.Immortal
             set => environmentId = value.Value;
         }
 
-        public override string Label => GuImmortalEnvironments.Instance?.Record(EnvironmentId)?.Owner is { } owner
-            ? $"{owner.LabelShort}'s blessed land"
-            : base.Label;
+        public override string Label => GuImmortalEnvironments.Instance?.Record(EnvironmentId) switch
+        {
+            { Owner: { } owner } => $"{owner.LabelShort}'s blessed land",
+            { IsOwnerless: true } => "Ownerless blessed land",
+            _ => base.Label
+        };
+
+        public override IEnumerable<Gizmo> GetGizmos()
+        {
+            foreach (var gizmo in base.GetGizmos()) yield return gizmo;
+            if (GuImmortalEnvironments.Instance?.Record(EnvironmentId) is not { IsOwnerless: true } land) yield break;
+            yield return new Command_Action
+            {
+                defaultLabel = "Inspect blessed land",
+                defaultDesc = "View ownership, access and production.",
+                icon = TexButton.Info,
+                action = () => GuImmortalRemoteView.Inspect(land)
+            };
+            if (land.LiveMap is { } map)
+                yield return new Command_Action
+                {
+                    defaultLabel = "View blessed land",
+                    defaultDesc = "Look inside the sealed blessed land.",
+                    icon = TexButton.Info,
+                    action = () => GuImmortalRemoteView.Open(land, map)
+                };
+        }
 
         public override void ExposeData()
         {

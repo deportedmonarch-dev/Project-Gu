@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+  <ThingDef ParentName="BuildingBase">
+    <defName>GU_BlessedLandSpring</defName>
+    <label>blessed land spring</label>
+    <description>A spirit spring rooted in a blessed land. Its reserve supplies primeval stones that colonists can harvest and haul.</description>
+    <thingClass>Building</thingClass>
+    <tickerType>Rare</tickerType>
+    <graphicData>
+      <texPath>ProjectGU/SpiritSpringSeep</texPath>
+      <graphicClass>Graphic_Single</graphicClass>
+      <shaderType>TransparentPostLight</shaderType>
+      <drawSize>(4.4,4.4)</drawSize>
+    </graphicData>
+    <size>(2,2)</size>
+    <rotatable>false</rotatable>
+    <useHitPoints>false</useHitPoints>
+    <passability>PassThroughOnly</passability>
+    <fillPercent>0.1</fillPercent>
+    <building>
+      <deconstructible>false</deconstructible>
+      <isTargetable>false</isTargetable>
+      <claimable>false</claimable>
+      <expandHomeArea>false</expandHomeArea>
+    </building>
+    <comps>
+      <li>
+        <compClass>ProjectGu.Immortal.CompGuBlessedLandSpring</compClass>
+      </li>
+    </comps>
+  </ThingDef>
+  <JobDef>
+    <defName>GU_BlessedLandHarvestSpring</defName>
+    <driverClass>ProjectGu.Immortal.JobDriver_GuBlessedLandHarvestSpring</driverClass>
+    <reportString>harvesting TargetA.</reportString>
+  </JobDef>
+</Defs>
