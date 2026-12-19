@@ -66,11 +66,13 @@ public sealed partial class LiveLifecycleChecks
             reader.needs.food.CurLevelPercentage = 1f;
             reader.needs.rest.CurLevelPercentage = 1f;
             reader.jobs.StopAll();
+            // Research just finished: anyone still at the bench steps away so the native order can reserve it.
+            foreach (var user in home.mapPawns.FreeColonistsSpawned.Where(p => p != reader && p.CurJob?.targetA.Thing == bench)) user.jobs.StopAll();
             AllowLikePlayer(techprint);
             var apply = techprint.TryGetComp<CompTechprint>().CompFloatMenuOptions(reader).Single();
             Check(apply.action != null && apply.Label.Contains("ancestral Moonlight manual"), $"Right-clicking the manual offers the native apply order ({apply.Label})");
             apply.action();
-            Check(reader.CurJobDef == JobDefOf.ApplyTechprint, $"The reader took the native apply-techprint job ({reader.CurJobDef?.defName})");
+            Check(reader.CurJobDef == JobDefOf.ApplyTechprint, $"The reader took the native apply-techprint job ({reader.CurJobDef?.defName}; bench reservable {reader.CanReserve(bench)}, reachable {reader.CanReach(bench, PathEndMode.InteractionCell, Danger.Some)}, reserved by {home.reservationManager.FirstRespectedReserver(bench, reader)?.LabelShort}, techprint reserved by {home.reservationManager.FirstRespectedReserver(techprint, reader)?.LabelShort})");
             TickUntil(() => guYue.TechprintRequirementMet && techprint.Destroyed, 6000, "Applying the techprint at the bench consumed it and met the research's techprint requirement");
             Check(guYue.TechprintsApplied == 1 && guYue.CanStartNow, "Gu Yue cultivation can now be researched");
         }
