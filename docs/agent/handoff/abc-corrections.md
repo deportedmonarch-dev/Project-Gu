@@ -1,0 +1,30 @@
+# abc-8cc2da9 corrections (branch fix/abc-corrections)
+
+Authorized 2026-12-19 (ABC-10). Base: integration/abc-playable. Baseline candidate abc-8cc2da9 untouched.
+Owner evidence (disposable copies, never commit): `~/.projectgu/evidence/abc-owner-playtest-20261219/` (Player.log, Player-prev.log, Autosave-1/4/5, Economy test faction).
+
+## Investigation findings (2026-12-19, static analysis of code + owner saves/log; no native runs yet)
+
+### Origin of the owner's game
+- All four owner saves descend from the fixture-built `GU-OwnerTest-Ascension.rws` (test stage `LiveOwnerTestSave`, commit 73304be). "Economy test faction" is the same colony renamed (Caio, Hildunn, Pitou; same load IDs).
+
+### F4 Moonblade and F7 reservation failures: same root cause, fixture-made state
+- No cultivator record in any owner save has an aperture link (`<apertures>` absent everywhere, including the original fixture save).
+- Caio's aperture (Rank 4 Peak) has no `guApertureId` at all: the fixture added it with `HediffMaker` + `Initialize(80)` and never called the awakening path (`PublishAwakening`).
+- `TryGetRegisteredAperture` needs an aperture ID listed in the cultivator record. It fails for all three cultivators, so:
+  - F4: `GuAbilityService.GrantsFor` yields nothing, so there is no Moonblade command. The Techniques tab says "stored in the aperture: its techniques are available" from the placement alone.
+  - F7: `JobGiver_GuCultivate` finds the aperture with `FindAperture` (no registration check) and issues the job. `JobDriver_GuNourishAperture.TryBind` uses the registered aperture and refuses. Result: one warning every ~8 s, all at cell (100,0,145) (222 lines in Player.log).
+- Ordinary scenario awakening (`GuAwakeningService.TryAwaken` → `PublishAwakening`) does write the link. So F4/F7 are **not yet reproduced in ordinary gameplay**; the code-level inconsistencies are real and get fixed regardless.
+- The log also shows `Research GU_GuYueCultivation locked but no reasons given` (F1: custom research lock without native reasons).
+
+### F8
+- Caio: Rank 4 with all essence in the Rank 1 quality slot (40 units). Fixture artifact: `TrySetDevelopmentState(4, Peak)` after `Initialize` does not convert essence. Ordinary breakthrough conversion still to be verified.
+- Pitou: `extremePhysiqueId = readiness-fixture` (a fixture physique). Outcome model (`GuAscensionSession.EvaluateOutcome`): failure chance is 40% at the start of the extreme band, rising to 90% at instability 100. So success at extreme risk is 60%→10%: Pitou's success is legitimate under the approved model unless the instability was near 100. No balance change.
+
+### F3 ecology
+- `CompGuSpiritSpring.TickManifestations` runs once per ecology day (~24 h). It physically spawns one wild Gu (`SpringAmbient` trigger) from every natural cohort whose species has no lure. The authored Moon Orchid cavern profile seeds natural cohorts of Hope Gu 3, Moonlight Gu 2 and Liquor Worm 2 (Liquor Worm is lure-based). This is the 24-hour Moonlight and Hope Gu manifestation.
+- Awakening uses the spring's Hope Gu count (`HopeGuAvailable`), not a physical Gu.
+- **Open design point:** for Hope Gu and Moonlight Gu, ambient manifestation is currently the only path to a capturable physical individual (lures exist only for species with `encounterLures`; surface ecology covers Liquor Worm). Removing automatic manifestation (ABC-3) without a replacement removes their capture, which conflicts with "existing unmanaged Gu remain available for capture and founding" (ABC-2). Escalate to the owner before changing F3.
+
+## Next
+Priority order (ABC-10): immortal interface (F5), Moonblade (F4), reservations (F7), daylight (F6), Moon Orchid (F2), Gu Yue production and techprint (F3, F1).
