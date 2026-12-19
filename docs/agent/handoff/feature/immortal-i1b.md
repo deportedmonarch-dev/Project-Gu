@@ -11,7 +11,9 @@
 - Managed `20261218-194337-track-b-verify`: PASS, 186 checks after the fixture fix.
 - Native T3 all-DLC `track-b-i1b-s3b-20261218-t3`: low, high, pinned legacy, catastrophe, death and damage units passed. Medium success and moderate failure hit the fixture's medical-rest refusal. The process stopped after damage and its result JSON stayed queued.
 - Native T3 all-DLC `track-b-i1b-s3b-20261218-t3-r2`: PASS, all ten targeted units. This covered medium success, moderate failure, mental break, lifecycle, foundation, economy, economy migration, death continuity, daylight and environment, including fresh-process reloads.
-- Next: Claude runs `ImmortalFoundation` with `-Rendered -ImmortalFoundationAscensionFailureVisual` and run ID `track-b-i1b-s3b-20261218-rendered` in the foreground. After the result JSON passes, export the rendered unit's `ascension-evidence` folder as `track-b-i1b-s3b-20261218`. Claude reviews the frames.
+- Rendered all-DLC `track-b-i1b-s3b-20261218-rendered`: PASS, exit 0. Claude reviewed all six required frames.
+- Evidence: Claude verified the `tests/obj` archive at `~/.projectgu/evidence/track-b-i1b-worktree-s3b-20261218`. The rendered source folder was `Priority0-227ae6765a474827b541d5b62c4d6d49/ImmortalFoundation/ascension-evidence`. The evidence wrapper reported `PathNotFound` for these folders.
+- S3b worker checkpoint complete. The orchestrator has the verification and reviewed evidence.
 - Files: `GuIndividualRegistry.Immortal.cs:38–111`, `GuImmortalEnvironments.AscensionSuccess.cs:34–85`, `GuImmortalEnvironments.AscensionFailure.cs:8–55`, `GuAscensionHooks.cs:60–68`, `JobDriver_GuAscension.cs:45–67`, `LiveImmortalAscensionFailure.cs:13–175`, `scripts/verify-priority0-live.ps1:1138–1207`.
 
 # 2026-12-18 · I-1b S3a
