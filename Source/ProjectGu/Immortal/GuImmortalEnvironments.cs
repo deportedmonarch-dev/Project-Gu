@@ -37,6 +37,7 @@ namespace ProjectGu.Immortal
         public IGuImmortalEnvironment FindOwnedBy(Pawn owner) => owner == null ? null : byOwner.GetValueOrDefault(owner.GetUniqueLoadID());
         internal GuImmortalEnvironmentRecord Record(GuImmortalEnvironmentId id) => byId.GetValueOrDefault(id);
         internal GuImmortalEnvironmentRecord RecordAt(PlanetTile address) => byAddress.GetValueOrDefault(address);
+        internal static bool CanUseLandCommands(Pawn owner) => CanAct(owner);
 
         public bool TryCreate(Pawn owner, GuImmortalFormation formation, out IGuImmortalEnvironment environment, out string reason) =>
             TryCreate(owner, formation, null, out environment, out reason);

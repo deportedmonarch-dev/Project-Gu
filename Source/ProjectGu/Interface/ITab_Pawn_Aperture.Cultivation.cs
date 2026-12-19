@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using ProjectGu.Combat;
 using ProjectGu.Cultivation;
 using ProjectGu.Domain;
+using ProjectGu.Immortal;
 using RimWorld;
 using UnityEngine;
 using Verse;
@@ -59,6 +60,8 @@ namespace ProjectGu.Interface
             Dialog_GuAscensionReadiness.DrawEntry(c, ref y, view.Pawn);
             DrawAutonomousCultivation(c, ref y, view);
             y += 8f;
+            if (GuImmortalEnvironments.Instance?.FindOwnedBy(view.Pawn) is GuImmortalEnvironmentRecord land)
+                DrawBlessedLand(c, ref y, land, view.CanManage);
             DrawSea(c, ref y, view);
             y += 8f;
             DrawWalls(c, ref y, view);
@@ -101,6 +104,22 @@ namespace ProjectGu.Interface
             y += RowHeight;
             if (!disabled && displayed != value)
                 Run(GuApertureActions.SetCultivationPermission(View.Pawn, View.Aperture, permission, displayed));
+        }
+
+        private static void DrawBlessedLand(Rect column, ref float y, GuImmortalEnvironmentRecord land, bool canManage)
+        {
+            ApertureTabStyle.Line(column, ref y, "Blessed land", ApertureTabStyle.Heading, GameFont.Medium);
+            ApertureTabStyle.Line(column, ref y, GuImmortalLandPanel.State(land), ApertureTabStyle.Body);
+            foreach (var route in land.Routes)
+                if (route.IsOpen(land)) ApertureTabStyle.Line(column, ref y, GuImmortalLandPanel.EndLocations(land, route), ApertureTabStyle.Body);
+
+            const float gap = 6f;
+            float width = (column.width - gap) / 2f;
+            if (Widgets.ButtonText(new Rect(column.x, y, width, 26f), "Jump"))
+                GuImmortalLandPanel.ShowJumpMenu(land);
+            if (canManage && Widgets.ButtonText(new Rect(column.x + width + gap, y, width, 26f), "Actions"))
+                GuImmortalLandPanel.ShowActions(land, () => ((MainTabWindow_Inspect)MainButtonDefOf.Inspect.TabWindow).CloseOpenTab());
+            y += 36f;
         }
 
         private void DrawSea(Rect c, ref float y, ApertureView view)

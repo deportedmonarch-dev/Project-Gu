@@ -5,11 +5,14 @@
     <label>blessed land entrance</label>
     <description>A passage between a blessed land and its opening on the surface.</description>
     <thingClass>ProjectGu.Immortal.Building_GuImmortalEntrance</thingClass>
+    <altitudeLayer>BuildingOnTop</altitudeLayer>
+    <drawerType>RealtimeOnly</drawerType>
+    <drawGUIOverlay>true</drawGUIOverlay>
     <graphicData>
-      <texPath>ProjectGU/SpringPitEntrance</texPath>
-      <graphicClass>Graphic_Single</graphicClass>
-      <color>(138,219,202)</color>
-      <drawSize>(2.1,2.1)</drawSize>
+      <!-- Core opening for games without the Odyssey hatch graphic. -->
+      <texPath>Things/Building/Misc/GraveEmpty</texPath>
+      <graphicClass>Graphic_Multi</graphicClass>
+      <drawSize>(2,2)</drawSize>
     </graphicData>
     <rotatable>false</rotatable>
     <useHitPoints>false</useHitPoints>

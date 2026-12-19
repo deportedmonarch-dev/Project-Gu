@@ -29,6 +29,8 @@ param(
     [string[]]$AscensionUnits = @(),
     [string]$AscensionLegacySave,
     [string]$AscensionLegacySha256,
+    [switch]$ImmortalFoundationUsability,
+    [switch]$ImmortalFoundationUsabilityVisual,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -170,6 +172,14 @@ if ($ImmortalFoundationAscensionOutcomes -or $ImmortalFoundationAscensionFailure
     }
 }
 if ($AscensionUnits -and !$ImmortalFoundationAscensionOutcomes) { throw 'AscensionUnits selects retries within the outcomes campaign.' }
+if (($ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual) -and
+    ($profiles -notcontains 'ImmortalFoundation' -or !$Rendered -or $ImmortalFoundationLegacy -or $ImmortalFoundationEnvironment -or
+        $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or $ImmortalFoundationReadiness -or
+        $ImmortalFoundationAscension -or $ImmortalFoundationAscensionSuccess -or $ImmortalFoundationAscensionOutcomes -or
+        $ImmortalFoundationAscensionFailureVisual -or
+        ($ImmortalFoundationUsability -and $ImmortalFoundationUsabilityVisual))) {
+    throw 'Select one usability mode for a rendered ImmortalFoundation run.'
+}
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
 }
@@ -1248,6 +1258,13 @@ Measure-Phase 'planning' {
                 Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
                 Add-Launch $unit 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
                 if ($Rendered) { Add-Launch $unit 'economy-visual' $false $true '-guclanstart -guimmortalfoundation=economy-visual' }
+            } elseif ($ImmortalFoundationUsabilityVisual) {
+                $unit = New-Unit $name $saveData "PASS $name rendered entrance, location displays and targeting refusal. Evidence in $saveData"
+                Add-Launch $unit 'usability-visual' $true $true '-guclanstart -guimmortalfoundation=usability-visual'
+            } elseif ($ImmortalFoundationUsability) {
+                $unit = New-Unit $name $saveData "PASS $name blessed land usability and fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'usability' $true $true '-guclanstart -guimmortalfoundation=usability'
+                Add-Launch $unit 'usability-reload' $false $true '-guclanstart -guimmortalfoundation=usability-reload'
             } elseif ($ImmortalFoundationEnvironment) {
                 $unit = New-Unit $name $saveData "PASS $name entrances, transfers, placement and retraction. Evidence in $saveData"
                 Add-Launch $unit 'environment' $true $false '-guclanstart -guimmortalfoundation=environment'

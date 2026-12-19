@@ -67,6 +67,9 @@ public sealed partial class LiveLifecycleChecks
             case "ascension-failure-mental":
                 immortalEnvironmentVisual = PrepareFailedAscension(ImmortalFoundationStage["ascension-failure-".Length..]).GetEnumerator();
                 break;
+            case "usability": immortalEnvironmentVisual = ImmortalUsability().GetEnumerator(); break;
+            case "usability-visual": immortalEnvironmentVisual = ImmortalUsability(visualOnly: true).GetEnumerator(); break;
+            case "usability-reload": immortalEnvironmentVisual = ImmortalUsabilityReload().GetEnumerator(); break;
             default:
                 Run(() => throw new ArgumentException($"Unknown immortal foundation stage {ImmortalFoundationStage}."), "foundation");
                 break;
