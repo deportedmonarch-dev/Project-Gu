@@ -28,3 +28,20 @@ Owner evidence (disposable copies, never commit): `~/.projectgu/evidence/abc-own
 
 ## Next
 Priority order (ABC-10): immortal interface (F5), Moonblade (F4), reservations (F7), daylight (F6), Moon Orchid (F2), Gu Yue production and techprint (F3, F1).
+
+## Progress (2026-12-19, afternoon)
+
+Commits on fix/abc-corrections (local, unpushed):
+- 99a1f72 F5 immortal aperture interface (tab stays for immortals: overview with immortal essence, blessed land, retained Gu; Gu page feed/store/withdraw; Techniques as reference) + F4 shared technique eligibility in the tab (`GuIndividualRegistry.AbilityRefusal`).
+- 66f7c20 F7 job giver offers nourishment only with the driver's registered aperture and a reservable spot (`JobGiver_GuCultivate.FindCultivationSpot`); fixtures awaken cultivators through the ordinary path (`AwakenFixtureCultivator`).
+- ca7365c F6 carried blessed land uses the owner's last known surface tile for daylight (`GuImmortalDaylight.LongLatForDaylight`).
+- F2 inspect pane states how a harvestable plant's yield is gathered (growing zone = automatic; otherwise how to make it automatic). Native growing zones on qi soil already auto-harvest Moon Orchids (5B test covers sowing).
+- Native stage `-AbcCorrections` (ImmortalFoundation profile, rendered, + fresh-process reload): `tests/ProjectGu.LiveVerification/Immortal/LiveAbcCorrections.cs`.
+  Run: `run-native.ps1 -Owner "ABC" -Profile ImmortalFoundation -RunnerArgs "-AbcCorrections"`.
+  r1: F4 PASS (drafted Moonblade command present and usable), F7 occupied PASS, blocked case failed on a test-ordering bug (fixed). r2 running.
+
+Interim choices to report to the owner:
+- Immortal aperture capacity = mortal capacity (no approved immortal rule).
+- Immortals: mortal Gu techniques shown as reference only; refinement unavailable (`CanOrderRefinement` needs a mortal aperture). Both await an owner expenditure rule (ABC-4 escalation).
+
+Still to do: F3 (needs owner answer on capture path, see above), F1 techprint (ABC-1/ABC-8), F2 native check of zone harvest over wild habitat orchids, visual review of screenshots, combined regression campaign.
