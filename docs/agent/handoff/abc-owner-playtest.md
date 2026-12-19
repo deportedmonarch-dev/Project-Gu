@@ -18,8 +18,8 @@
   - Saves written 03:03–03:33 CT: `Autosave-5`, `Autosave-1` and `Economy test faction.rws`.
   - These are the owner's private saves: never commit them; copy them only to a disposable location.
 - **Written findings received 2026-12-19:** the owner's eight-point directive, recorded below.
-- **The findings are the proposed correction scope, not authorization to implement.** Implementation waits for owner approval of the
-  plan and answers to the open design questions. More ascension design feedback may still arrive and may extend this scope.
+- **The correction plan is approved in principle (2026-12-19).** Implementation waits for the owner's remaining ascension design
+  feedback, which may extend or reorder this scope.
 
 ## Standing conditions on every correction (owner)
 
@@ -41,3 +41,16 @@
 | 6 | Blessed land daylight | Investigate the persistently dark interior reported in owner testing. Verify actual rendered daylight at appropriate internal times, including after save/reload. | Proposed; investigation first |
 | 7 | Autonomous cultivation reservations | The owner log has 116 reservation failures for Caio's `GU_NourishAperture` job from `JobGiver_GuCultivate`. Correct destination eligibility and repeated invalid job issuance. Test blocked, occupied and competing cultivation destinations. | Proposed |
 | 8 | Investigations | Determine whether mixed Rank 1 and higher-rank essence is expected or a test fixture artifact. Verify breakthrough and ability expenditure eligibility. Determine whether Pitou's extreme-risk success was legitimate under the approved instability model. Do not change balance to force the expected outcome. | Investigation only unless a defect is found |
+
+## Owner decisions 2026-12-19
+
+Recorded in the [decision register](../../DECISIONS.md) as ABC-1 to ABC-7 (corrections) and S39/S40 (standing principles).
+
+- **ABC-1 (Q1):** consume the Gu Yue manual on successful knowledge application (supersedes B3/B21 manual reuse); keep ancestral artwork; knowledge permanently unlocked; research still separately required; completed research preserved.
+- **ABC-2 (Q2):** managed habitat founding needs completed Gu Yue research and two existing Moonlight Gu; keep existing individuals and legitimate habitats; no grandfathering of unauthorized production; unmanaged Gu stay capturable and usable for founding.
+- **ABC-3 (Q3):** existing physical Hope Gu stay until captured, consumed or naturally removed; no inappropriate automatic manifestation going forward; counts and ambient sprites; no duplicate population credits.
+- **ABC-4 (Q4):** immortal aperture is a full management interface (inspection, feeding, lawful custody transfers, techniques, immortal essence, blessed land); ordinary refinement under valid rules; immortal Gu refinement deferred; mortal cultivation and primeval essence controls removed; no invented essence conversion; escalate unresolved expenditure or refinement rules.
+- **ABC-5:** Moon Orchid automatic harvesting reuses the native plant framework.
+- **ABC-6:** risk-based verification; rendered evidence for player-facing corrections; focused native save/load tests for persistent state.
+- **ABC-7:** direct Claude development; plan approved in principle; wait for ascension feedback before implementing.
+- **S39 GVS / S40 PMB:** gameplay visibility and player management burden are standing acceptance criteria.
