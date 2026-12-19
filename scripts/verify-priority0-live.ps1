@@ -35,6 +35,7 @@ param(
     [switch]$OwnerTestSave,
     [switch]$AbcCorrections,
     [switch]$AbcTechprint,
+    [switch]$AbcEcology,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -1283,6 +1284,10 @@ Measure-Phase 'planning' {
                 $unit = New-Unit 'OwnerTestSave' $saveData "PASS accelerated owner save built, stripped of test content and reloaded. Evidence in $saveData"
                 Add-Launch $unit 'owner-test-save' $true $false '-guclanstart -guimmortalfoundation=owner-test-save'
                 Add-Launch $unit 'owner-test-reload' $false $false '-guclanstart -guimmortalfoundation=owner-test-reload'
+            } elseif ($AbcEcology) {
+                $unit = New-Unit 'AbcEcology' $saveData "PASS abc F3 spring ecology (ABC-2/ABC-3): no daily materialization, deliberate catches, last Hope Gu kept, finite Moonlight pair, fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'abc-ecology' $true $true '-guclanstart -guimmortalfoundation=abc-ecology'
+                Add-Launch $unit 'abc-ecology-reload' $false $false '-guclanstart -guimmortalfoundation=abc-ecology-reload'
             } elseif ($AbcTechprint) {
                 $unit = New-Unit 'AbcTechprint' $saveData "PASS abc F1 ancestral manual techprint (ABC-1/ABC-8): scenario item, research tree, legacy book and studied-save migration, fresh-process reloads. Evidence in $saveData"
                 Add-Launch $unit 'abc-techprint' $true $true '-guclanstart -guimmortalfoundation=abc-techprint'

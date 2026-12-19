@@ -77,6 +77,8 @@ public sealed partial class LiveLifecycleChecks
             case "abc-techprint": immortalEnvironmentVisual = AbcTechprint().GetEnumerator(); break;
             case "abc-techprint-book": Run(AbcTechprintBookReload, "abc-techprint-book"); break;
             case "abc-techprint-studied": Run(AbcTechprintStudiedReload, "abc-techprint-studied"); break;
+            case "abc-ecology": immortalEnvironmentVisual = AbcEcology().GetEnumerator(); break;
+            case "abc-ecology-reload": Run(AbcEcologyReload, "abc-ecology-reload"); break;
             case "owner-test-save": immortalEnvironmentVisual = PrepareOwnerTestSave().GetEnumerator(); break;
             case "owner-test-reload": Run(VerifyOwnerTestSave, "owner-test-reload"); break;
             default:

@@ -160,6 +160,8 @@ namespace ProjectGu.Domain
     {
         internal const string SpringAmbient = "spring-ambient";
         internal const string SpringSearch = "spring-search";
+        /// <summary>A colonist deliberately catches one wild Gu at a spring (ABC-3): materialized only for that capture.</summary>
+        internal const string SpringCatch = "spring-catch";
         internal const string SpringLure = "spring-lure";
         internal const string ManagedHarvest = "managed-harvest";
         internal const string PhysicalLure = "physical-lure";

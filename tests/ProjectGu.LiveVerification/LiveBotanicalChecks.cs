@@ -113,23 +113,26 @@ public sealed partial class LiveLifecycleChecks
         for (int day = 0; day < 3; day++) spring.DebugSimulateEcologyDay();
         spring.ProductionDeadline = Now;
         spring.ManifestationDeadline = Now;
+        int hopeBefore = spring.HopeGuAvailable;
+        int moonBefore = spring.MatureCountFor("GU_MoonlightGu");
         spring.CompTickRare();
 
+        // ABC-3: an old daily manifestation deadline no longer materializes anything.
         var registry = IndividualRegistry;
-        var emerging = registry.Records.Where(record => record.OriginId == spring.HabitatId
-            && record.CreationEvidence?.Trigger == GuSourceTriggers.SpringAmbient).ToArray();
-        var hope = emerging.Single(record => record.SpeciesDefName == "GU_HopeGu");
-        var moon = emerging.Single(record => record.SpeciesDefName == "GU_MoonlightGu");
-        AssertExhaustedSpring(spring, hope, moon, lifetime + 1);
-        Check(emerging.Length == 2 && spring.HopeGuJuvenile == juveniles
-            && spring.MatureCountFor("GU_LiquorWorm") == 2
-            && !spring.CompGetGizmosExtra().OfType<Command_Action>().Any(command => command.defaultLabel.StartsWith("Search for ")),
-            "The rare tick draws one mature Hope and Moonlight, leaves lure stock alone, and offers no search gizmo");
+        Check(!registry.Records.Any(record => record.OriginId == spring.HabitatId && record.CreationEvidence?.Trigger == GuSourceTriggers.SpringAmbient)
+            && spring.HopeGuAvailable == hopeBefore && spring.MatureCountFor("GU_MoonlightGu") == moonBefore,
+            "A due ecology tick no longer materializes wild Hope or Moonlight Gu: the populations stay as counts");
 
-        int deadline = spring.ManifestationDeadline;
-        spring.CompTickRare();
-        Check(spring.ManifestationDeadline == deadline && spring.HopeGuAvailable == 2,
-            "Another tick before the deadline makes no debit");
+        // Fixture route to one wild Hope and Moonlight Gu for the exhausted-spring custody checks below.
+        bool hopeMade = spring.TryManifestWildGu(DefDatabase<GuSpeciesDef>.GetNamed("GU_HopeGu"), registry, out var hope, out string hopeReason);
+        bool moonMade = spring.TryManifestWildGu(DefDatabase<GuSpeciesDef>.GetNamed("GU_MoonlightGu"), registry, out var moon, out string moonReason);
+        Check(hopeMade && moonMade,
+            $"Fixture materialized one wild Hope and Moonlight Gu ({hopeReason} {moonReason})");
+        AssertExhaustedSpring(spring, hope, moon, lifetime + 1);
+        Check(spring.HopeGuJuvenile == juveniles && spring.MatureCountFor("GU_LiquorWorm") == 2
+            && !spring.CompGetGizmosExtra().OfType<Command_Action>().Any(command => command.defaultLabel.StartsWith("Search for ")),
+            "Lure stock is untouched and no search gizmo is offered");
+
         spring.ManifestationDeadline = Now;
         spring.CompTickRare();
         AssertExhaustedSpring(spring, hope, moon, lifetime + 1);

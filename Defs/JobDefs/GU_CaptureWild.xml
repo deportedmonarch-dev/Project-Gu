@@ -11,4 +11,11 @@
     <driverClass>ProjectGu.Jobs.JobDriver_GuSearchSurface</driverClass>
     <reportString>looking for wild Gu.</reportString>
   </JobDef>
+  <!-- ABC-3: deliberately catch one wild Gu at a spirit spring; it is materialized only for this capture. -->
+  <JobDef>
+    <defName>GU_CatchSpringGu</defName>
+    <driverClass>ProjectGu.Springs.GuCatchSpringGu</driverClass>
+    <reportString>looking for a wild Gu at the spring.</reportString>
+    <casualInterruptible>true</casualInterruptible>
+  </JobDef>
 </Defs>

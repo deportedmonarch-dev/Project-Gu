@@ -177,7 +177,7 @@ namespace ProjectGu.Clan
                 letter.AppendLine("Mortal workers: " + string.Join(", ", workers.Select(p => p.LabelShort))
                     + ". They farm, build and haul. A mortal may still try awakening, but most have no aptitude.");
             letter.AppendLine();
-            letter.AppendLine("Wild Hope Gu and Moonlight Gu can emerge near the spring. Right-click a wild Gu with a colonist to capture it, then pick up the captured Gu. "
+            letter.AppendLine("Hope Gu live around the spring; their number is shown on the spring. To catch one, right-click the spring with a colonist and choose Catch (one mature Hope Gu is always left for awakening). The cavern also holds a pair of wild Moonlight Gu that can be caught the same way. Then pick up the captured Gu. "
                 + "With the Gu in an awakened cultivator's inventory, select that cultivator and open Manage aperture Gu to enforce their will. "
                 + "Resume there after an interruption. Once the Gu recognizes its refiner, use the same menu to store it in the aperture.");
             letter.AppendLine();

@@ -72,6 +72,7 @@ namespace ProjectGu
                 {
                     case GuSourceTriggers.Development:
                         return asset == null ? null : "A development draw from a spring carries no lure.";
+                    case GuSourceTriggers.SpringCatch:
                     case GuSourceTriggers.SpringAmbient:
                         if (habitat is not CompGuSpiritSpring ambientSpring || asset != null)
                             return "A natural encounter requires a live spirit spring.";

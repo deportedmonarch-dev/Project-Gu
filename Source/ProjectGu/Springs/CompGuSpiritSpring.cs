@@ -251,61 +251,81 @@ namespace ProjectGu.Springs
                 string how = species.UsesLureEncounter
                     ? "deploy a compatible Gu lure within range (Architect > Orders)"
                     : species.defName == HopeSpecies
-                        ? "appears naturally near the spring when there is an adult beyond the one kept for awakening"
-                        : "appears naturally near the spring";
+                        ? "a colonist can catch one at the spring (right-click it); one mature Hope Gu is always left for awakening"
+                        : "a colonist can catch one at the spring (right-click it)";
                 string state = cohort.MatureCount > 0 ? $"{cohort.MatureCount} mature" : cohort.JuvenileCount > 0 ? "none mature yet" : "none remain";
                 text.Append($"\n  {species.LabelCap}: {how}; {state}");
             }
             return text.Length == 0 ? "" : "\nEncounters:" + text;
         }
 
-        private void TickManifestations(int now)
+        // ABC-3 (2026-12-19): wild spring Gu no longer materialize automatically each day. Hope Gu are represented by their
+        // population count and ambient sprites; one individual is materialized only when a colonist deliberately catches it
+        // (GU_CatchSpringGu), drawn once from the cohort through the registry. The wild Moonlight Gu authored in a cavern are a
+        // finite pair (they never breed outside a managed habitat) and may be caught the same way for founding (ABC-2).
+        // ManifestationDeadline stays in saves but is no longer used.
+
+        /// <summary>Species a colonist can deliberately catch at this spring, with why not when refused.</summary>
+        internal IEnumerable<(GuSpeciesDef species, string refusal)> CatchableSpecies()
         {
-            if (!PopulationAvailable || now < ManifestationDeadline) return;
-            if (ManifestationDeadline < 0)
-            {
-                ManifestationDeadline = now + EcologyDay;
-                return;
-            }
-
-            if (parent.Map.mapPawns.FreeColonistsSpawnedCount == 0 || !PlayerCanAccessEncounterMap(parent.Map)
-                || Current.Game?.GetComponent<GuIndividualRegistry>() is not { } registry)
-            {
-                ManifestationDeadline = now + 2500;
-                return;
-            }
-
-            ManifestationDeadline = now + EcologyDay;
+            if (!PopulationAvailable) yield break;
             foreach (var cohort in Cohorts)
-                if (EncounterableSpecies(cohort.SpeciesDefName, out var species) && !species.UsesLureEncounter
-                    && TryManifestWildGu(species, registry, out var individual, out _))
-                    Messages.Message($"A wild {species.label} emerged near the spirit spring.",
-                        new LookTargets(registry.ProjectionOf(individual)), MessageTypeDefOf.NeutralEvent, false);
+                if (cohort != null && EncounterableSpecies(cohort.SpeciesDefName, out var species) && !species.UsesLureEncounter)
+                    yield return (species, ManifestationRefusal(species));
         }
 
         internal string ManifestationRefusal(GuSpeciesDef species)
         {
             if (!EncounterableSpecies(species.defName, out _) || species.UsesLureEncounter)
                 return $"A {species.label} cannot emerge through a natural spring encounter.";
+            if (species.defName == HopeSpecies && MatureCountFor(species.defName) == 1)
+                return "only one mature Hope Gu remains, and it is kept for awakening";
             int retainedAdults = species.defName == HopeSpecies ? 1 : 0;
             if (MatureCountFor(species.defName) <= retainedAdults)
-                return $"No mature {species.label} is available to emerge.";
+                return $"no mature {species.label} lives here";
 
             if (HasManifestedGu(species))
-                return $"A wild {species.label} from this spring is already present.";
+                return $"a wild {species.label} from this spring is already out";
             return null;
         }
 
-        private bool HasManifestedGu(GuSpeciesDef species)
+        /// <summary>The wild projection already out from this spring for a species, if any.</summary>
+        internal Pawn_GuWildProjection ManifestedGu(GuSpeciesDef species)
         {
             var registry = Current.Game.GetComponent<GuIndividualRegistry>();
-            return parent.Map.mapPawns.AllPawnsSpawned.Any(pawn => pawn is Pawn_GuWildProjection
-                { Dead: false, Faction: null, ReleaseSuppressed: false } wild
+            return parent.Map.mapPawns.AllPawnsSpawned.OfType<Pawn_GuWildProjection>().FirstOrDefault(wild =>
+                wild is { Dead: false, Faction: null, ReleaseSuppressed: false }
                 && registry.FindRecord(wild.GuId) is { } record && registry.ProjectionOf(record) == wild
                 && GuIndividualRegistry.IsAuthorized(record, wild) && record.OriginId == HabitatId
                 && record.SpeciesDefName == species.defName);
         }
 
+        private bool HasManifestedGu(GuSpeciesDef species) => ManifestedGu(species) != null;
+
+        /// <summary>
+        /// Materializes one wild Gu beside the catching colonist. The event key is the catch intent (spring, species, actor,
+        /// job), so a repeated toil replays the same creation and never draws twice.
+        /// </summary>
+        internal bool TryCatchWildGu(GuSpeciesDef species, GuIndividualRegistry registry, Pawn actor, Verse.AI.Job job,
+            out GuRecord individual, out string reason)
+        {
+            individual = null;
+            reason = "The spring has no accessible map.";
+            if (species == null || registry == null || actor == null || job == null || parent?.Spawned != true
+                || !PlayerCanAccessEncounterMap(parent.Map)) return false;
+            reason = $"No {species.label} population lives at this spring.";
+            if (GuPopulationLedger.Find(Cohorts, species.defName) == null) return false;
+            Map map = parent.Map;
+            string eventKey = $"spring-catch:{HabitatId}:{species.defName}:{actor.GetUniqueLoadID()}:{job.GetUniqueLoadID()}";
+            return GuIndividualRegistry.TryPrepareMaterializationRequest(this, species.defName, eventKey, out var request)
+                && registry.TryEncounterWildCohort(this, request, GuSourceTriggers.SpringCatch, null, map, CatchCell(map, actor),
+                    out individual, out reason);
+        }
+
+        /// <summary>
+        /// The pre-ABC-3 ambient materialization, beside the spring with the spring-ambient trigger. Nothing calls it
+        /// automatically any more; it remains the regression fixtures' direct route to a wild spring Gu.
+        /// </summary>
         internal bool TryManifestWildGu(GuSpeciesDef species, GuIndividualRegistry registry, out GuRecord individual, out string reason)
         {
             individual = null;
@@ -313,7 +333,6 @@ namespace ProjectGu.Springs
             if (parent?.Spawned != true || !PlayerCanAccessEncounterMap(parent.Map)) return false;
             reason = ManifestationRefusal(species);
             if (reason != null) return false;
-
             Map map = parent.Map;
             IntVec3 cell = EncounterCell(map);
             string eventKey = $"spring-ambient:{HabitatId}:{species.defName}:{GuPopulationLedger.Find(Cohorts, species.defName).Revision}";
@@ -322,6 +341,11 @@ namespace ProjectGu.Springs
             return GuIndividualRegistry.TryPrepareMaterializationRequest(this, species.defName, eventKey, out var request)
                 && registry.TryEncounterWildCohort(this, request, GuSourceTriggers.SpringAmbient, null, map, cell, out individual, out reason);
         }
+
+        private IntVec3 CatchCell(Map map, Pawn actor) => GenRadial.RadialCellsAround(actor.Position, 3f, false).Where(candidate =>
+                candidate.InBounds(map) && candidate.DistanceToSquared(parent.Position) <= 36 && !candidate.Fogged(map)
+                && candidate.Standable(map) && !map.reservationManager.IsReserved(candidate) && candidate.GetThingList(map).Count == 0)
+            .DefaultIfEmpty(EncounterCell(map)).First();
 
         /// <summary>
         /// A colonist's lure (Alpha 6 Slice 0). The event key is the durable lure intent: this spring, the species, the actor and
@@ -426,16 +450,44 @@ namespace ProjectGu.Springs
                     SyncLegacyShadows();
                 }
             }
-            TickManifestations(now);
             int interval = Math.Max(250, Props.productionIntervalTicks);
             if (ProductionDeadline < 0) { ProductionDeadline = now + interval; return; }
             if (now < ProductionDeadline) return;
             ProductionDeadline = now + interval;
             AttemptProduction();
         }
+        /// <summary>ABC-3: deliberately catch one wild Gu of each catchable species here, or capture the one already out.</summary>
+        private IEnumerable<FloatMenuOption> CatchOptions(Pawn pawn)
+        {
+            var catchJob = DefDatabase<JobDef>.GetNamedSilentFail("GU_CatchSpringGu");
+            var captureJob = DefDatabase<JobDef>.GetNamedSilentFail("GU_CaptureWildGu");
+            if (catchJob == null || captureJob == null) yield break;
+            foreach (var (species, refusal) in CatchableSpecies())
+            {
+                if (ManifestedGu(species) is { } wild)
+                {
+                    yield return FloatMenuUtility.DecoratePrioritizedTask(new FloatMenuOption($"Capture the wild {species.label} out near the spring",
+                        () => pawn.jobs.TryTakeOrderedJob(JobMaker.MakeJob(captureJob, wild))), pawn, wild);
+                    continue;
+                }
+                if (refusal != null)
+                    yield return new FloatMenuOption($"Cannot catch a {species.label}: {refusal}", null);
+                else if (!pawn.CanReach(parent, PathEndMode.Touch, Danger.Some))
+                    yield return new FloatMenuOption($"Cannot catch a {species.label}: cannot reach the spring", null);
+                else
+                {
+                    var job = JobMaker.MakeJob(catchJob, parent);
+                    GuCatchSpringGu.SetSpecies(job, species);
+                    yield return FloatMenuUtility.DecoratePrioritizedTask(new FloatMenuOption(
+                        $"Catch a {species.label} ({MatureCountFor(species.defName)} mature here)", () => pawn.jobs.TryTakeOrderedJob(job)), pawn, parent);
+                }
+            }
+        }
+
         public override IEnumerable<FloatMenuOption> CompFloatMenuOptions(Pawn selPawn)
         {
             if (selPawn == null || !selPawn.IsColonistPlayerControlled || !parent.Spawned) yield break;
+            foreach (var option in CatchOptions(selPawn)) yield return option;
             GuWorldComponent world = Current.Game?.GetComponent<GuWorldComponent>();
             var record = world?.GetOrCreate(selPawn);
             if (record == null || record.State != AwakeningState.Unattempted) yield break;
