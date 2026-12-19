@@ -128,8 +128,10 @@ if ($CultivationWorkHistoricalSave) {
 if ($SocietyCore -and $Parallel -ne 1) { throw 'SocietyCore verification requires -Parallel 1.' }
 if ($profiles -contains 'ImmortalFoundation') {
     if ($Parallel -ne 1 -or $profiles.Count -ne 1) { throw 'ImmortalFoundation must run alone with -Parallel 1.' }
-    if (@('royalty', 'ideology', 'biotech', 'anomaly', 'odyssey' | Where-Object { $_ -notin $Expansions }).Count) {
-        throw 'ImmortalFoundation requires all five DLCs.'
+    # ABC-8: the techprint stage also verifies the non-Royalty configuration, so it alone may run without Royalty.
+    $requiredDlc = if ($AbcTechprint) { @('ideology', 'biotech', 'anomaly', 'odyssey') } else { @('royalty', 'ideology', 'biotech', 'anomaly', 'odyssey') }
+    if (@($requiredDlc | Where-Object { $_ -notin $Expansions }).Count) {
+        throw 'ImmortalFoundation requires all five DLCs (AbcTechprint: all but Royalty).'
     }
 }
 if ($ImmortalFoundationLegacy -and ($profiles -notcontains 'ImmortalFoundation' -or !$SocietyCore)) {
