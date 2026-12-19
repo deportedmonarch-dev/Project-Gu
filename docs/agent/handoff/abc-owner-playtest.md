@@ -44,7 +44,7 @@
 
 ## Owner decisions 2026-12-19
 
-Recorded in the [decision register](../../DECISIONS.md) as ABC-1 to ABC-7 (corrections) and S39/S40 (standing principles).
+Recorded in the [decision register](../../DECISIONS.md) as ABC-1 to ABC-8 (corrections) and S39/S40 (standing principles).
 
 - **ABC-1 (Q1, amended; binding):** the Gu Yue ancestral manual is an actual native Royalty techprint with ancestral artwork and naming: vanilla application job, consumption, techprint count and research tree presentation; no custom equivalent, tracker or lock interface; supersedes B3/B19/B21 manuals; research still separately required; completed research preserved; report non-Royalty limitations before any fallback.
 - **ABC-2 (Q2):** managed habitat founding needs completed Gu Yue research and two existing Moonlight Gu; keep existing individuals and legitimate habitats; no grandfathering of unauthorized production; unmanaged Gu stay capturable and usable for founding.
@@ -53,4 +53,5 @@ Recorded in the [decision register](../../DECISIONS.md) as ABC-1 to ABC-7 (corre
 - **ABC-5:** Moon Orchid automatic harvesting reuses the native plant framework.
 - **ABC-6:** risk-based verification; rendered evidence for player-facing corrections; focused native save/load tests for persistent state.
 - **ABC-7:** direct Claude development; plan approved in principle; wait for ascension feedback before implementing.
+- **ABC-8:** Royalty stays optional. Without Royalty, Gu Yue research is ordinary research; legacy manuals kept, no config or load errors from missing generated Defs. Techprint distribution uses a Project GU-specific faction category only (no vanilla factions); the scenario supplies the manual; future distribution not implemented now. Verify with and without Royalty.
 - **S39 GVS / S40 PMB:** gameplay visibility and player management burden are standing acceptance criteria.
