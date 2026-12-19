@@ -33,7 +33,7 @@
 
 | # | Area | Owner finding and required outcome | Status |
 |---|---|---|---|
-| 1 | Gu Yue cultivation manual | Implement a consumable knowledge unlock using the appropriate native research-unlock mechanism. Successful application permanently satisfies the knowledge prerequisite and consumes the manual. Provide a readable locked-research explanation. | Proposed; design question open (differs from B3/B21 reusable manuals) |
+| 1 | Gu Yue cultivation manual | Implement a consumable knowledge unlock using the appropriate native research-unlock mechanism. Successful application permanently satisfies the knowledge prerequisite and consumes the manual. Provide a readable locked-research explanation. | Approved in principle; ABC-1 |
 | 2 | Moon Orchid harvesting | Enable automatic harvesting through normal pawn plant work. Preserve physical petal production, underground storage and authorized surface hauling. Avoid mandatory individual plant commands. | Proposed |
 | 3 | Gu Yue ecology | Investigate unauthorized Moonlight Gu and physical Hope Gu manifestation after about 24 hours. Remove test-specific or obsolete production behavior from normal gameplay. Managed Moonlight Gu propagation must require Gu Yue knowledge, research and deliberate habitat founding. Represent Hope Gu primarily through population counts and ambient sprites, preserving legitimate awakening, capture and identity conservation. | Proposed; investigation first |
 | 4 | Moonblade regression | A drafted pawn with a refined, fed Moonlight Gu shows Moonblade as available in the aperture interface but has no Moonblade combat command. Reproduce and correct in ordinary gameplay. | Proposed; reproduce first |
