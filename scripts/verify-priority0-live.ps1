@@ -33,6 +33,7 @@ param(
     [switch]$ImmortalFoundationUsabilityVisual,
     [switch]$IntegrationAbc,
     [switch]$OwnerTestSave,
+    [switch]$AbcCorrections,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -190,6 +191,9 @@ if ($IntegrationAbc -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFo
     $ImmortalFoundationReadiness -or $ImmortalFoundationAscension -or $ImmortalFoundationAscensionSuccess -or
     $ImmortalFoundationAscensionOutcomes -or $ImmortalFoundationAscensionFailureVisual -or $ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual)) {
     throw 'IntegrationAbc requires its own headless ImmortalFoundation run.'
+}
+if ($AbcCorrections -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $IntegrationAbc -or $OwnerTestSave -or $ImmortalFoundationDaylight)) {
+    throw 'AbcCorrections requires its own ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1273,6 +1277,10 @@ Measure-Phase 'planning' {
                 $unit = New-Unit 'OwnerTestSave' $saveData "PASS accelerated owner save built, stripped of test content and reloaded. Evidence in $saveData"
                 Add-Launch $unit 'owner-test-save' $true $false '-guclanstart -guimmortalfoundation=owner-test-save'
                 Add-Launch $unit 'owner-test-reload' $false $false '-guclanstart -guimmortalfoundation=owner-test-reload'
+            } elseif ($AbcCorrections) {
+                $unit = New-Unit 'AbcCorrections' $saveData "PASS abc corrections F4 Moonblade, F7 destinations, F5 immortal interface, F6 carried daylight, rendered, with fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'abc-corrections' $true $true '-guclanstart -guimmortalfoundation=abc-corrections'
+                Add-Launch $unit 'abc-corrections-reload' $false $true '-guclanstart -guimmortalfoundation=abc-corrections-reload'
             } elseif ($IntegrationAbc) {
                 $unit = New-Unit 'IntegrationAbc' $saveData "PASS I1B-14 A+B+C ascension custody, essence, land commands, reload and owner death. Evidence in $saveData"
                 Add-Launch $unit 'integration-abc' $true $false '-guclanstart -guimmortalfoundation=integration-abc'

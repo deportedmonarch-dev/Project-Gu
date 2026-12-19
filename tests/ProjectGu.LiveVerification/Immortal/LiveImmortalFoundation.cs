@@ -72,6 +72,8 @@ public sealed partial class LiveLifecycleChecks
             case "usability-reload": immortalEnvironmentVisual = ImmortalUsabilityReload().GetEnumerator(); break;
             case "integration-abc": immortalEnvironmentVisual = IntegrationAbcAscension().GetEnumerator(); break;
             case "integration-abc-reload": Run(IntegrationAbcReload, "integration-abc-reload"); break;
+            case "abc-corrections": immortalEnvironmentVisual = AbcCorrections().GetEnumerator(); break;
+            case "abc-corrections-reload": immortalEnvironmentVisual = AbcCorrectionsReload().GetEnumerator(); break;
             case "owner-test-save": immortalEnvironmentVisual = PrepareOwnerTestSave().GetEnumerator(); break;
             case "owner-test-reload": Run(VerifyOwnerTestSave, "owner-test-reload"); break;
             default:
