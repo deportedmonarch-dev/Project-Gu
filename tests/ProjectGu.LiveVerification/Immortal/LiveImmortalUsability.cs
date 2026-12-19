@@ -41,6 +41,12 @@ public sealed partial class LiveLifecycleChecks
             postfix: new HarmonyMethod(typeof(LiveLifecycleChecks), nameof(UsabilityClickOnGui)));
         try
         {
+            // With Track A autonomous cultivation the elder may stand in a cramped spot; carried entrances must
+            // be beside the owner, so stand the elder in open ground first (the game itself is unchanged).
+            owner.Position = GenRadial.RadialCellsAround(owner.Position, 20f, true)
+                .First(cell => CellRect.CenteredOn(cell, 1).Cells.All(neighbor =>
+                    neighbor == owner.Position || GuImmortalEnvironments.CanBuildEndpoint(home, neighbor)));
+            owner.jobs?.StopAll();
             GuImmortalLandPanel.ShowActions(land);
             ChooseUsabilityOption("Open entrance");
             usabilityHover = Near(home, owner.Position, 1.5f);
