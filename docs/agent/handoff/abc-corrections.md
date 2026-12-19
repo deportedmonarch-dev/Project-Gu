@@ -45,3 +45,11 @@ Interim choices to report to the owner:
 - Immortals: mortal Gu techniques shown as reference only; refinement unavailable (`CanOrderRefinement` needs a mortal aperture). Both await an owner expenditure rule (ABC-4 escalation).
 
 Still to do: F3 (needs owner answer on capture path, see above), F1 techprint (ABC-1/ABC-8), F2 native check of zone harvest over wild habitat orchids, visual review of screenshots, combined regression campaign.
+
+## Native results (2026-12-19)
+- abc-corrections-r3 PASS (all five DLCs, rendered + fresh-process reload): F4 Moonblade command usable when drafted; F7 occupied/blocked/competing destinations, 0 reservation warnings over 15000 ticks; F5 immortal tab overview/Gu/Techniques, withdraw/store keeps identity; F6 carried land daylight matches surface at 8h/12h/0h before and after reload. Screenshots reviewed.
+- abc-techprint-r1 PASS (all five DLCs): generated techprint named and illustrated as the manual; scenario supplies one; native apply option; research tree 0/1; no faction/generator distribution; legacy book converted on load; studied colony credited on load; no manual/techprint/scenario errors.
+- abc-techprint-noroyalty-r2 PASS (Ideology, Biotech, Anomaly, Odyssey; no Royalty): no techprint Def, ordinary research, old book kept untouched across reloads, no errors.
+- Visual note for owner: with Royalty the native research panel shows "Techprints are available from these factions via trade and quests:" with an empty list (no faction holds it; vanilla text). Item artwork close-up still to capture in the final regression.
+
+Remaining: SpringCultivation stage rerun (now techprint-based), F2 pawn harvest evidence, F8 breakthrough essence check, final combined regression. Owner decisions pending: F3 capture path; immortal placeholders (capacity, techniques, refinement).
