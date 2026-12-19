@@ -46,7 +46,7 @@
 
 Recorded in the [decision register](../../DECISIONS.md) as ABC-1 to ABC-7 (corrections) and S39/S40 (standing principles).
 
-- **ABC-1 (Q1):** consume the Gu Yue manual on successful knowledge application (supersedes B3/B21 manual reuse); keep ancestral artwork; knowledge permanently unlocked; research still separately required; completed research preserved.
+- **ABC-1 (Q1, amended; binding):** the Gu Yue ancestral manual is an actual native Royalty techprint with ancestral artwork and naming: vanilla application job, consumption, techprint count and research tree presentation; no custom equivalent, tracker or lock interface; supersedes B3/B19/B21 manuals; research still separately required; completed research preserved; report non-Royalty limitations before any fallback.
 - **ABC-2 (Q2):** managed habitat founding needs completed Gu Yue research and two existing Moonlight Gu; keep existing individuals and legitimate habitats; no grandfathering of unauthorized production; unmanaged Gu stay capturable and usable for founding.
 - **ABC-3 (Q3):** existing physical Hope Gu stay until captured, consumed or naturally removed; no inappropriate automatic manifestation going forward; counts and ambient sprites; no duplicate population credits.
 - **ABC-4 (Q4):** immortal aperture is a full management interface (inspection, feeding, lawful custody transfers, techniques, immortal essence, blessed land); ordinary refinement under valid rules; immortal Gu refinement deferred; mortal cultivation and primeval essence controls removed; no invented essence conversion; escalate unresolved expenditure or refinement rules.
