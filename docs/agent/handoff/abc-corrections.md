@@ -53,3 +53,7 @@ Still to do: F3 (needs owner answer on capture path, see above), F1 techprint (A
 - Visual note for owner: with Royalty the native research panel shows "Techprints are available from these factions via trade and quests:" with an empty list (no faction holds it; vanilla text). Item artwork close-up still to capture in the final regression.
 
 Remaining: SpringCultivation stage rerun (now techprint-based), F2 pawn harvest evidence, F8 breakthrough essence check, final combined regression. Owner decisions pending: F3 capture path; immortal placeholders (capacity, techniques, refinement).
+
+## F3 (ABC-11) and F8 (2026-12-19, evening)
+- F3 implemented in 734e4c1: daily automatic spring materialization removed; spring right-click "Catch a <species>" (GU_CatchSpringGu: walk, 300-tick search, then one spring-catch draw beside the colonist, then the existing GU_CaptureWildGu job). Last mature Hope Gu refused ("kept for awakening"). Cavern wild Moonlight pair catchable the same way (finite; ABC-2 founding), managed production unchanged. Native stage `-AbcEcology` (abc-ecology + abc-ecology-reload).
+- F8 closed without code change: ordinary breakthroughs keep existing essence at its quality and regenerate at the new rank, sharing capacity, exactly as ratified (MC3 / design register Q4 "mixed-rank essence"). Caio's Rank 4 stock of only Rank 1 essence is a fixture artifact (rank set directly, no play). Pitou's 60%->10% extreme-band success follows EvaluateOutcome; no balance change (owner directive).
