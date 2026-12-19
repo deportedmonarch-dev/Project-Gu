@@ -54,6 +54,10 @@ namespace ProjectGu.Immortal
             var anchor = land?.PlacementAnchor?.Location.Tile ?? land?.Placement.Site;
             if (anchor is { Valid: true } surface && surface.Layer == grid.Surface)
                 return grid.LongLatOf(surface);
+            // A carried land travels with its owner (F6): follow the owner's last known surface location, so its day matches
+            // the world the owner is in instead of the arbitrary longitude of the land's address tile.
+            if (land is { LastKnownTile: { Valid: true } carried } && carried.Layer == grid.Surface)
+                return grid.LongLatOf(carried);
 
             return new Vector2(grid.LongLatOf(tile).x, FallbackLatitude);
         }
