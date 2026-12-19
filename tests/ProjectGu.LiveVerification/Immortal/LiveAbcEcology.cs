@@ -75,8 +75,15 @@ public sealed partial class LiveLifecycleChecks
                 Find.Selector.Select(catcher);
                 Current.Game.CurrentMap = cave;
                 Find.CameraDriver.SetRootPosAndSize(spring.parent.Position.ToVector3Shifted(), 12f);
-                Find.WindowStack.Add(new FloatMenu(options) { vanishIfMouseDistant = false });
                 yield return Frames(45);
+                var menu = new FloatMenu(options) { vanishIfMouseDistant = false };
+                Find.WindowStack.Add(menu);
+                yield return Frames(2);
+                // The test window has no real mouse: pin the menu beside the spring on screen.
+                var screen = spring.parent.Position.ToVector3Shifted().MapToUIPosition();
+                menu.windowRect.position = new Vector2(screen.x + 40f, screen.y - menu.windowRect.height / 2f);
+                yield return Frames(10);
+                Check(Find.WindowStack.IsOpen(menu), "The catch menu is open for the screenshot");
                 yield return Capture("abc-f3-catch-menu");
                 Find.WindowStack.WindowOfType<FloatMenu>()?.Close(false);
                 menuCaptured = true;
