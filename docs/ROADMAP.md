@@ -129,6 +129,7 @@ Future refinement work must model allegiance independently of biological dormanc
 **Deferred ascension redesign (ABC-9).** The I-1b ascension remains the interim system. The comprehensive redesign waits for its supporting systems: Vital Gu relationships, external ascension hazards and tribulations, mortal Gu destruction with accountable outcomes, natural inspiration, Immortal Gu advancement, dedicated Ten Extreme Physique mechanics, a tribulation framework in internal aperture time, and ascension as a visible world event. [Requirements](design/master-cultivation/27-ASCENSION-LONG-TERM-REQUIREMENTS.md)
 
 ### Beast Strength and Phantom Framework
+
 The Black Boar integration delivers permanent bodily attainment. Beast phantom combat and the wider Strength Path framework remain future work.
 
 - A dedicated strength cultivation activity consumes primeval essence. About 15 in-game days of regular cultivation impart full boar strength.
