@@ -46,6 +46,9 @@ public sealed partial class LiveLifecycleChecks
         // Closed: the manual and a native Novel on the ground.
         GenSpawn.Spawn(Make(MoonlightManual), center + new IntVec3(-3, 0, 2), map);
         GenSpawn.Spawn(Make(novel), center + new IntVec3(-2, 0, 2), map);
+        // ABC-1: the techprint form beside the old book (Royalty only): same artwork, native techprint item.
+        if (ProjectGu.Springs.GuYueTechprint.Techprint is { } techprintDef)
+            GenSpawn.Spawn(ThingMaker.MakeThing(techprintDef), center + new IntVec3(-4, 0, 2), map);
 
         // Upright: one small bookcase per facing, each holding the manual between two Novels.
         var bookcaseDef = DefDatabase<ThingDef>.GetNamed("BookcaseSmall");

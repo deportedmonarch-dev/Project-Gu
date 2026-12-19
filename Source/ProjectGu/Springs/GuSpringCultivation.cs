@@ -9,33 +9,18 @@ using Verse.AI;
 
 namespace ProjectGu.Springs
 {
-    public sealed class GuMoonlightStudy : GameComponent
+    /// <summary>
+    /// Saved record of the pre-techprint manual study ("guMoonlightManualStudied"), kept so older saves load and migrate
+    /// (see GuYueTechprint.cs). There is no custom reading or unlock mechanic any more (ABC-1): with Royalty the native
+    /// techprint gates Gu Yue cultivation; without Royalty it is ordinary research (ABC-8).
+    /// </summary>
+    public sealed partial class GuMoonlightStudy : GameComponent
     {
-        private const int StudyTicks = 2500;
         private Dictionary<string, float> readingProgress = new();
         internal bool Learned { get; private set; }
-        internal static ResearchProjectDef Research => DefDatabase<ResearchProjectDef>.GetNamedSilentFail("GU_GuYueCultivation");
-        internal static bool RequiredFor(ResearchProjectDef project) =>
-            project != null && project == Research && Current.Game?.GetComponent<GuMoonlightStudy>()?.Learned != true;
+        internal static ResearchProjectDef Research => DefDatabase<ResearchProjectDef>.GetNamedSilentFail(GuYueTechprint.ProjectDefName);
 
         public GuMoonlightStudy(Game game) { }
-
-        internal void Read(Pawn reader, float amount)
-        {
-            if (Learned || reader.Faction != Faction.OfPlayer || !(amount > 0f)) return;
-            string id = reader.GetUniqueLoadID();
-            float progress = readingProgress.GetValueOrDefault(id) + amount;
-            if (progress < StudyTicks)
-            {
-                readingProgress[id] = progress;
-                return;
-            }
-
-            Learned = true;
-            readingProgress.Clear();
-            Messages.Message("The ancestral Moonlight manual has been studied. Gu Yue cultivation can now be researched once its prerequisites are met.",
-                reader, MessageTypeDefOf.PositiveEvent);
-        }
 
         public override void ExposeData()
         {
@@ -52,15 +37,13 @@ namespace ProjectGu.Springs
         public override Type DoerClass => typeof(GuMoonlightManualOutcome);
     }
 
+    /// <summary>The old book form of the manual, kept so existing copies load. Reading it unlocks nothing.</summary>
     public sealed class GuMoonlightManualOutcome : BookOutcomeDoer
     {
-        private static GuMoonlightStudy Study => Current.Game?.GetComponent<GuMoonlightStudy>();
-        public override bool DoesProvidesOutcome(Pawn reader) => Study is { Learned: false } && reader?.Faction == Faction.OfPlayer;
-        public override void OnReadingTick(Pawn reader, float factor) => Study?.Read(reader, factor);
-        public override string GetBenefitsString(Pawn reader = null) => Study?.Learned == true
-            ? "The clan has studied this cultivation method."
-            : "Personal study unlocks Gu Yue cultivation for colony research.";
-        public override bool BenefitDetailsCanChange(Pawn reader = null) => true;
+        public override bool DoesProvidesOutcome(Pawn reader) => false;
+        public override string GetBenefitsString(Pawn reader = null) => ModsConfig.RoyaltyActive
+            ? "An old copy of the ancestral Moonlight manual. The clan's knowledge is kept in the techprint form, applied at a research bench."
+            : "An old copy of the ancestral Moonlight manual, kept as a clan heirloom. Gu Yue cultivation is researched like any other project.";
     }
 
     public sealed class GuSpringNourishmentRecipe : RecipeDef
@@ -180,12 +163,6 @@ namespace ProjectGu.Springs
                 prefix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(MakeNourishmentBill)));
             harmony.Patch(AccessTools.Method(typeof(BackCompatibility), nameof(BackCompatibility.GetBackCompatibleType)),
                 postfix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(UpgradeSpringBuilding)));
-            harmony.Patch(AccessTools.PropertyGetter(typeof(ResearchProjectDef), nameof(ResearchProjectDef.CanStartNow)),
-                postfix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(RequireManualStudy)));
-            harmony.Patch(AccessTools.Method(typeof(ResearchManager), nameof(ResearchManager.ResearchPerformed)),
-                prefix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(AllowResearchWork)));
-            harmony.Patch(AccessTools.Method(typeof(MainTabWindow_Research), "DrawResearchPrerequisites"),
-                postfix: new HarmonyMethod(typeof(GuSpringCultivationPatches), nameof(DrawManualRequirement)));
         }
 
         private static void UpgradeSpringBuilding(XmlNode node, ref Type __result)
@@ -202,22 +179,5 @@ namespace ProjectGu.Springs
             return false;
         }
 
-        private static void RequireManualStudy(ResearchProjectDef __instance, ref bool __result)
-        {
-            if (__result && GuMoonlightStudy.RequiredFor(__instance)) __result = false;
-        }
-
-        private static bool AllowResearchWork(ResearchManager __instance) =>
-            !__instance.IsCurrentProject(GuMoonlightStudy.Research) || !GuMoonlightStudy.RequiredFor(GuMoonlightStudy.Research);
-
-        private static void DrawManualRequirement(Rect rect, ref float y, ResearchProjectDef project)
-        {
-            if (project != GuMoonlightStudy.Research) return;
-            bool studied = !GuMoonlightStudy.RequiredFor(project);
-            rect.xMin += 6f;
-            Widgets.Label(rect, ref y, studied
-                ? "- Ancestral Moonlight manual (studied)"
-                : "- Ancestral Moonlight manual (study required)");
-        }
     }
 }

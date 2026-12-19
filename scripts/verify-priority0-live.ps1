@@ -34,6 +34,7 @@ param(
     [switch]$IntegrationAbc,
     [switch]$OwnerTestSave,
     [switch]$AbcCorrections,
+    [switch]$AbcTechprint,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -191,6 +192,9 @@ if ($IntegrationAbc -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFo
     $ImmortalFoundationReadiness -or $ImmortalFoundationAscension -or $ImmortalFoundationAscensionSuccess -or
     $ImmortalFoundationAscensionOutcomes -or $ImmortalFoundationAscensionFailureVisual -or $ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual)) {
     throw 'IntegrationAbc requires its own headless ImmortalFoundation run.'
+}
+if ($AbcTechprint -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $AbcCorrections -or $IntegrationAbc -or $OwnerTestSave)) {
+    throw 'AbcTechprint requires its own ImmortalFoundation run.'
 }
 if ($AbcCorrections -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $IntegrationAbc -or $OwnerTestSave -or $ImmortalFoundationDaylight)) {
     throw 'AbcCorrections requires its own ImmortalFoundation run.'
@@ -1277,6 +1281,11 @@ Measure-Phase 'planning' {
                 $unit = New-Unit 'OwnerTestSave' $saveData "PASS accelerated owner save built, stripped of test content and reloaded. Evidence in $saveData"
                 Add-Launch $unit 'owner-test-save' $true $false '-guclanstart -guimmortalfoundation=owner-test-save'
                 Add-Launch $unit 'owner-test-reload' $false $false '-guclanstart -guimmortalfoundation=owner-test-reload'
+            } elseif ($AbcTechprint) {
+                $unit = New-Unit 'AbcTechprint' $saveData "PASS abc F1 ancestral manual techprint (ABC-1/ABC-8): scenario item, research tree, legacy book and studied-save migration, fresh-process reloads. Evidence in $saveData"
+                Add-Launch $unit 'abc-techprint' $true $true '-guclanstart -guimmortalfoundation=abc-techprint'
+                Add-Launch $unit 'abc-techprint-book' $false $false '-guclanstart -guimmortalfoundation=abc-techprint-book'
+                Add-Launch $unit 'abc-techprint-studied' $false $false '-guclanstart -guimmortalfoundation=abc-techprint-studied'
             } elseif ($AbcCorrections) {
                 $unit = New-Unit 'AbcCorrections' $saveData "PASS abc corrections F4 Moonblade, F7 destinations, F5 immortal interface, F6 carried daylight, rendered, with fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'abc-corrections' $true $true '-guclanstart -guimmortalfoundation=abc-corrections'

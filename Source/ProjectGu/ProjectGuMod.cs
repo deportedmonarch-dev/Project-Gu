@@ -34,6 +34,8 @@ namespace ProjectGu
         public ProjectGuMod(ModContentPack content) : base(content)
         {
             Settings = GetSettings<ProjectGuSettings>();
+            // Must run before implied Defs are generated (ABC-1 techprint dressing).
+            Springs.GuYueTechprint.Install(new HarmonyLib.Harmony("projectgu.livingcultivation.guyuetechprint"));
         }
 
         public override string SettingsCategory() => "Project GU";

@@ -15,8 +15,8 @@
   <ThingDef ParentName="BookBase">
     <defName>GU_AncestralMoonlightManual</defName>
     <label>ancestral Moonlight manual</label>
-    <description>A Gu Yue manual describing how to enrich a spirit spring and nurture the Moon Orchids that host Moonlight Gu. A colonist can study it without consuming it.</description>
-    <!-- Owner-accepted manual artwork (S23). Draw sizes and shelf altitude match native Core books. -->
+    <description>A Gu Yue manual describing how to enrich a spirit spring and nurture the Moon Orchids that host Moonlight Gu. This is the old book form, kept so existing copies are preserved; the clan's knowledge now passes on as the ancestral Moonlight manual techprint.</description>
+    <!-- Legacy book form, superseded by the native techprint (ABC-1). Kept so saved copies load; converted on load when Royalty is active (GuYueTechprint.cs). Owner-accepted artwork (S23). -->
     <graphicData>
       <texPath>ProjectGU/Items/MoonlightManual/MoonlightManual</texPath>
       <graphicClass>Graphic_Single</graphicClass>

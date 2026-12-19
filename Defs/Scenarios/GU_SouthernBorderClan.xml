@@ -40,9 +40,10 @@
         </li>
 
         <!-- Clan treasury and stores. -->
-        <li Class="ScenPart_StartingThing_Defined">
+        <!-- ABC-1/ABC-8: the ancestral Moonlight manual is a native techprint (Royalty). Without Royalty, Gu Yue cultivation is ordinary research. -->
+        <li Class="ScenPart_StartingThing_Defined" MayRequire="Ludeon.RimWorld.Royalty">
           <def>StartingThing_Defined</def>
-          <thingDef>GU_AncestralMoonlightManual</thingDef>
+          <thingDef>Techprint_GU_GuYueCultivation</thingDef>
           <count>1</count>
         </li>
         <li Class="ScenPart_StartingThing_Defined">

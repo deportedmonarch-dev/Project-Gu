@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <!--
+    ABC-1 / ABC-8: with Royalty, Gu Yue cultivation needs one native techprint (the ancestral Moonlight manual). The engine
+    generates Techprint_GU_GuYueCultivation and handles application, consumption and research-tree presentation; Project GU
+    only renames and re-illustrates it (Source/ProjectGu/Springs/GuYueTechprint.cs). The category tag belongs to no faction,
+    and zero commonality keeps it out of faction-less techprint rewards, so the scenario is the only source for now.
+    Without Royalty this patch does nothing and the research is ordinary.
+  -->
+  <Operation Class="PatchOperationFindMod">
+    <mods><li>Royalty</li></mods>
+    <match Class="PatchOperationAdd">
+      <xpath>Defs/ResearchProjectDef[defName="GU_GuYueCultivation"]</xpath>
+      <value>
+        <techprintCount>1</techprintCount>
+        <techprintCommonality>0</techprintCommonality>
+        <heldByFactionCategoryTags><li>GU_GuYueAncestral</li></heldByFactionCategoryTags>
+      </value>
+    </match>
+  </Operation>
+</Patch>

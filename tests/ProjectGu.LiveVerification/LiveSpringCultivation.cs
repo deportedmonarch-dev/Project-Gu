@@ -30,11 +30,14 @@ public sealed partial class LiveLifecycleChecks
         var cultivator = MeasureSpringBaseline
             ? new[] { elder }.Concat(Clan(GuClanRole.Disciple)).First(pawn => !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Growing))
             : Clan(GuClanRole.Disciple).First();
-        var manual = (Book)home.listerThings.ThingsOfDef(MoonlightManual).Single();
+        var techprintDef = GuYueTechprint.Techprint;
+        Check(ModsConfig.RoyaltyActive == (techprintDef != null), $"The manual techprint exists exactly when Royalty is active ({techprintDef?.defName ?? "none"})");
+        var techprint = techprintDef == null ? null : home.listerThings.ThingsOfDef(techprintDef).Single();
+        Check(home.listerThings.ThingsOfDef(MoonlightManual).Count == 0, "The scenario no longer supplies the old book form of the manual");
         var reader = home.mapPawns.FreeColonistsSpawned.First(pawn => !StatDefOf.ResearchSpeed.Worker.IsDisabledFor(pawn)
-            && BookUtility.CanReadBook(manual, pawn, out _));
+            && !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Research));
         int seeds = home.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("GU_MoonOrchidSeeds")).Sum(thing => thing.stackCount);
-        Check(seeds == 6, "The scenario supplied six Moon Orchid seeds alongside the physical manual");
+        Check(seeds == 6, "The scenario supplied six Moon Orchid seeds alongside the manual");
         TickUntil(() => FoundingDone, 600, "The scenario founded the clan and opened the elder's aperture");
         var foundation = DefDatabase<ResearchProjectDef>.GetNamed("GU_SpringCultivation");
         var guYue = GuMoonlightStudy.Research;
@@ -49,21 +52,36 @@ public sealed partial class LiveLifecycleChecks
         DebugSettings.fastResearch = true;
         Find.ResearchManager.SetCurrentProject(foundation);
         TickUntil(() => foundation.IsFinished, 12000, "Native autonomous colony research completed the foundation");
-        Check(!guYue.CanStartNow && !NourishGuYue.AvailableNow, "Foundation alone does not unlock specialized research or the bill");
-        reader.needs.food.CurLevelPercentage = 1f;
-        reader.needs.rest.CurLevelPercentage = 1f;
-        reader.jobs.StopAll();
-        Check(reader.jobs.TryTakeOrderedJob(JobMaker.MakeJob(JobDefOf.Reading, manual)),
-            "The fixture reader accepted the manual's native reading job");
-        TickUntil(() => manual.IsOpen && reader.CurJob?.targetA.Thing == manual, 4500,
-            "The fixture reader opened the manual through the native job");
-        TickUntil(() => guYue.CanStartNow, 10000, "Reading the physical book unlocked specialized colony research");
-        if (reader.CurJobDef == JobDefOf.Reading) reader.jobs.EndCurrentJob(JobCondition.InterruptForced);
-        Check(!manual.Destroyed, "Study kept the original manual");
+        if (techprint != null)
+        {
+            // ABC-1: an ordinary native techprint. Research needs it applied; the native apply job consumes it at a bench.
+            Check(guYue.TechprintCount == 1 && !guYue.TechprintRequirementMet && !guYue.CanStartNow && !NourishGuYue.AvailableNow,
+                "Foundation alone does not unlock specialized research or the bill: Gu Yue cultivation needs its techprint applied");
+            Check(techprint.LabelNoCount.Contains("ancestral Moonlight manual") && techprint.def.graphicData.texPath.Contains("MoonlightManual")
+                && !techprint.def.tradeTags.NotNullAndContains(ThingDefGenerator_Techprints.Tag),
+                $"The techprint carries the manual's name and artwork and no generic distribution tag ({techprint.LabelNoCount}, {techprint.def.graphicData.texPath})");
+            Check(guYue.heldByFactionCategoryTags.SequenceEqual(new[] { "GU_GuYueAncestral" }) && guYue.techprintCommonality == 0f
+                && !Find.FactionManager.AllFactions.Any(faction => faction.def.categoryTag == "GU_GuYueAncestral"),
+                "No faction holds the manual and random techprint rewards cannot pick it");
+            reader.needs.food.CurLevelPercentage = 1f;
+            reader.needs.rest.CurLevelPercentage = 1f;
+            reader.jobs.StopAll();
+            var apply = techprint.TryGetComp<CompTechprint>().CompFloatMenuOptions(reader).Single();
+            Check(apply.action != null && apply.Label.Contains("ancestral Moonlight manual"), $"Right-clicking the manual offers the native apply order ({apply.Label})");
+            apply.action();
+            Check(reader.CurJobDef == JobDefOf.ApplyTechprint, $"The reader took the native apply-techprint job ({reader.CurJobDef?.defName})");
+            TickUntil(() => guYue.TechprintRequirementMet && techprint.Destroyed, 6000, "Applying the techprint at the bench consumed it and met the research's techprint requirement");
+            Check(guYue.TechprintsApplied == 1 && guYue.CanStartNow, "Gu Yue cultivation can now be researched");
+        }
+        else
+        {
+            // ABC-8: without Royalty, Gu Yue cultivation is ordinary research.
+            Check(guYue.TechprintCount == 0 && guYue.CanStartNow && !NourishGuYue.AvailableNow,
+                "Without Royalty, Gu Yue cultivation is ordinary research once the foundation is done");
+        }
         Find.ResearchManager.SetCurrentProject(guYue);
         TickUntil(() => guYue.IsFinished, 12000, "Native research completed the specialized Gu Yue method");
         DebugSettings.fastResearch = false;
-        manual.Destroy();
 
         var entry = Pits(home).Single();
         EnterFixtureSpring(cultivator, entry);
@@ -366,9 +384,9 @@ public sealed partial class LiveLifecycleChecks
         VerifySpringNavigation(Home, below.Map);
         var table = (Building_GuSpiritSpring)spring.parent;
         Check(Snapshot(spring, cultivator) == saved && GuMoonlightStudy.Research.IsFinished &&
-            Current.Game.GetComponent<GuMoonlightStudy>().Learned &&
-            Find.Maps.All(map => map.listerThings.ThingsOfDef(MoonlightManual).Count == 0),
-            "Fresh process retained exact spring reserves, scheduled dissipation and research without a manual");
+            (!ModsConfig.RoyaltyActive || GuMoonlightStudy.Research.TechprintRequirementMet) &&
+            Find.Maps.All(map => map.listerThings.ThingsOfDef(MoonlightManual).Count == 0 && (GuYueTechprint.Techprint == null || map.listerThings.ThingsOfDef(GuYueTechprint.Techprint).Count == 0)),
+            "Fresh process retained exact spring reserves, scheduled dissipation and research with the applied techprint");
         var bill = table.BillStack.Bills.OfType<Bill_GuSpringNourishment>().Single(b => b.recipe == NourishGuYue);
         Check(bill.repeatMode == BillRepeatModeDefOf.Forever, "The native repeat bill survived the fresh process");
         var home = Home;
