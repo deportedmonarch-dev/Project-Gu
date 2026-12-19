@@ -41,7 +41,7 @@ public sealed partial class LiveLifecycleChecks
         var moonDef = DefDatabase<GuSpeciesDef>.GetNamed("GU_MoonlightGu");
         var source = GuIndividualRegistry.ForSpring(spring);
         int moonStart = spring.MatureCountFor(moonDef.defName);
-        Check(spring.HopeGuAvailable >= 2 && moonStart == 2, $"The cavern starts with Hope Gu {spring.HopeGuAvailable} and a wild Moonlight pair {moonStart}");
+        Check(spring.HopeGuAvailable >= 3 && moonStart == 2, $"The cavern starts with Hope Gu {spring.HopeGuAvailable} and a wild Moonlight pair {moonStart}");
 
         // A full day with colonists beside the spring: nothing materializes, the populations stay counts.
         int wildBefore = cave.mapPawns.AllPawnsSpawned.OfType<Pawn_GuWildProjection>().Count();
@@ -59,7 +59,7 @@ public sealed partial class LiveLifecycleChecks
         bool menuCaptured = false;
         foreach (var species in new[] { hopeDef, hopeDef, moonDef, moonDef })
         {
-            while (spring.HopeGuAvailable > 2 && species == hopeDef && caught.Count == 0)
+            while (spring.HopeGuAvailable > 3 && species == hopeDef && caught.Count == 0)
                 Check(spring.TryConsumePopulation(hopeDef.defName, 1), "Fixture trims the Hope population to three for a short test");
             int matureBefore = spring.MatureCountFor(species.defName);
             long debitsBefore = source.CohortFor(species.defName).ReceiptDebits;
