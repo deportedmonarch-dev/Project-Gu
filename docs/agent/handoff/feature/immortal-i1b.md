@@ -1,14 +1,17 @@
 # 2026-12-18 · I-1b S3b
 
 - Goal: resolve failed ascensions, rebalance Human Qi and physique volatility, and complete the S3b and checkpoint 4 regression campaign.
-- S3b implementation commit includes I1B-11/I1B-12, one pending resolution queue and attempt receipt, failure custody, phase presentation, and the two verification stages.
+- `5ceb53c` implements I1B-11/I1B-12, one pending resolution queue and attempt receipt, failure custody, phase presentation, and the two verification stages.
+- `4d5a357` selects a channeling fixture pawn who clears native medical rest and accepts comma-separated retry units through the native wrapper.
 - Moderate failure applies a severity 6 vanilla core-part bruise. Catastrophe applies severity 18. The injury is reduced or skipped if the pawn lacks enough safe health. A saved Death calls native pawn death after custody and receipt commit. The letter reports survival or death, cultivation loss, and counts for release and recovery.
 - Every eligible bonded Gu and held mortal aperture claim keeps its record and nourishment. The registry clears the bond, retires superseded native projections, and releases a wild projection near the site when possible. The fallback is existing recoverable world-site custody, addressed to the original map parent.
 - Runtime imbalance is max minus min of the three absorbed pools in `GuAscensionSession.cs:67–78`. Quality is the minimum of those pools and outcome uses that quality and instability in `GuAscensionSession.cs:96–116`. Readiness projects full absorption. The roofed fatal-warning fixture now uses rain for a further 12-point Heaven Qi penalty with physique volatility reduced to 15.
 - Native visual criteria: bright shattering pulse and a distinct balancing ring centered at the pawn, wider progress bar, readable instability on the map, aperture destruction message, readable failure letter, and released Gu at the site. Six PNGs must exist and be nonempty.
 - Managed `20261218-152418-track-b-verify`: PASS, 186 checks. The earlier invocation could not write the shared log, and the authorized retry found an unavailable test dependency. The fixture now uses standard reflection.
-- Native T3 `track-b-i1b-s3b-20261218-t3`: pending result. It covers five failure units with fresh-process reload, low/medium/high success, lifecycle, foundation, economy and its migration, death, daylight, environment and the SHA-256-pinned archive.
-- Next: read the T3 result JSON. Retry only failed units with `-AscensionUnits` as comma-separated unit names. Then run `ImmortalFoundation` with `-Rendered -ImmortalFoundationAscensionFailureVisual` and run ID `track-b-i1b-s3b-20261218-rendered`. Export only the rendered unit's `ascension-evidence` folder as `track-b-i1b-s3b-20261218`. Claude reviews the frames.
+- Managed `20261218-194337-track-b-verify`: PASS, 186 checks after the fixture fix.
+- Native T3 all-DLC `track-b-i1b-s3b-20261218-t3`: low, high, pinned legacy, catastrophe, death and damage units passed. Medium success and moderate failure hit the fixture's medical-rest refusal. The process stopped after damage and its result JSON stayed queued.
+- Native T3 all-DLC `track-b-i1b-s3b-20261218-t3-r2`: PASS, all ten targeted units. This covered medium success, moderate failure, mental break, lifecycle, foundation, economy, economy migration, death continuity, daylight and environment, including fresh-process reloads.
+- Next: Claude runs `ImmortalFoundation` with `-Rendered -ImmortalFoundationAscensionFailureVisual` and run ID `track-b-i1b-s3b-20261218-rendered` in the foreground. After the result JSON passes, export the rendered unit's `ascension-evidence` folder as `track-b-i1b-s3b-20261218`. Claude reviews the frames.
 - Files: `GuIndividualRegistry.Immortal.cs:38–111`, `GuImmortalEnvironments.AscensionSuccess.cs:34–85`, `GuImmortalEnvironments.AscensionFailure.cs:8–55`, `GuAscensionHooks.cs:60–68`, `JobDriver_GuAscension.cs:45–67`, `LiveImmortalAscensionFailure.cs:13–175`, `scripts/verify-priority0-live.ps1:1138–1207`.
 
 # 2026-12-18 · I-1b S3a
