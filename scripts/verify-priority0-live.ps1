@@ -32,6 +32,7 @@ param(
     [switch]$ImmortalFoundationUsability,
     [switch]$ImmortalFoundationUsabilityVisual,
     [switch]$IntegrationAbc,
+    [switch]$OwnerTestSave,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
     [string]$Legacy39Save = '',
@@ -180,6 +181,9 @@ if (($ImmortalFoundationUsability -or $ImmortalFoundationUsabilityVisual) -and
         $ImmortalFoundationAscensionFailureVisual -or
         ($ImmortalFoundationUsability -and $ImmortalFoundationUsabilityVisual))) {
     throw 'Select one usability mode for a rendered ImmortalFoundation run.'
+}
+if (($IntegrationAbc -and $OwnerTestSave) -or ($OwnerTestSave -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $Rendered))) {
+    throw 'OwnerTestSave requires its own headless ImmortalFoundation run.'
 }
 if ($IntegrationAbc -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $Rendered -or $ImmortalFoundationLegacy -or
     $ImmortalFoundationEnvironment -or $ImmortalFoundationEconomy -or $ImmortalFoundationDaylight -or $ImmortalFoundationDeath -or
@@ -1265,6 +1269,10 @@ Measure-Phase 'planning' {
                 Add-Launch $unit 'economy' $true $false '-guclanstart -guimmortalfoundation=economy'
                 Add-Launch $unit 'economy-reload' $false $false '-guclanstart -guimmortalfoundation=economy-reload'
                 if ($Rendered) { Add-Launch $unit 'economy-visual' $false $true '-guclanstart -guimmortalfoundation=economy-visual' }
+            } elseif ($OwnerTestSave) {
+                $unit = New-Unit 'OwnerTestSave' $saveData "PASS accelerated owner save built, stripped of test content and reloaded. Evidence in $saveData"
+                Add-Launch $unit 'owner-test-save' $true $false '-guclanstart -guimmortalfoundation=owner-test-save'
+                Add-Launch $unit 'owner-test-reload' $false $false '-guclanstart -guimmortalfoundation=owner-test-reload'
             } elseif ($IntegrationAbc) {
                 $unit = New-Unit 'IntegrationAbc' $saveData "PASS I1B-14 A+B+C ascension custody, essence, land commands, reload and owner death. Evidence in $saveData"
                 Add-Launch $unit 'integration-abc' $true $false '-guclanstart -guimmortalfoundation=integration-abc'
