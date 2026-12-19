@@ -55,6 +55,7 @@ public sealed partial class LiveLifecycleChecks
 
         // Deliberate catches.
         var caught = new List<string>();
+        Current.Game.CurrentMap = cave;
         Find.CameraDriver.SetRootPosAndSize(spring.parent.Position.ToVector3Shifted(), 12f);
         bool menuCaptured = false;
         foreach (var species in new[] { hopeDef, hopeDef, moonDef, moonDef })
@@ -72,7 +73,9 @@ public sealed partial class LiveLifecycleChecks
             {
                 Find.Selector.ClearSelection();
                 Find.Selector.Select(catcher);
-                Find.WindowStack.Add(new FloatMenu(options));
+                Current.Game.CurrentMap = cave;
+                Find.CameraDriver.SetRootPosAndSize(spring.parent.Position.ToVector3Shifted(), 12f);
+                Find.WindowStack.Add(new FloatMenu(options) { vanishIfMouseDistant = false });
                 yield return Capture("abc-f3-catch-menu");
                 Find.WindowStack.WindowOfType<FloatMenu>()?.Close(false);
                 menuCaptured = true;
