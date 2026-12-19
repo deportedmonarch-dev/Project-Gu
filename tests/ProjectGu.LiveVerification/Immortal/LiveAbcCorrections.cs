@@ -85,7 +85,7 @@ public sealed partial class LiveLifecycleChecks
             var occupied = giver.TryIssueJobPackage(first, default).Job;
             Check(occupied?.def == JobDriver_GuNourishAperture.NourishJob && occupied.targetA.Cell != open,
                 $"With its own cell held, the cultivator is sent to another cell ({occupied?.targetA}).");
-            Check(first.jobs.TryTakeOrderedJob(occupied) && first.CurJobDef == JobDriver_GuNourishAperture.NourishJob,
+            Check(StartAutonomous(first, occupied),
                 "The driver accepts the occupied-destination job.");
             first.jobs.EndCurrentJob(JobCondition.InterruptForced);
             map.reservationManager.ReleaseAllClaimedBy(rival);
@@ -109,9 +109,9 @@ public sealed partial class LiveLifecycleChecks
             rival.Position = Near(map, chair.Position, 2f);
             rival.Notify_Teleported();
             var seated = giver.TryIssueJobPackage(first, default).Job;
-            Check(seated?.targetA.Cell == chair.Position && first.jobs.TryTakeOrderedJob(seated), "The first cultivator takes the chair.");
+            Check(seated?.targetA.Cell == chair.Position && StartAutonomous(first, seated), "The first cultivator takes the chair.");
             var other = giver.TryIssueJobPackage(rival, default).Job;
-            Check(other?.def == JobDriver_GuNourishAperture.NourishJob && other.targetA.Cell != chair.Position && rival.jobs.TryTakeOrderedJob(other),
+            Check(other?.def == JobDriver_GuNourishAperture.NourishJob && other.targetA.Cell != chair.Position && StartAutonomous(rival, other),
                 $"The competing cultivator is sent to another place ({other?.targetA}) and its driver accepts it.");
 
             // Six hours of ordinary autonomous play for both: no refused nourishment job.
@@ -259,4 +259,11 @@ public sealed partial class LiveLifecycleChecks
         GenRadial.RadialCellsAround(near, 20f, true).First(cell => CellRect.CenteredOn(cell, radius).Cells.All(spot =>
             spot.InBounds(map) && spot.Standable(map) && !spot.Fogged(map) && spot.GetFirstPawn(map) == null
             && spot.GetEdifice(map) == null && !spot.Roofed(map)));
+
+    /// <summary>Starts a job the way the think tree does (not an ordered job) and reports whether the driver kept it.</summary>
+    private static bool StartAutonomous(Pawn pawn, Job job)
+    {
+        pawn.jobs.StartJob(job, JobCondition.InterruptForced);
+        return pawn.CurJob == job;
+    }
 }
