@@ -160,3 +160,9 @@ native campaigns.
 Keep ascension visually recognizable, with distinct phases, readable progression, instability feedback and a clear point of no
 return. Final artistic effects remain deferred.
 Continue toward the consolidated playable build.
+
+## Owner direction, late evening 2026-12-18 (I1B-13, I1B-14)
+
+- Keep absorption efficiency and dynamic qi control deferred until after the initial playable I-1b build. Preserve the distinction between available and absorbed qi, and record the current limitation for a future balancing pass.
+- The additive ImmortalAperture custody contract is accepted, subject to integration verification with Track A. Ensure identity, allegiance, vital links and feeding are conserved without duplication.
+- Do not begin another major feature until immortal ascension and blessed lands have been evaluated together in-game.
