@@ -34,9 +34,26 @@ namespace ProjectGu.Jobs
                 return absorb;
             }
 
-            if ((aperture.CanAdvanceMinorStage || aperture.CanNourishWalls) && JobDriver_GuNourishAperture.NourishJob is { } nourish)
-                return JobMaker.MakeJob(nourish, JobDriver_GuAbsorbPrimevalStone.FindNearbySeat(pawn)?.Position ?? pawn.Position);
+            // Offer the job only when the driver will accept it (F7): the same registered aperture and a destination this pawn
+            // can reserve now. Otherwise the think tree would reissue a job the driver refuses on every pass.
+            if ((aperture.CanAdvanceMinorStage || aperture.CanNourishWalls) && JobDriver_GuNourishAperture.NourishJob is { } nourish
+                && JobDriver_GuNourishAperture.FindCultivatingAperture(pawn) == aperture
+                && FindCultivationSpot(pawn) is { IsValid: true } spot)
+                return JobMaker.MakeJob(nourish, spot);
             return null;
+        }
+
+        /// <summary>A nearby seat, the pawn's own cell, or another nearby standable cell that the pawn can reserve now.</summary>
+        internal static IntVec3 FindCultivationSpot(Pawn pawn)
+        {
+            if (JobDriver_GuAbsorbPrimevalStone.FindNearbySeat(pawn) is { } seat) return seat.Position;
+            if (pawn.CanReserveSittableOrSpot(pawn.Position)) return pawn.Position;
+            var map = pawn.Map;
+            foreach (var cell in GenRadial.RadialCellsAround(pawn.Position, 6f, false))
+                if (cell.InBounds(map) && cell.Standable(map) && !cell.IsForbidden(pawn) && cell.GetDangerFor(pawn, map) == Danger.None
+                    && pawn.CanReserveSittableOrSpot(cell) && pawn.CanReach(cell, PathEndMode.OnCell, Danger.None))
+                    return cell;
+            return IntVec3.Invalid;
         }
     }
 }

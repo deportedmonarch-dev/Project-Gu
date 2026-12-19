@@ -37,12 +37,7 @@ public sealed partial class LiveLifecycleChecks
         var progressing = map.mapPawns.FreeColonistsSpawned.FirstOrDefault(pawn => pawn != favorable && pawn != risky && !pawn.Downed)
             ?? throw new InvalidOperationException("The clan fixture supplies no third colonist for the progression path.");
         Prefs.DevMode = true;
-        var progressingAperture = Apertures(progressing).SingleOrDefault();
-        if (progressingAperture == null)
-        {
-            progressingAperture = (Hediff_Aperture)HediffMaker.MakeHediff(GuWorldComponent.ApertureDef, progressing);
-            progressing.health.AddHediff(progressingAperture);
-        }
+        var progressingAperture = AwakenFixtureCultivator(progressing, 80);
         progressingAperture.Initialize(80);
         Check(progressingAperture.TrySetDevelopmentState(new(4, GuMinorStage.Peak)), "Prepared a Rank 4 Peak cultivator.");
         Prefs.DevMode = false;

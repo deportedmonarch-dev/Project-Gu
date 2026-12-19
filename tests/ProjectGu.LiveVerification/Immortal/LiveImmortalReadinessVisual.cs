@@ -1,6 +1,7 @@
 using System.Reflection;
 using ProjectGu;
 using ProjectGu.Cultivation;
+using ProjectGu.Domain;
 using ProjectGu.Immortal;
 using ProjectGu.Interface;
 using RimWorld;
@@ -8,6 +9,25 @@ using Verse;
 
 public sealed partial class LiveLifecycleChecks
 {
+    /// <summary>
+    /// A cultivator made the way ordinary play makes one: the real awakening path, so the cultivator record links the
+    /// aperture and abilities, autonomous cultivation and custody see a registered aperture (abc corrections F4/F7).
+    /// </summary>
+    private static Hediff_Aperture AwakenFixtureCultivator(Pawn pawn, int aptitude)
+    {
+        var world = Current.Game.GetComponent<GuWorldComponent>();
+        var record = world.GetOrCreate(pawn) ?? throw new InvalidOperationException($"{pawn} has no cultivator record.");
+        if (record.State == AwakeningState.Unattempted)
+        {
+            record.LatentAptitude = aptitude;
+            Check(GuAwakeningService.TryAwaken(world, pawn, out string result), $"{pawn.LabelShort} awakens through the ordinary awakening path ({result}).");
+        }
+        var aperture = Apertures(pawn).SingleOrDefault() ?? throw new InvalidOperationException($"{pawn} has no aperture after awakening.");
+        Check(GuCultivatorRecord.IsId(aperture.ApertureId) && world.FindCultivator(pawn)?.ApertureIds.Contains(aperture.ApertureId) == true,
+            $"{pawn.LabelShort}'s cultivator record links the aperture.");
+        return aperture;
+    }
+
     private static (Pawn Favorable, Pawn Risky) PrepareAscensionPawns()
     {
         Find.TickManager.Pause();
@@ -47,12 +67,7 @@ public sealed partial class LiveLifecycleChecks
         var balance = DefDatabase<GuAscensionBalanceDef>.GetNamed("GU_AscensionBalance");
         foreach (var pawn in pawns)
         {
-            var aperture = Apertures(pawn).SingleOrDefault();
-            if (aperture == null)
-            {
-                aperture = (Hediff_Aperture)HediffMaker.MakeHediff(GuWorldComponent.ApertureDef, pawn);
-                pawn.health.AddHediff(aperture);
-            }
+            var aperture = AwakenFixtureCultivator(pawn, 95);
             aperture.Initialize(95);
             Check(aperture.TrySetDevelopmentState(new(5, GuMinorStage.Peak)), "Prepared a Rank 5 Peak aperture.");
             if (pawn == risky)
