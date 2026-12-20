@@ -78,3 +78,21 @@ Remaining: SpringCultivation stage rerun (now techprint-based), F2 pawn harvest 
 - Known test-fixture limitation (deferred, ABC-13): existing playtest saves derived from the old fixture keep unregistered apertures, so no Moonblade there. No load-time repair; revisit only if ordinary gameplay saves are affected.
 - Owner test instructions: `~/.projectgu/candidates/abc-corr-1379bd5/OWNER-TEST.md`.
 - State: all development stopped; no native runs queued; branch `fix/abc-corrections` not pushed or merged. Next: wait for the owner's gameplay acceptance findings. No new milestone before that.
+
+## ABC-14 / ABC-15 corrected candidate abc-corr-db668f2 (2026-12-20)
+Owner findings after abc-corr-1379bd5: Blessed Land works; Gu abilities vanished after ascension; manuals should be cultivation manuals; immortal essence should be discrete rank-specific beads. Decisions ABC-14 and ABC-15 in the register.
+- **Shared ability host** (`Combat/GuAbilityHost.cs`): one host for mortal apertures and immortal lands; commands, channels, bodily cultivation and sustained effects all read eligibility and expenditure from it. Immortals keep their Gu techniques (command bar).
+- **Expenditure rule (ABC-15):** `GuAbilityHost.ExpenditureFor`: a mortal Gu (max rank ≤ 5) costs an immortal nothing; mortals pay primeval essence as before. Cooldowns, nourishment, targeting, allegiance and custody still apply. Liquor Worm refuses immortals ("An immortal aperture holds no primeval essence for this Gu to refine."). Bead pricing (`primevalExpenditurePerBead` 10000, fixed-point, rounds up) is kept only for future Immortal Gu and killer moves; no conversion.
+- **Beads:** uncapped rank-specific reserves shown as quantities (gizmo "Immortal essence · R6", tab header); load migration sets capacity to uncapped; production and accrual unchanged.
+- **Manuals:** data-driven `GuCultivationManualExtension` renames/re-illustrates the native Royalty techprint as a cultivation manual (letters, research panel, locked reason, node icon) using the Moonlight manual art provisionally. Native jobs, consumption, prerequisites and counts unchanged; vanilla techprints untouched; Core-only unchanged.
+- **Intermittent failures (bounded investigation, assertions unchanged):**
+  - Withdrawal flake: autonomous wall nourishment spent 1 essence per 250 ticks inside the measured window. Test cultivators now have autonomous cultivation off for those windows; walls asserted unchanged.
+  - Liquor Worm resume: autonomous cultivation broke the disciple through to Middle mid-stage. Whole bodily stage isolated.
+  - StoneSkin (exposed once the withdrawal check passed): the scout was placed in a region of the mountain map walled off from the wild Gu. Fixture now places it where the scene is reachable.
+  - WhiteBoar passage: the test teleport refused because the pawn stood on the pass-through spirit spring; fixture steps it to a standable cell first (the player's travel job never departs from such a cell).
+  - Alpha5A final: two different intermittent checks failed once each (nourishment/grants; letter count). Diagnostics added; later repeats passed. Not reproduced since.
+  - Core-only SpringCultivation "old book" check failed once and passed on rerun; diagnostic reports the book's provenance if it recurs.
+- Candidate: `~/.projectgu/candidates/abc-corr-db668f2` (built once at db668f2; later commits tests/docs only). RECEIPT.md, OWNER-TEST.md.
+- Not installed, pushed or merged. abc-corr-1379bd5 stays installed; saves untouched.
+- Verification (exact payload, all five DLCs): abc14 abilities, manual with/without Royalty, economy, owner save, corrections, legacy, Alpha2/3/4A/5A, Bodily, WhiteBoar, StoneSkin, I1B-14 keep run PASS; Core-only ClanStart + SpringCultivation PASS; verify-install PASS (193 files match native staging). Managed suite 188 PASS. Details and hashes in the candidate RECEIPT.md (ProjectGu.dll E1E75606…).
+- Next: owner gameplay acceptance per `~/.projectgu/candidates/abc-corr-db668f2/OWNER-TEST.md`. Installation needs separate authorization.
