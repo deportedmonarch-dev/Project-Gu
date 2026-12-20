@@ -160,10 +160,24 @@ public sealed partial class LiveLifecycleChecks
             grower.jobs.StopAll();
         }
         Current.Game.playSettings.useWorkPriorities = true;
+        // Grazing animals eat part of a plant and set it back to growing without a harvest (vanilla). As a player would, keep
+        // the colony's animals out of the orchid with an allowed area; wild grazers nearby are reported if the harvest is missed.
+        var grazers = cave.mapPawns.AllPawnsSpawned.Where(p => p.RaceProps.Animal && p.RaceProps.Eats(FoodTypeFlags.Plant)).ToList();
+        if (grazers.Any(p => p.Faction == Faction.OfPlayer))
+        {
+            Check(cave.areaManager.TryMakeNewAllowed(out var pasture), "Native allowed-area controls are available");
+            foreach (var cell in cave.AllCells) pasture[cell] = cell.DistanceTo(orchid.Position) > 12f;
+            foreach (var animal in grazers.Where(p => p.Faction == Faction.OfPlayer))
+            {
+                animal.playerSettings.AreaRestrictionInPawnCurrentMap = pasture;
+                animal.jobs.StopAll();
+            }
+        }
+        string grazerReport = string.Join(", ", grazers.Select(p => $"{p.LabelShort} ({(p.Faction == Faction.OfPlayer ? "colony" : "wild")}, {p.Position.DistanceTo(orchid.Position):F0} cells)"));
         for (int tick = 0; tick < 6000 && cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) <= petalsBefore; tick++)
             Find.TickManager.DoSingleTick();
         Check(cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) > petalsBefore,
-            $"A grower harvested the zone's orchid on its own, with no order ({string.Join("; ", new[] { catcher, watcher }.Select(g => $"{g.LabelShort}: {g.CurJobDef?.defName} growing disabled {g.WorkTypeIsDisabled(WorkTypeDefOf.Growing)} reach {g.CanReach(orchid, PathEndMode.Touch, Danger.Deadly)} map {g.Map == cave}"))}; designated {cave.designationManager.DesignationOn(orchid) != null}, {HarvestDiagnosis(catcher, orchid)}, reserved by {cave.reservationManager.FirstRespectedReserver(orchid, catcher)?.LabelShort})");
+            $"A grower harvested the zone's orchid on its own, with no order ({string.Join("; ", new[] { catcher, watcher }.Select(g => $"{g.LabelShort}: {g.CurJobDef?.defName} growing disabled {g.WorkTypeIsDisabled(WorkTypeDefOf.Growing)} reach {g.CanReach(orchid, PathEndMode.Touch, Danger.Deadly)} map {g.Map == cave}"))}; designated {cave.designationManager.DesignationOn(orchid) != null}, {HarvestDiagnosis(catcher, orchid)}, growth {orchid.Growth:P0}, grazers [{grazerReport}], reserved by {cave.reservationManager.FirstRespectedReserver(orchid, catcher)?.LabelShort})");
         Check(!orchid.Destroyed && orchid.Spawned && !orchid.HarvestableNow && orchid.def.plant.harvestAfterGrowth > 0f
             && Math.Abs(orchid.Growth - orchid.def.plant.harvestAfterGrowth) < 0.05f,
             $"The orchid stays and regrows after the harvest (growth {orchid.Growth:P0})");
