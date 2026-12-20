@@ -66,6 +66,8 @@ public sealed partial class LiveLifecycleChecks
                 var own = AwakenFixtureCultivator(cultivator, 80);
                 own.Initialize(80);
                 own.AutonomousCultivationAllowed = true;
+                cultivator.needs.food.CurLevelPercentage = 1f;
+                cultivator.needs.rest.CurLevelPercentage = 1f;
                 for (int hour = 0; hour < 24; hour++) cultivator.timetable.SetAssignment(hour, GuCultivationScheduleDefOf.GU_Cultivate);
                 cultivator.jobs.EndCurrentJob(JobCondition.InterruptForced);
             }
@@ -84,7 +86,7 @@ public sealed partial class LiveLifecycleChecks
             Check(rival.Reserve(open, hold), "The rival holds the first cultivator's cell.");
             var occupied = giver.TryIssueJobPackage(first, default).Job;
             Check(occupied?.def == JobDriver_GuNourishAperture.NourishJob && occupied.targetA.Cell != open,
-                $"With its own cell held, the cultivator is sent to another cell ({occupied?.targetA}).");
+                $"With its own cell held, the cultivator is sent to another cell ({occupied?.targetA}; {CultivateDiagnosis(first)}).");
             Check(StartAutonomous(first, occupied),
                 "The driver accepts the occupied-destination job.");
             first.jobs.EndCurrentJob(JobCondition.InterruptForced);
@@ -265,5 +267,18 @@ public sealed partial class LiveLifecycleChecks
     {
         pawn.jobs.StartJob(job, JobCondition.InterruptForced);
         return pawn.CurJob == job;
+    }
+}
+
+public sealed partial class LiveLifecycleChecks
+{
+    /// <summary>Why JobGiver_GuCultivate might refuse, for failure messages.</summary>
+    private static string CultivateDiagnosis(Pawn pawn)
+    {
+        var aperture = GuApertureActions.FindAperture(pawn);
+        return $"interruption {Hediff_Aperture.InterruptionReason(pawn) ?? "none"}, danger {pawn.Map.dangerWatcher.DangerRating}, "
+            + $"schedule {GuCultivationSchedule.AllowsCultivation(pawn)}, allowed {aperture?.AutonomousCultivationAllowed}, "
+            + $"breakthrough {aperture?.HasUnresolvedBreakthrough}, nourish {aperture?.CanNourishWalls}/{aperture?.CanAdvanceMinorStage}, "
+            + $"spot {JobGiver_GuCultivate.FindCultivationSpot(pawn)}";
     }
 }

@@ -32,10 +32,12 @@ public sealed partial class LiveLifecycleChecks
             && !commands.Any(command => command.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
             "The spring no longer offers a direct lure or instant search");
         string inspect = springThing.GetInspectString();
-        Check(inspect.Contains("Hope Gu: 3 mature + 0 juvenile")
-            && inspect.Contains("Moonlight Gu: 2 mature + 0 juvenile")
-            && inspect.Contains("Liquor Worm: 2 mature + 0 juvenile"),
-            "The spring inspector lists each initial cohort and both age counts");
+        // Since the 5B presentation correction (73842f8) the player-facing inspector shows mature Hope Gu; per-cohort lines are
+        // Development Mode only. The initial cohorts are checked on the spring itself.
+        Check(inspect.Contains("Mature Hope Gu: 3 (habitat capacity")
+            && spring.MatureCountFor("GU_HopeGu") == 3 && spring.MatureCountFor("GU_MoonlightGu") == 2 && spring.MatureCountFor("GU_LiquorWorm") == 2
+            && spring.HopeGuJuvenile == 0,
+            $"The spring shows its mature Hope Gu and holds each initial cohort ({inspect})");
 
         var pit = surfaceEnd.Anchor;
         surfaceEnd.Anchor = null;

@@ -144,7 +144,7 @@ public sealed partial class LiveLifecycleChecks
     {
         var source = GuIndividualRegistry.ForSpring(spring);
         Check(spring.Reserve == 0 && spring.ProductionLifetime == lifetime
-            && spring.CompInspectStringExtra().Contains("Reserve exhausted: Hope Gu reproduction suspended"),
+            && spring.CompInspectStringExtra().Contains("Primeval reserve exhausted"),
             "An exhausted spring keeps zero reserve and produces no further stone or Hope Gu births");
         Check(spring.HopeGuAvailable == 2 && spring.MatureCountFor("GU_MoonlightGu") == 1
             && new[] { hope, moon }.All(record => record is { CohortDebitCommitted: true, IsActionable: true }

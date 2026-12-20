@@ -151,14 +151,19 @@ public sealed partial class LiveLifecycleChecks
         foreach (var grower in new[] { catcher, watcher })
         {
             grower.workSettings.EnableAndInitialize();
-            grower.workSettings.SetPriority(WorkTypeDefOf.Growing, 1);
+            // A grower assigned to growing alone, on a work schedule, so other chores cannot take the whole window.
+            foreach (var work in DefDatabase<WorkTypeDef>.AllDefs)
+                if (!grower.WorkTypeIsDisabled(work)) grower.workSettings.SetPriority(work, work == WorkTypeDefOf.Growing ? 1 : 0);
+            for (int hour = 0; hour < 24; hour++) grower.timetable.SetAssignment(hour, TimeAssignmentDefOf.Work);
             grower.needs.food.CurLevelPercentage = 1f;
             grower.needs.rest.CurLevelPercentage = 1f;
             grower.jobs.StopAll();
         }
         Current.Game.playSettings.useWorkPriorities = true;
-        TickUntil(() => cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) > petalsBefore, 6000,
-            "A grower harvested the zone's orchid on its own, with no order");
+        for (int tick = 0; tick < 6000 && cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) <= petalsBefore; tick++)
+            Find.TickManager.DoSingleTick();
+        Check(cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) > petalsBefore,
+            $"A grower harvested the zone's orchid on its own, with no order ({string.Join("; ", new[] { catcher, watcher }.Select(g => $"{g.LabelShort}: {g.CurJobDef?.defName} growing disabled {g.WorkTypeIsDisabled(WorkTypeDefOf.Growing)} reach {g.CanReach(orchid, PathEndMode.Touch, Danger.Deadly)} map {g.Map == cave}"))}; designated {cave.designationManager.DesignationOn(orchid) != null}, reserved by {cave.reservationManager.FirstRespectedReserver(orchid, catcher)?.LabelShort})");
         Check(!orchid.Destroyed && orchid.Spawned && !orchid.HarvestableNow && orchid.def.plant.harvestAfterGrowth > 0f
             && Math.Abs(orchid.Growth - orchid.def.plant.harvestAfterGrowth) < 0.05f,
             $"The orchid stays and regrows after the harvest (growth {orchid.Growth:P0})");

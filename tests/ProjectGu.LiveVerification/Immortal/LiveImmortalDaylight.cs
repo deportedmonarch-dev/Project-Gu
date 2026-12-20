@@ -15,16 +15,27 @@ public sealed partial class LiveLifecycleChecks
         var land = CreateEconomyFixtureLands(new(2267, GuImmortalGrade.Medium, 1, 2))
             .Single(entry => entry.Representation == GuImmortalRepresentation.Loaded);
         var address = land.LiveMap.Tile;
-        float longitude = Find.WorldGrid.LongLatOf(address).x;
+        // F6 (ABC-10): an unplaced (carried) land follows its owner's last known surface longitude; only a land with no known
+        // surface location falls back to its address longitude.
+        var carried = GuImmortalEnvironments.Instance.RecordAt(address)?.LastKnownTile ?? RimWorld.Planet.PlanetTile.Invalid;
+        bool followsOwner = carried.Valid && carried.Layer == Find.WorldGrid.Surface;
+        float longitude = Find.WorldGrid.LongLatOf(followsOwner ? carried : address).x;
         int fallbackNoon = GenTicks.TicksAbs - GenDate.DayTick(GenTicks.TicksAbs, longitude) + GenDate.TicksPerDay / 2;
         Check(GenLocalDate.DayTick(land.LiveMap) == GenDate.DayTick(GenTicks.TicksAbs, longitude)
             && Enumerable.Range(0, 4).All(quarter =>
             {
                 int noon = fallbackNoon + quarter * 15 * GenDate.TicksPerDay;
-                return GenCelestial.CelestialSunGlow(address, noon) > 0.8f
-                    && GenCelestial.CelestialSunGlow(address, noon + GenDate.TicksPerDay / 2) < 0.15f;
+                // Following the owner, the land shares the owner's sky exactly; with no known location, the fallback latitude
+                // guarantees a day-night cycle in every quadrum.
+                return followsOwner
+                    ? Enumerable.Range(0, 8).All(step => Math.Abs(GenCelestial.CelestialSunGlow(address, noon + step * GenDate.TicksPerHour * 3)
+                        - GenCelestial.CelestialSunGlow(carried, noon + step * GenDate.TicksPerHour * 3)) < 0.01f)
+                    : GenCelestial.CelestialSunGlow(address, noon) > 0.8f
+                        && GenCelestial.CelestialSunGlow(address, noon + GenDate.TicksPerDay / 2) < 0.15f;
             }),
-            "An unplaced land keeps its address longitude and a day-night cycle in every quadrum.");
+            followsOwner
+                ? "An unplaced land carried by its owner shares the owner's last known daylight in every quadrum (F6)."
+                : "An unplaced land with no known location keeps its address longitude and a day-night cycle in every quadrum.");
         var owner = land.Owner;
         var anchor = new GuImmortalMapAnchor(owner.Map, Near(owner.Map, owner.Position, 1.5f));
         RequireTransfer(GuImmortalEnvironments.Instance.Place(new("daylight-place"), land.Id, owner, anchor.Location));
