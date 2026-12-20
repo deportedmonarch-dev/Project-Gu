@@ -35,6 +35,7 @@ param(
     [switch]$OwnerTestSave,
     [switch]$AbcCorrections,
     [switch]$AbcTechprint,
+    [switch]$Abc14Abilities,
     [switch]$AbcEcology,
     [string]$CultivationWorkHistoricalSave = '',
     [string]$Legacy31Save = '',
@@ -201,6 +202,9 @@ if ($AbcTechprint -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoun
 }
 if ($AbcCorrections -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $IntegrationAbc -or $OwnerTestSave -or $ImmortalFoundationDaylight)) {
     throw 'AbcCorrections requires its own ImmortalFoundation run.'
+}
+if ($Abc14Abilities -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'ImmortalFoundation' -or $AbcCorrections -or $AbcTechprint -or $IntegrationAbc -or $OwnerTestSave)) {
+    throw 'Abc14Abilities requires its own ImmortalFoundation run.'
 }
 if ($SpringCultivationSocietyCore -and ($profiles.Count -ne 1 -or $profiles[0] -ne 'SpringCultivation' -or $Expansions.Count)) {
     throw 'SpringCultivationSocietyCore requires the SpringCultivation profile by itself with no DLC.'
@@ -1293,6 +1297,10 @@ Measure-Phase 'planning' {
                 Add-Launch $unit 'abc-techprint' $true $true '-guclanstart -guimmortalfoundation=abc-techprint'
                 Add-Launch $unit 'abc-techprint-book' $false $false '-guclanstart -guimmortalfoundation=abc-techprint-book'
                 Add-Launch $unit 'abc-techprint-studied' $false $false '-guclanstart -guimmortalfoundation=abc-techprint-studied'
+            } elseif ($Abc14Abilities) {
+                $unit = New-Unit 'Abc14Abilities' $saveData "PASS ABC-14 Gu abilities across ascension: Moonlight, Black Boar, White Boar, Stone Skin, Liquor Worm; bead expenditure, cooldowns, custody, rendered, with fresh-process reload. Evidence in $saveData"
+                Add-Launch $unit 'abc14-abilities' $true $true '-guclanstart -guimmortalfoundation=abc14-abilities'
+                Add-Launch $unit 'abc14-abilities-reload' $false $true '-guclanstart -guimmortalfoundation=abc14-abilities-reload'
             } elseif ($AbcCorrections) {
                 $unit = New-Unit 'AbcCorrections' $saveData "PASS abc corrections F4 Moonblade, F7 destinations, F5 immortal interface, F6 carried daylight, rendered, with fresh-process reload. Evidence in $saveData"
                 Add-Launch $unit 'abc-corrections' $true $true '-guclanstart -guimmortalfoundation=abc-corrections'

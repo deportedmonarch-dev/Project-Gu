@@ -18,7 +18,32 @@ internal static class ImmortalProductionSettlementChecks
         CheckNativeSpanAndRejectedCommit();
         CheckImmortalEssenceStock();
         CheckBlessedSpringReserve();
+        CheckBeadExpenditure();
         Console.WriteLine("PASS immortal production settlement, ratio history, conservation, bounded catch-up and replay.");
+    }
+
+    /// <summary>ABC-14: primeval-denominated costs paid exactly in billionths of a Rank 6 bead, rounded up, never free.</summary>
+    private static void CheckBeadExpenditure()
+    {
+        const long unit = IGuEssenceStock.UnitsPerEssence;
+        static long Units(double cost, double perBead = 10000) =>
+            ProjectGu.Combat.GuAbilityHost.TryBeadUnits(cost, perBead, out long units) ? units : -1;
+        if (Units(3) != 300_000 || Units(2) != 200_000 || Units(0) != 0 || Units(10000) != unit || Units(0.5) != 50_000)
+            throw new InvalidOperationException("Bead expenditure does not follow 1 bead = 10,000 primeval essence exactly.");
+        if (Units(0.000001) != 1 || Units(0.1) != 10_000)
+            throw new InvalidOperationException("A tiny cost was free or a decimal cost picked up float error.");
+        if (Units(-1) != -1 || Units(double.NaN) != -1 || Units(3, 0) != -1 || Units(3, double.PositiveInfinity) != -1)
+            throw new InvalidOperationException("An invalid cost or ratio was accepted.");
+
+        var beads = new GuImmortalEssenceProduction(now: 0, ratio: 1, cyclesPerTick: 0, capacity: GuImmortalEssenceProduction.Uncapped);
+        if (!beads.TryDeposit(GuImmortalEssenceProduction.GreenGrape, 3 * unit))
+            throw new InvalidOperationException("Could not seed the bead reserve.");
+        for (int i = 0; i < 10_000; i++)
+            if (!beads.TrySpend(Units(3), default)) throw new InvalidOperationException($"Spend {i} of a 3-essence cost failed.");
+        if (beads.TotalUnits != 0 || beads.TrySpend(1, default))
+            throw new InvalidOperationException("10,000 casts of 3 primeval essence did not cost exactly 3 beads.");
+        if (!beads.TryDeposit(GuImmortalEssenceProduction.GreenGrape, long.MaxValue - 5) || beads.TryDeposit(GuImmortalEssenceProduction.GreenGrape, 10))
+            throw new InvalidOperationException("The uncapped reserve rejected a large deposit or overflowed.");
     }
 
     private static void CheckBlessedSpringReserve()

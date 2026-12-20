@@ -221,6 +221,9 @@ internal static class AscensionChecks
                 restored.Settle(saveTick);
                 Check(restored.TotalUnits == startingStock && restored.ReadState().FractionalCycles == before.FractionalCycles,
                     "Reload and replay preserve stock and the partial cycle.");
+                // ABC-14: a ledger saved with the old 100-bead cap loads uncapped, with stock and history unchanged.
+                Check(restored.CapacityUnits == GuImmortalEssenceProduction.Uncapped && restored.LifetimeOverflow == essence.LifetimeOverflow,
+                    "A capped ledger from an older save loads with uncapped bead storage.");
                 int end = 2 * GenDate.TicksPerDay;
                 essence.Settle(end);
                 restored.Settle(end);

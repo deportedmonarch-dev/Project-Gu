@@ -215,6 +215,9 @@ public sealed partial class LiveLifecycleChecks
         // S0 regression: the Liquor Worm session suspended in stage "bodily" resumes and completes unchanged.
         var liquor = registry.Resolve(state.LiquorId);
         var liquorSession = Ledger.ChannelFor(liquor.Id);
+        // Isolation (see StopAndCheck): autonomous wall nourishment spends the same Middle essence this check measures.
+        aperture.AutonomousCultivationAllowed = false;
+        double liquorWalls = aperture.WallNourishment;
         SetEssence(aperture, aperture.MaxEssence);
         double middle = aperture.EssenceOfQuality(RankOneStage.Middle);
         int remaining = liquorSession.PulseCount - liquorSession.PulsesDone;
@@ -222,7 +225,11 @@ public sealed partial class LiveLifecycleChecks
         Check(liquorSession is { Complete: false, Active: false } && liquorSession.PulsesDone == state.LiquorPulses,
             "The Liquor Worm session is still suspended at its saved pulse count");
         Check(GuChannelService.TryOrderChannel(disciple, liquor.Id, LiquorRefinement, out string resumeLiquor), resumeLiquor ?? "The Liquor Worm session resumes");
-        TickUntil(() => Ledger.ChannelFor(liquor.Id) == null, remaining * 260 + 20, "The Liquor Worm session completed");
+        for (int i = 0; i < remaining * 260 + 20 && Ledger.ChannelFor(liquor.Id) != null; i++) Find.TickManager.DoSingleTick();
+        Check(Ledger.ChannelFor(liquor.Id) == null,
+            $"The Liquor Worm session completed (pulses {liquorSession.PulsesDone}/{liquorSession.PulseCount}, active {liquorSession.Active}, "
+            + $"into pulse {liquorSession.TicksIntoPulse}, job {disciple.CurJobDef?.defName ?? "none"}, walls {liquorWalls}→{aperture.WallNourishment}, "
+            + $"Initial {aperture.EssenceOfQuality(RankOneStage.Initial):0.###}, stage {aperture.Stage})");
         Check(liquorSession.PulsesDone == 10 && Math.Abs(aperture.EssenceOfQuality(RankOneStage.Middle) - (middle + remaining)) < 0.0001
             && Ledger.CommittedTotal == liquorCommitted && strength.Severity == 1f,
             $"Liquor Worm refined exactly its {remaining} remaining unit(s) with no new charge and no effect on bodily development");
@@ -392,7 +399,7 @@ public sealed partial class LiveLifecycleChecks
         SetEssence(aperture, 2f);
         Check(aperture.TryUpgradeEssence(RankOneStage.Initial, 1.5d), "Prepared a mixed-quality pulse");
         var before = BodilyEssenceStock(aperture);
-        var grant = new GuAbilityGrant(pawn, aperture, boar, BoarCultivation);
+        var grant = new GuAbilityGrant(pawn, GuAbilityHost.Mortal(pawn, Current.Game.GetComponent<GuWorldComponent>().FindCultivator(pawn), aperture), boar, BoarCultivation);
         var worker = BoarCultivation.channel.Worker(BoarCultivation);
         var session = new GuChannelSession { Ability = BoarCultivation };
         var fault = new Harmony("projectgu.priority0test.bodily.rollback");
@@ -478,6 +485,10 @@ public sealed partial class LiveLifecycleChecks
     private static void BodilyStop(Pawn pawn, Hediff_Aperture aperture, GuChannelSession session, Hediff_GuBodilyAttainment strength,
         ref float expected, string label, Action stop)
     {
+        // Isolation (see StopAndCheck): autonomous wall nourishment is legitimate spending, not a charge by the channel.
+        bool autonomous = aperture.AutonomousCultivationAllowed;
+        aperture.AutonomousCultivationAllowed = false;
+        double walls = aperture.WallNourishment;
         while (session.TicksIntoPulse < 60) BodilyTick(pawn, aperture, session, ref expected);
         int pulses = session.PulsesDone;
         float severity = strength.Severity;
@@ -486,8 +497,9 @@ public sealed partial class LiveLifecycleChecks
         Check(!session.Active && Ledger.ChannelFor(session.GuId) == session && pawn.CurJobDef?.defName != GuChannelService.ChannelJobDefName,
             $"{label} stopped the channel at once and suspended the session");
         for (int i = 0; i < 600; i++) BodilyTick(pawn, aperture, session, ref expected);
-        Check(session.PulsesDone == pulses && strength.Severity == severity && Math.Abs(aperture.Essence - expected) < 0.001f,
-            $"After {label}, development is kept and nothing more is gained or charged");
+        Check(session.PulsesDone == pulses && strength.Severity == severity && Math.Abs(aperture.Essence - expected) < 0.001f && aperture.WallNourishment == walls,
+            $"After {label}, development is kept and nothing more is gained or charged (pulses {pulses}→{session.PulsesDone}, severity {severity:0.#####}→{strength.Severity:0.#####}, essence {aperture.Essence:0.####} expected {expected:0.####}, walls {walls}→{aperture.WallNourishment}, job {pawn.CurJobDef?.defName ?? "none"})");
+        aperture.AutonomousCultivationAllowed = autonomous;
     }
 
     private static void BodilyResume(Pawn pawn, Hediff_Aperture aperture, GuChannelSession session, int expectedCommitted, ref float expected, GuAbilityDef ability = null)

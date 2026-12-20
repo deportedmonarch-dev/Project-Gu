@@ -41,7 +41,7 @@ internal static class LiquorWormManagedChecks
     };
 
     // The Liquor Worm worker reads only the aperture from its grant.
-    private static GuAbilityGrant G(Hediff_Aperture aperture) => new(null, aperture, null, null);
+    private static GuAbilityGrant G(Hediff_Aperture aperture) => new(null, GuAbilityHost.Mortal(null, null, aperture), null, null);
 
     private static double Total(Hediff_Aperture aperture) => Enum.GetValues<RankOneStage>().Sum(aperture.EssenceOfQuality);
 

@@ -74,6 +74,8 @@ public sealed partial class LiveLifecycleChecks
             case "integration-abc-reload": Run(IntegrationAbcReload, "integration-abc-reload"); break;
             case "abc-corrections": immortalEnvironmentVisual = AbcCorrections().GetEnumerator(); break;
             case "abc-corrections-reload": immortalEnvironmentVisual = AbcCorrectionsReload().GetEnumerator(); break;
+            case "abc14-abilities": immortalEnvironmentVisual = Abc14Abilities().GetEnumerator(); break;
+            case "abc14-abilities-reload": immortalEnvironmentVisual = Abc14AbilitiesReload().GetEnumerator(); break;
             case "abc-techprint": immortalEnvironmentVisual = AbcTechprint().GetEnumerator(); break;
             case "abc-techprint-book": Run(AbcTechprintBookReload, "abc-techprint-book"); break;
             case "abc-techprint-studied": Run(AbcTechprintStudiedReload, "abc-techprint-studied"); break;

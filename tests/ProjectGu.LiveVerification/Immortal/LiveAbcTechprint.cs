@@ -46,6 +46,19 @@ public sealed partial class LiveLifecycleChecks
                 && !Find.FactionManager.AllFactions.Any(f => f.def.categoryTag == "GU_GuYueAncestral")
                 && !TechprintUtility.GetResearchProjectsNeedingTechprintsNow(null).Any(p => p == GuYue && TechprintUtility.GetSelectionWeight_NewTemp(p) > 0f),
                 "Only the scenario distributes it: no faction holds it and no generic techprint generator can pick it");
+            // ABC-14: data-driven cultivation manual presentation, scoped to Project GU projects only.
+            var manualCategory = DefDatabase<ThingCategoryDef>.GetNamed("GU_CultivationManuals");
+            Check(def.thingCategories.SequenceEqual(new[] { manualCategory }) && manualCategory.parent == ThingCategoryDefOf.Techprints
+                && def.description.IndexOf("techprint", StringComparison.OrdinalIgnoreCase) < 0,
+                "The manual sits in the cultivation manuals category under native Techprints and its description never says techprint");
+            Check(ProjectGu.Knowledge.GuCultivationManual.Key("LetterTechprintAppliedLabel", GuYue) == "GU_Manual_LetterTechprintAppliedLabel"
+                && ProjectGu.Knowledge.GuCultivationManual.Key("InsufficientTechprintsApplied", GuYue) == "GU_Manual_InsufficientTechprintsApplied",
+                "Manual wording keys resolve for the Gu Yue project");
+            var vanillaPrint = DefDatabase<ThingDef>.AllDefs.FirstOrDefault(d => d != def && d.GetCompProperties<CompProperties_Techprint>() is { } p
+                && p.project?.GetModExtension<ProjectGu.Knowledge.GuCultivationManualExtension>() == null);
+            Check(vanillaPrint != null && vanillaPrint.thingCategories.Contains(ThingCategoryDefOf.Techprints)
+                && ProjectGu.Knowledge.GuCultivationManual.Key("LetterTechprintAppliedLabel", vanillaPrint.GetCompProperties<CompProperties_Techprint>().project) == "LetterTechprintAppliedLabel",
+                $"Vanilla techprints keep their category and wording ({vanillaPrint?.label})");
             var supplied = home.listerThings.ThingsOfDef(def);
             Check(supplied.Count == 1 && supplied[0].stackCount == 1, $"The Gu Yue scenario supplied one manual techprint ({supplied.Count})");
             techprint = supplied[0];
@@ -72,6 +85,23 @@ public sealed partial class LiveLifecycleChecks
             Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Inspect);
         }
         yield return Capture(royalty ? "abc-f1-techprint-item" : "abc-f1-noroyalty-start");
+        if (techprint != null)
+        {
+            // Close-up on a clear cell (the scenario drops it among colonists): the manual artwork alone, at the closest zoom.
+            var map = techprint.Map;
+            var clear = CellFinder.StandableCellNear(techprint.Position, map, 12f, c => !c.Roofed(map) && c.GetFirstItem(map) == null
+                && GenRadial.RadialCellsAround(c, 2f, true).All(n => n.InBounds(map) && n.GetFirstPawn(map) == null && n.GetFirstItem(map) == null));
+            bool forbidden = techprint.IsForbidden(Faction.OfPlayer);
+            techprint.DeSpawn();
+            GenSpawn.Spawn(techprint, clear, map);
+            techprint.SetForbidden(forbidden, false);
+            Find.Selector.ClearSelection();
+            Find.Selector.Select(techprint);
+            Find.CameraDriver.SetRootPosAndSize(clear.ToVector3Shifted(), 1f);
+            yield return Frames(40);
+            yield return Capture("abc14-manual-closeup");
+            Find.CameraDriver.SetRootPosAndSize(focus.ToVector3Shifted(), 9f);
+        }
         Find.MainTabsRoot.SetCurrentTab(MainButtonDefOf.Research);
         ((MainTabWindow_Research)MainButtonDefOf.Research.TabWindow).Select(GuYue);
         yield return Capture(royalty ? "abc-f1-research-techprint" : "abc-f1-research-ordinary");
@@ -85,6 +115,22 @@ public sealed partial class LiveLifecycleChecks
         File.WriteAllText(Path.Combine(GenFilePaths.SaveDataFolderPath, "abc-techprint.json"),
             $"{{\"royalty\":{royalty.ToString().ToLowerInvariant()},\"bookCell\":\"{cell.x},{cell.z}\",\"map\":{home.uniqueID}}}");
         GameDataSaveLoader.SaveGame(SaveName);
+        if (royalty)
+        {
+            // ABC-14, after the save: applying the manual natively sends the letter in manual wording. The save above is unaffected.
+            var reader = home.mapPawns.FreeColonistsSpawned.First(p => !p.WorkTypeIsDisabled(WorkTypeDefOf.Research));
+            int letters = Find.LetterStack.LettersListForReading.Count;
+            Find.ResearchManager.ApplyTechprint(GuYue, reader);
+            var letter = Find.LetterStack.LettersListForReading.Skip(letters).OfType<ChoiceLetter>().LastOrDefault();
+            Check(letter != null && letter.Label.ToString().StartsWith("Manual studied")
+                && letter.Text.ToString().IndexOf("techprint", StringComparison.OrdinalIgnoreCase) < 0,
+                $"The native letter speaks of a studied manual ({letter?.Label})");
+            Check(GuYue.TechprintRequirementMet && GuYue.TechprintsApplied == 1, "Native application still counts the manual");
+            letter.OpenLetter();
+            yield return Frames(20);
+            yield return Capture("abc14-manual-letter");
+            Find.WindowStack.TryRemove(typeof(Dialog_NodeTree), doCloseSound: false);
+        }
     }
 
     private static bool LegacyBookUnlocksAnything(Thing book, Map map)

@@ -272,6 +272,11 @@ public sealed partial class LiveLifecycleChecks
 
     private static void StopAndCheck(Pawn disciple, Hediff_Aperture aperture, GuChannelSession session, GuFxMapComponent fx, string label, Action stop)
     {
+        // Isolation: autonomous cultivation (wall nourishment) legitimately spends essence once the channel stops; it is not a
+        // charge by the channel, so the window that measures the channel runs with it off and asserts the walls were untouched.
+        bool autonomous = aperture.AutonomousCultivationAllowed;
+        aperture.AutonomousCultivationAllowed = false;
+        double walls = aperture.WallNourishment;
         TickUntil(() => session.TicksIntoPulse >= 60, 260);
         int pulses = session.PulsesDone;
         double middle = aperture.EssenceOfQuality(RankOneStage.Middle), total = Total(aperture);
@@ -281,8 +286,9 @@ public sealed partial class LiveLifecycleChecks
             && disciple.CurJobDef?.defName != GuChannelService.ChannelJobDefName,
             $"{label} stopped the channel at once, suspended the session and removed the manifestation");
         TickUntil(() => false, 400);
-        Check(session.PulsesDone == pulses && aperture.EssenceOfQuality(RankOneStage.Middle) == middle && Total(aperture) >= total,
-            $"After {label}, completed pulses are kept, nothing more is refined and nothing more is charged");
+        Check(session.PulsesDone == pulses && aperture.EssenceOfQuality(RankOneStage.Middle) == middle && Total(aperture) >= total && aperture.WallNourishment == walls,
+            $"After {label}, completed pulses are kept, nothing more is refined and nothing more is charged (pulses {pulses}→{session.PulsesDone}, middle {middle}→{aperture.EssenceOfQuality(RankOneStage.Middle)}, total {total}→{Total(aperture)}, walls {walls}→{aperture.WallNourishment}, job {disciple.CurJobDef?.defName ?? "none"})");
+        aperture.AutonomousCultivationAllowed = autonomous;
     }
 
     private static void ResumeAndCheck(Pawn disciple, Hediff_Aperture aperture, GuChannelSession session, int expectedCommitted)

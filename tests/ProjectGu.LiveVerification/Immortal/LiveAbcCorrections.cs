@@ -155,9 +155,9 @@ public sealed partial class LiveLifecycleChecks
         var moonEntry = view.Gu.Single(entry => entry.Record.Id == moonlight.Id);
         Check(moonEntry.RecognizesHost && moonEntry.FeedAction != null && moonEntry.Actions.Any(action => action.Kind == GuApertureActionKind.Withdraw),
             "The retained Moonlight Gu shows allegiance, feeding and withdrawal.");
-        Check(view.TechniqueRefusals.TryGetValue(moonlight.Id, out var note) && note == ApertureView.ImmortalTechniqueNote,
-            "Moonblade is listed as reference with the unresolved immortal expenditure explained.");
-        Check(land.EssenceProduction == null || view.ImmortalEssenceCapacity > 0, "Immortal essence is shown.");
+        Check(!view.TechniqueRefusals.TryGetValue(moonlight.Id, out var note),
+            $"ABC-14: Moonblade is usable from the immortal aperture ({note ?? "no refusal"}).");
+        Check(land.EssenceProduction == null || view.ImmortalBeads == GuImmortalBeads.BeadsOf(land.EssenceProduction.TotalUnits), "Immortal essence is shown as beads.");
 
         int revision = moonlight.CustodyRevision;
         Check(IndividualRegistry.TryWithdrawImmortal(moonlight.Id, revision, pawn, land, out var withdrawn, out reason) && withdrawn != null, reason);
