@@ -20,6 +20,16 @@
     <techLevel>Neolithic</techLevel>
     <researchViewX>1</researchViewX>
     <researchViewY>1</researchViewY>
+    <!-- ABC-14: with Royalty its techprint is presented as this cultivation manual (presentation only). -->
+    <modExtensions>
+      <li Class="ProjectGu.Knowledge.GuCultivationManualExtension">
+        <manualLabel>ancestral Moonlight manual</manualLabel>
+        <manualDescription>An ancestral Gu Yue cultivation manual describing how to enrich a spirit spring and nurture the Moon Orchids that host Moonlight Gu.\n\nA researcher studies it at a research bench. The manual is used up, and its teaching permanently counts toward Gu Yue cultivation, which must still be researched.</manualDescription>
+        <texPath>ProjectGU/Items/MoonlightManual/MoonlightManual</texPath>
+        <drawSize>0.8</drawSize>
+        <sourceDescription>Only the Gu Yue clan's ancestral records hold it; no trader or faction offers it.</sourceDescription>
+      </li>
+    </modExtensions>
   </ResearchProjectDef>
   <ResearchProjectDef>
     <defName>GU_GuStorage</defName>

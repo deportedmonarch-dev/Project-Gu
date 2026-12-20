@@ -1,4 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <GU_ApertureTab>Aperture</GU_ApertureTab>
+
+  <!-- ABC-14: native techprint wording for Project GU cultivation manuals only (GuCultivationManualExtension). -->
+  <GU_Manual_ResearchSource>Requires studying the {MANUAL}.</GU_Manual_ResearchSource>
+  <GU_Manual_InsufficientTechprintsApplied>Cultivation manual not yet studied ({0} / {1})</GU_Manual_InsufficientTechprintsApplied>
+  <GU_Manual_LetterTechprintAppliedLabel>Manual studied: {PROJECT_label}</GU_Manual_LetterTechprintAppliedLabel>
+  <GU_Manual_LetterTechprintAppliedPartIntro>A cultivation manual has been studied for the research project: {PROJECT_label}.</GU_Manual_LetterTechprintAppliedPartIntro>
+  <GU_Manual_LetterTechprintAppliedPartJustUnlocked>The project's manual requirements are complete. Your researchers can now research how to put this cultivation knowledge into practice at your research benches.</GU_Manual_LetterTechprintAppliedPartJustUnlocked>
+  <GU_Manual_LetterTechprintAppliedPartNotUnlockedYet>This project's manual requirements are not yet satisfied. {0} manuals have been studied so far. The project requires {1} in total.</GU_Manual_LetterTechprintAppliedPartNotUnlockedYet>
+  <GU_Manual_LetterTechprintAppliedPartAlreadyUnlocked>This project's manual requirements were already satisfied. The extra manual advanced your research on {PROJECT_label}. Half the remaining research work, {0} points, has been completed.</GU_Manual_LetterTechprintAppliedPartAlreadyUnlocked>
+  <GU_Manual_LetterTechprintAppliedPartAlreadyResearched>This project is already fully researched, so the manual taught nothing new.</GU_Manual_LetterTechprintAppliedPartAlreadyResearched>
+  <GU_Manual_LetterTechprintAppliedPartExpAwarded>By studying the manual, {PAWN_labelShort} gained {0} experience in the {1} skill.</GU_Manual_LetterTechprintAppliedPartExpAwarded>
 </LanguageData>

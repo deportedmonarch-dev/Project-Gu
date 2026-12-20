@@ -6,4 +6,10 @@
     <label>captured Gu</label>
     <parent>Items</parent>
   </ThingCategoryDef>
+  <!-- ABC-14: Project GU cultivation manuals (native techprints) stay inside the native Techprints category. -->
+  <ThingCategoryDef>
+    <defName>GU_CultivationManuals</defName>
+    <label>cultivation manuals</label>
+    <parent>Techprints</parent>
+  </ThingCategoryDef>
 </Defs>
