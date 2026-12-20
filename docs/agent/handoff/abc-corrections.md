@@ -70,3 +70,11 @@ Remaining: SpringCultivation stage rerun (now techprint-based), F2 pawn harvest 
 - Operational note: a later run's stale-copy cleanup deletes even -KeepGameCopy copies; run verify-install right after the keep run, with the queue idle.
 - Open for the owner: existing playtest saves keep fixture-made unregistered apertures (no Moonblade there) unless a load-time repair is authorized; manual artwork close-up not captured (owner visual check).
 - Not installed, pushed or merged.
+
+## Installed for owner gameplay acceptance (2026-12-20, ABC-13)
+- Owner authorized installation. abc-corr-1379bd5 installed from the exact payload (no build) into the real Mods folder; installed tree identical to the payload and `payload.sha256` (ProjectGu.dll 79777E99…, manifest D5B70E38…). Receipt: `~/.projectgu/candidates/abc-corr-1379bd5/INSTALL-RECEIPT.md`.
+- Backup of the previous install (abc-8cc2da9) and all 55 saves, verified byte-identical: `~/.projectgu/backups/pre-abc-corr-1379bd5-20261220`.
+- New owner save copied without overwrite as `GU-OwnerTest-Ascension-corr1379bd5.rws` (E51D2D6A…); the older abc-8cc2da9 owner save is untouched.
+- Known test-fixture limitation (deferred, ABC-13): existing playtest saves derived from the old fixture keep unregistered apertures, so no Moonblade there. No load-time repair; revisit only if ordinary gameplay saves are affected.
+- Owner test instructions: `~/.projectgu/candidates/abc-corr-1379bd5/OWNER-TEST.md`.
+- State: all development stopped; no native runs queued; branch `fix/abc-corrections` not pushed or merged. Next: wait for the owner's gameplay acceptance findings. No new milestone before that.
