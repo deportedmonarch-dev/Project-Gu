@@ -53,12 +53,12 @@ namespace ProjectGu.Combat
         {
             var settings = Props;
             reason = "This technique is misconfigured.";
-            if (settings?.attainment == null || grant.Caster?.health == null || grant.Aperture == null) return false;
+            if (settings?.attainment == null || grant.Caster?.health == null || grant.Host == null) return false;
             var existing = Hediff_GuBodilyAttainment.Of(grant.Caster, settings.attainment);
             reason = $"{settings.attainment.LabelCap} is already fully developed; this strength can grow no further.";
             if (existing is { FullyDeveloped: true }) return false;
-            reason = $"Not enough primeval essence for a pulse ({grant.Aperture.Essence:0.0} of {settings.essencePerPulse:0.0}).";
-            if (!grant.Aperture.CanSpendEssence(settings.essencePerPulse)) return false;
+            reason = grant.Host.Shortfall(grant.Gu?.Species, settings.essencePerPulse, " for a pulse");
+            if (!grant.Host.CanSpend(grant.Gu?.Species, settings.essencePerPulse)) return false;
             reason = null;
             return true;
         }
@@ -69,23 +69,23 @@ namespace ProjectGu.Combat
         {
             var settings = Props;
             var pawn = grant.Caster;
-            var aperture = grant.Aperture;
+            var host = grant.Host;
             reason = "This technique is misconfigured.";
-            if (settings?.attainment == null || pawn?.health == null || aperture == null) return GuPulseResult.Stopped;
+            if (settings?.attainment == null || pawn?.health == null || host == null) return GuPulseResult.Stopped;
             reason = $"{settings.attainment.LabelCap} is fully developed.";
             if (Hediff_GuBodilyAttainment.Of(pawn, settings.attainment) is { FullyDeveloped: true }) return GuPulseResult.Stopped;
-            reason = $"Not enough primeval essence remains for another pulse ({aperture.Essence:0.0} of {settings.essencePerPulse:0.0}).";
-            if (!aperture.CanSpendEssence(settings.essencePerPulse)) return GuPulseResult.Suspended;
+            reason = host.Shortfall(grant.Gu?.Species, settings.essencePerPulse, " for another pulse");
+            if (!host.CanSpend(grant.Gu?.Species, settings.essencePerPulse)) return GuPulseResult.Suspended;
 
             float gained = 0f;
             bool full = false;
-            // One commitment: the aperture restores the exact essence mixture if the body does not take the progress.
-            bool committed = aperture.TrySpendEssenceForCast(settings.essencePerPulse,
+            // One commitment: the host restores the exact essence if the body does not take the progress (mortal or immortal, ABC-14).
+            bool committed = host.TrySpendForCast(grant.Gu?.Species, settings.essencePerPulse,
                 () => Hediff_GuBodilyAttainment.TryAdvance(pawn, settings.attainment, settings.pulsesToFullDevelopment, out gained, out full));
             reason = "The body could not take in the cultivation.";
             if (!committed) return GuPulseResult.Stopped;
             session.Converted += gained;
-            session.PulseEssencePaid += settings.essencePerPulse;
+            session.PulseEssencePaid += host.ExpenditureFor(grant.Gu?.Species, settings.essencePerPulse);
             reason = null;
             return full ? GuPulseResult.Finished : GuPulseResult.Applied;
         }

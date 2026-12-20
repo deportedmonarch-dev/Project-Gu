@@ -6,11 +6,18 @@ using Verse;
 
 namespace ProjectGu.Immortal
 {
-    /// <summary>The land ledger owns the green grape stock and its production accounting. Settle before mutating stock.</summary>
+    /// <summary>
+    /// The land ledger owns the immortal's Rank 6 (green grape) bead reserve and its production accounting. Settle before
+    /// mutating stock. Amounts are fixed-point billionths of one bead, so fractional production and expenditure are exact
+    /// across save and load. ABC-14: gameplay storage is uncapped (<see cref="Uncapped"/>); a constructor capacity remains
+    /// only for the settlement contract.
+    /// </summary>
     internal sealed class GuImmortalEssenceProduction : IGuProductionProcess, IGuEssenceStock, IExposable
     {
         internal static readonly GuEssenceQuality GreenGrape = new(6, GuMinorStage.Initial);
         private const long UnitsPerEssence = IGuEssenceStock.UnitsPerEssence;
+        /// <summary>ABC-14: bead reserves have no gameplay cap. A saved capacity from an older build is replaced on load.</summary>
+        internal const long Uncapped = long.MaxValue;
         private static readonly GuProductionResource Essence = new GuProductionResource.Essence(GuEssenceKind.Immortal, GreenGrape);
         private static readonly GuImmortalProductionSettlement Settlement = new();
 
@@ -86,7 +93,7 @@ namespace ProjectGu.Immortal
 
         public bool TryDeposit(GuEssenceQuality quality, long units)
         {
-            if (quality != GreenGrape || units <= 0 || units > capacity - stock)
+            if (quality != GreenGrape || units <= 0 || units > capacity - stock || units > long.MaxValue - stock)
                 return false;
             stock += units;
             revision++;
@@ -148,6 +155,8 @@ namespace ProjectGu.Immortal
             Scribe_Collections.Look(ref holds, "guImmortalEssenceHolds", LookMode.Value, LookMode.Value);
             if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
             holds ??= new(StringComparer.Ordinal);
+            // ABC-14 migration: stock, fractional progress and history carry over unchanged; the old cap no longer applies.
+            capacity = Uncapped;
             reserved = 0;
             foreach (long units in holds.Values) reserved = checked(reserved + units);
         }

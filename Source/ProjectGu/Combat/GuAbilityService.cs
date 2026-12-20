@@ -8,18 +8,21 @@ using Verse.AI;
 
 namespace ProjectGu.Combat
 {
-    /// <summary>One ability that one exact Gu individual currently grants to one exact Gu Master.</summary>
+    /// <summary>One ability that one exact Gu individual currently grants to one exact Gu Master through one host (ABC-14).</summary>
     public readonly struct GuAbilityGrant
     {
         public readonly Pawn Caster;
-        public readonly Hediff_Aperture Aperture;
+        public readonly GuAbilityHost Host;
         public readonly GuRecord Gu;
         public readonly GuAbilityDef Ability;
 
-        internal GuAbilityGrant(Pawn caster, Hediff_Aperture aperture, GuRecord gu, GuAbilityDef ability)
+        /// <summary>The live mortal aperture, or null when the host is an immortal aperture.</summary>
+        public Hediff_Aperture Aperture => Host?.Aperture;
+
+        internal GuAbilityGrant(Pawn caster, GuAbilityHost host, GuRecord gu, GuAbilityDef ability)
         {
             Caster = caster;
-            Aperture = aperture;
+            Host = host;
             Gu = gu;
             Ability = ability;
         }
@@ -49,9 +52,9 @@ namespace ProjectGu.Combat
         {
             var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
             if (registry == null || pawn == null) yield break;
-            foreach (var record in registry.AbilityGrantingOccupants(pawn, out var aperture))
+            foreach (var record in registry.AbilityGrantingOccupants(pawn, out var host))
                 foreach (var ability in record.Species.abilities)
-                    if (ability != null) yield return new GuAbilityGrant(pawn, aperture, record, ability);
+                    if (ability != null) yield return new GuAbilityGrant(pawn, host, record, ability);
         }
 
         /// <summary>Caster, individual, cooldown and essence checks. Targets are checked separately.</summary>
@@ -65,9 +68,9 @@ namespace ProjectGu.Combat
             reason = $"{ability.LabelCap} is a self-use ability.";
             if (ability.IsChannel) return false;
             reason = "Only an awakened Gu Master who is conscious and on a map can use aperture Gu.";
-            if (!registry.TryGetAbilityCaster(caster, out _, out _)) return false;
+            if (!registry.TryGetAbilityHost(caster, out _)) return false;
             reason = "This Gu is not refined, stored in this Gu Master's aperture, or able to act.";
-            if (!registry.IsAbilityGrantedBy(guId, caster, out var record, out var aperture)
+            if (!registry.IsAbilityGrantedBy(guId, caster, out var record, out var host)
                 || record.Species?.abilities?.Contains(ability) != true)
             {
                 if (registry.Resolve(guId) is { } starving && registry.StarvationImpairment(starving) is { } impairment) reason = impairment + ".";
@@ -77,9 +80,9 @@ namespace ProjectGu.Combat
             reason = $"{ability.LabelCap} is recovering ({remaining.ToStringSecondsFromTicks()}).";
             if (remaining > 0) return false;
             if (ability.IsSustained && !GuAbilityWorker_Sustained.CanActivate(caster, ability, out reason)) return false;
-            reason = $"Not enough primeval essence ({aperture.Essence:0.0} of {ability.essenceCost:0.0}).";
-            if (!aperture.CanSpendEssence(ability.essenceCost)) return false;
-            grant = new GuAbilityGrant(caster, aperture, record, ability);
+            reason = host.Shortfall(record.Species, ability.essenceCost);
+            if (!host.CanSpend(record.Species, ability.essenceCost)) return false;
+            grant = new GuAbilityGrant(caster, host, record, ability);
             reason = null;
             return true;
         }
@@ -123,13 +126,13 @@ namespace ProjectGu.Combat
                 || !ValidateTarget(caster, ability, target, out reason)) return false;
 
             string castId = Guid.NewGuid().ToString("N");
-            var context = new GuCastContext(caster, grant.Gu, grant.Aperture, ability, castId);
-            string launchReason = "Primeval essence could not be committed.";
+            var context = new GuCastContext(caster, grant.Gu, grant.Host, ability, castId);
+            string launchReason = "Essence could not be committed.";
             bool launched;
             Thing projectile = null;
             try
             {
-                launched = grant.Aperture.TrySpendEssenceForCast(ability.essenceCost,
+                launched = grant.Host.TrySpendForCast(grant.Gu.Species, ability.essenceCost,
                     () => ability.Worker.TryLaunch(context, target, out projectile, out launchReason));
             }
             catch (Exception exception)
@@ -150,8 +153,8 @@ namespace ProjectGu.Combat
                 GuId = grant.Gu.Id,
                 Ability = ability,
                 CasterId = caster.GetUniqueLoadID(),
-                ApertureId = grant.Aperture.ApertureId,
-                EssencePaid = ability.essenceCost,
+                ApertureId = grant.Host.HostId,
+                EssencePaid = (float)grant.Host.ExpenditureFor(grant.Gu.Species, ability.essenceCost),
                 LaunchTick = Find.TickManager.TicksGame,
                 TargetDescription = target.HasThing ? target.Thing.GetUniqueLoadID() : target.Cell.ToString()
             };

@@ -25,7 +25,8 @@ namespace ProjectGu.Interface
             float y = 0f;
             Rect c = new Rect(0f, 0f, viewRect.width, 0f);
             ApertureTabStyle.Line(c, ref y, "Combat techniques are used from the pawn's command bar. Cultivation techniques are controlled on the Cultivation page.",
-                ApertureTabStyle.Muted, GameFont.Tiny, 8f);
+                ApertureTabStyle.Muted, GameFont.Tiny, view.IsImmortal ? 2f : 8f);
+            if (view.IsImmortal) ApertureTabStyle.Line(c, ref y, Combat.GuAbilityHost.ExpenditureNote, ApertureTabStyle.Accent, GameFont.Tiny, 8f);
             if (view.KnownGu.Count == 0)
                 ApertureTabStyle.Line(c, ref y, "This cultivator has refined no Gu that they keep. Refined Gu and the techniques they grant appear here.", ApertureTabStyle.Muted);
             foreach (var record in view.KnownGu) DrawGuTechniques(c, ref y, record, view);

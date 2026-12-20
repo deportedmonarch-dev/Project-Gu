@@ -114,6 +114,9 @@ namespace ProjectGu.Combat
         public override bool CanChannel(in GuAbilityGrant grant, out string reason)
         {
             var aperture = grant.Aperture;
+            // ABC-14: a legitimate disabling condition, not an exception. This Gu refines mortal primeval essence in place.
+            reason = "An immortal aperture holds no primeval essence for this Gu to refine.";
+            if (grant.Host?.IsImmortal == true) return false;
             reason = "Only a Rank 1 aperture can refine its essence this way.";
             if (aperture == null || aperture.Rank != 1) return false;
             reason = "Rank 1 Peak essence has no higher Rank 1 quality to become.";
@@ -122,14 +125,14 @@ namespace ProjectGu.Combat
             return aperture.EssenceOfQuality(aperture.Stage) > 0d;
         }
 
-        public override int BindingFor(in GuAbilityGrant grant) => (int)grant.Aperture.Stage;
+        public override int BindingFor(in GuAbilityGrant grant) => grant.Aperture is { } aperture ? (int)aperture.Stage : -1;
 
         public override GuPulseResult ApplyPulse(in GuAbilityGrant grant, GuChannelSession session, out string reason)
         {
             var aperture = grant.Aperture;
             var source = (RankOneStage)session.Binding;
             reason = "The cultivator's stage changed; the remaining refinement no longer applies.";
-            if (aperture.Rank != 1 || aperture.Stage != source || source == RankOneStage.Peak) return GuPulseResult.Stopped;
+            if (aperture == null || aperture.Rank != 1 || aperture.Stage != source || source == RankOneStage.Peak) return GuPulseResult.Stopped;
             double amount = Math.Min(props.amountPerPulse, aperture.EssenceOfQuality(source));
             reason = $"No {source}-quality essence remains to refine.";
             if (amount <= 0d) return GuPulseResult.Stopped;

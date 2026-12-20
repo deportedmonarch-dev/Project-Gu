@@ -40,8 +40,7 @@ namespace ProjectGu.Immortal
             {
                 if (!GuImmortalEnvironments.SettleEconomy(record, GenTicks.TicksGame, out var reason))
                     lines.Add(reason);
-                decimal unit = IGuEssenceStock.UnitsPerEssence;
-                lines.Add($"Immortal essence: {essence.TotalUnits / unit:0.##} / {essence.CapacityUnits / unit:0.##}");
+                lines.Add("Immortal essence: " + Interface.GuImmortalBeads.Describe(Interface.GuImmortalBeads.BeadsOf(essence.TotalUnits)));
             }
             if (land is GuImmortalEnvironmentRecord { IsSealed: true })
                 lines.Add("Access: Sealed against entry. Existing occupants may exit.");

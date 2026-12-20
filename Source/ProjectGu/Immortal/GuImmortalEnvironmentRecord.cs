@@ -99,8 +99,7 @@ namespace ProjectGu.Immortal
             double rate = ascensionEssencePerDay > 0
                 ? EssenceRate(ascensionEssencePerDay, EcologicalEfficiency(), QiBalanceEfficiency())
                 : EssenceRate(economy.EssencePerInternalDay(grade), condition, 1d);
-            ledger.EssenceProduction = new GuImmortalEssenceProduction(
-                now, EffectiveTimeFlow, rate, (long)economy.essenceCapacity * IGuEssenceStock.UnitsPerEssence);
+            ledger.EssenceProduction = new GuImmortalEssenceProduction(now, EffectiveTimeFlow, rate, GuImmortalEssenceProduction.Uncapped);
         }
 
         private double EcologicalEfficiency() => 1d;

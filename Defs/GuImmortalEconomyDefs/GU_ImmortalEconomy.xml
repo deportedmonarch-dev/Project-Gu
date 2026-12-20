@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Defs>
-  <!-- Provisional I-1d rates and storage capacity pending ascension and economy balance. -->
+  <!-- Provisional I-1d rates pending ascension and economy balance. Bead reserves are uncapped (ABC-14). -->
   <ProjectGu.Immortal.GuImmortalEconomyDef>
     <defName>GU_ImmortalEconomy</defName>
     <lowEssencePerInternalDay>1</lowEssencePerInternalDay>
     <mediumEssencePerInternalDay>2</mediumEssencePerInternalDay>
     <highEssencePerInternalDay>3</highEssencePerInternalDay>
-    <essenceCapacity>60</essenceCapacity>
+    <!-- ABC-14 provisional balance: one Rank 6 bead pays for 10,000 primeval essence of mortal Gu expenditure. -->
+    <primevalExpenditurePerBead>10000</primevalExpenditurePerBead>
     <!-- Development and fixture qi only. Ascension will supply the real reserve. -->
     <lowSpringReserve>20</lowSpringReserve>
     <mediumSpringReserve>40</mediumSpringReserve>

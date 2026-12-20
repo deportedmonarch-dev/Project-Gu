@@ -28,12 +28,12 @@ namespace ProjectGu.Combat
             var ledger = GuCombatLedger.Instance;
             if (registry == null || ledger == null || ability?.channel == null) return false;
             reason = "Only an awakened Gu Master who is conscious and on a map can use aperture Gu.";
-            if (!registry.TryGetAbilityCaster(caster, out _, out _)) return false;
+            if (!registry.TryGetAbilityHost(caster, out _)) return false;
             // Channeling needs a settled cultivator; refusing here keeps a drafted order from paying for a session it cannot run.
             reason = "Undraft the Gu Master to channel this Gu.";
             if (caster.Drafted) return false;
             reason = "This Gu is not refined, stored in this Gu Master's aperture, or able to act.";
-            if (!registry.IsAbilityGrantedBy(guId, caster, out var record, out var aperture)
+            if (!registry.IsAbilityGrantedBy(guId, caster, out var record, out var host)
                 || record.Species?.abilities?.Contains(ability) != true)
             {
                 if (registry.Resolve(guId) is { } starving && registry.StarvationImpairment(starving) is { } impairment) reason = impairment + ".";
@@ -44,11 +44,11 @@ namespace ProjectGu.Combat
             var existing = ledger.ChannelFor(record.Id);
             reason = $"{ability.LabelCap} is already in use.";
             if (existing is { Active: true }) return false;
-            var context = new GuAbilityGrant(caster, aperture, record, ability);
+            var context = new GuAbilityGrant(caster, host, record, ability);
             if (!worker.CanChannel(context, out reason)) return false;
             grant = context;
             if (existing is { Complete: false } && existing.Ability == ability && existing.CasterId == caster.GetUniqueLoadID()
-                && existing.ApertureId == aperture.ApertureId && existing.Binding == worker.BindingFor(context))
+                && existing.ApertureId == host.HostId && existing.Binding == worker.BindingFor(context))
             {
                 resumable = existing;
                 reason = null;
@@ -58,8 +58,8 @@ namespace ProjectGu.Combat
             int remaining = ledger.CooldownRemaining(record.Id, Find.TickManager.TicksGame);
             reason = $"{ability.LabelCap} is recovering ({remaining.ToStringSecondsFromTicks()}).";
             if (remaining > 0) return false;
-            reason = $"Not enough primeval essence ({aperture.Essence:0.0} of {ability.essenceCost:0.0}).";
-            if (ability.essenceCost > 0f && !aperture.CanSpendEssence(ability.essenceCost)) return false;
+            reason = host.Shortfall(record.Species, ability.essenceCost);
+            if (ability.essenceCost > 0f && !host.CanSpend(record.Species, ability.essenceCost)) return false;
             reason = null;
             return true;
         }
@@ -102,17 +102,17 @@ namespace ProjectGu.Combat
                 return true;
             }
 
-            reason = "Primeval essence could not be committed.";
-            if (ability.essenceCost > 0f && !grant.Aperture.TrySpendEssence(ability.essenceCost)) return false;
+            reason = "Essence could not be committed.";
+            if (ability.essenceCost > 0f && !grant.Host.TrySpend(grant.Gu.Species, ability.essenceCost)) return false;
             session = new GuChannelSession
             {
                 SessionId = Guid.NewGuid().ToString("N"),
                 GuId = grant.Gu.Id,
                 Ability = ability,
                 CasterId = caster.GetUniqueLoadID(),
-                ApertureId = grant.Aperture.ApertureId,
+                ApertureId = grant.Host.HostId,
                 Binding = ability.channel.Worker(ability).BindingFor(grant),
-                EssencePaid = ability.essenceCost,
+                EssencePaid = (float)grant.Host.ExpenditureFor(grant.Gu.Species, ability.essenceCost),
                 StartedTick = Find.TickManager.TicksGame,
                 Active = true
             };
@@ -130,7 +130,7 @@ namespace ProjectGu.Combat
             if (registry == null || session == null || caster.Drafted) return false;
             if (caster.GetUniqueLoadID() != session.CasterId) return false;
             reason = "The Gu left the Gu Master's aperture or no longer recognizes them.";
-            if (!registry.IsAbilityGrantedBy(session.GuId, caster, out var record, out var live) || live.ApertureId != session.ApertureId
+            if (!registry.IsAbilityGrantedBy(session.GuId, caster, out var record, out var live) || live.HostId != session.ApertureId
                 || record.Species?.abilities?.Contains(session.Ability) != true)
             {
                 if (registry.Resolve(session.GuId) is { } starving && registry.StarvationImpairment(starving) is { } impairment) reason = impairment + ".";

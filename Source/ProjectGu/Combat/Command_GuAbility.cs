@@ -34,9 +34,9 @@ namespace ProjectGu.Combat
                 var effect = Hediff_GuSustainedEffect.Of(caster, ability.sustained.condition);
                 if (effect?.GuId == guId && effect.Ability == ability && effect.IsProtecting) displayedEffect = effect;
                 defaultLabel += displayedEffect != null ? " (active)" : " (inactive)";
-                defaultDesc = $"{ability.description}\n\nActivation: {ability.essenceCost:0.##} primeval essence (includes the first interval)"
-                    + $"\nUpkeep: {ability.sustained.essencePerInterval:0.##} primeval essence every {ability.sustained.intervalTicks} ticks"
-                    + $"\nAperture essence: {grant.Aperture.Essence:0.##}/{grant.Aperture.MaxEssence:0.##}"
+                defaultDesc = $"{ability.description}\n\nActivation: {grant.Host.CostText(grant.Gu?.Species, ability.essenceCost)} (includes the first interval)"
+                    + $"\nUpkeep: {grant.Host.CostText(grant.Gu?.Species, ability.sustained.essencePerInterval)} every {ability.sustained.intervalTicks} ticks"
+                    + $"\n{grant.Host.EssenceText}"
                     + (displayedEffect != null ? "\n\nClick to deactivate." : "\n\nClick to activate.");
                 if (displayedEffect == null && !GuAbilityService.CanCast(caster, guId, ability, out _, out string activationReason)) Disable(activationReason);
                 return;
@@ -46,9 +46,9 @@ namespace ProjectGu.Combat
                 ConfigureChannel(grant);
                 return;
             }
-            defaultDesc = $"{ability.description}\n\nGu: {speciesLabel} [{grant.Gu.Id}]\nCost: {ability.essenceCost:0.#} primeval essence"
+            defaultDesc = $"{ability.description}\n\nGu: {speciesLabel} [{grant.Gu.Id}]\nCost: {grant.Host.CostText(grant.Gu?.Species, ability.essenceCost)}"
                 + $" (paid at launch)\nRange: {ability.range:0} cells\nAim time: {ability.warmupTicks.ToStringSecondsFromTicks()}"
-                + $"\nRecovery: {ability.cooldownTicks.ToStringSecondsFromTicks()}\nAperture essence: {grant.Aperture.Essence:0.0}/{grant.Aperture.MaxEssence:0.0}";
+                + $"\nRecovery: {ability.cooldownTicks.ToStringSecondsFromTicks()}\n{grant.Host.EssenceText}";
             if (!GuAbilityService.CanCast(caster, guId, ability, out _, out string reason)) Disable(reason);
         }
 
@@ -62,7 +62,8 @@ namespace ProjectGu.Combat
                 + $"\nCost: {worker.ActivationText}"
                 + $"\nDuration: {props.pulseCount} pulses, one every {props.pulseIntervalTicks.ToStringTicksToPeriod()}; each pulse: {worker.PerPulseText}"
                 + $"\nRecovery: {ability.cooldownTicks.ToStringTicksToPeriod()} after a new session begins"
-                + $"\n\n{grant.Aperture.CultivationStatus}";
+                + (grant.Host.IsImmortal ? $"\n{GuAbilityHost.ExpenditureNote}" : "")
+                + $"\n\n{grant.Host.StatusText}";
             if (!available) Disable(reason);
         }
 

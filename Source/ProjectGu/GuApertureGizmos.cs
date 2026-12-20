@@ -41,21 +41,26 @@ namespace ProjectGu
         private static void AfterPawnGizmos(Pawn __instance, ref IEnumerable<Gizmo> __result)
         {
             if (!Installed || __instance?.IsColonistPlayerControlled != true
-                || Current.Game?.GetComponent<GuIndividualRegistry>() is not { } registry
-                || GuApertureActions.FindAperture(__instance) is not { } aperture) return;
+                || Current.Game?.GetComponent<GuIndividualRegistry>() is not { } registry) return;
 
-            var command = new Command_Action
+            var gizmos = new List<Gizmo>();
+            if (GuApertureActions.FindAperture(__instance) is { } aperture)
             {
-                defaultLabel = "Manage aperture Gu",
-                icon = ManageIcon,
-                defaultDesc = "Inspect and cultivate the aperture. Refine captured Gu, or manage this cultivator's bonded Gu.\n\n"
-                    + "The Aperture tab in this pawn's inspection pane offers the same actions with a full view of the aperture.",
-                action = () => OpenManagementMenu(__instance, aperture, registry)
-            };
-            var gizmos = new List<Gizmo> { command };
-            if (Find.Selector.SingleSelectedThing == __instance && GuStoneAbsorption.Settings is { } settings)
-                gizmos.Add(new GuEssenceGizmo(aperture, () => Find.WindowStack.Add(new Dialog_GuEssencePolicy(aperture, settings))));
+                gizmos.Add(new Command_Action
+                {
+                    defaultLabel = "Manage aperture Gu",
+                    icon = ManageIcon,
+                    defaultDesc = "Inspect and cultivate the aperture. Refine captured Gu, or manage this cultivator's bonded Gu.\n\n"
+                        + "The Aperture tab in this pawn's inspection pane offers the same actions with a full view of the aperture.",
+                    action = () => OpenManagementMenu(__instance, aperture, registry)
+                });
+                if (Find.Selector.SingleSelectedThing == __instance && GuStoneAbsorption.Settings is { } settings)
+                    gizmos.Add(new GuEssenceGizmo(aperture, () => Find.WindowStack.Add(new Dialog_GuEssencePolicy(aperture, settings))));
+            }
+            // ABC-14: Gu commands come from the shared ability host (mortal or immortal aperture), so they survive ascension.
             var grants = Combat.GuAbilityService.GrantsFor(__instance).ToList();
+            if (Find.Selector.SingleSelectedThing == __instance && registry.TryGetRegisteredHost(__instance, out var host) && host.IsImmortal)
+                gizmos.Add(new GuImmortalEssenceGizmo(host.Land));
             foreach (var grant in grants)
                 gizmos.Add(new Combat.Command_GuAbility(grant, grants.Count(other => other.Ability == grant.Ability) > 1));
             __result = (__result ?? Enumerable.Empty<Gizmo>()).Concat(gizmos);

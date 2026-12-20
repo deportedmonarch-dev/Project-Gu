@@ -115,7 +115,7 @@ namespace ProjectGu.Interface
                 ApertureTabStyle.Label(new Rect(rect.x, rect.y, rect.width, 32f), $"{name}'s immortal aperture", ApertureTabStyle.Heading, GameFont.Medium);
                 string immortal = $"Gu Immortal · {view.Land.Grade} grade blessed land";
                 if (view.Disclosure == ApertureDisclosure.Full && view.Land.EssenceProduction != null)
-                    immortal += $"  —  immortal essence {view.ImmortalEssence:0.##} / {view.ImmortalEssenceCapacity:0.##}";
+                    immortal += $"  —  {Combat.GuAbilityHost.FormatBeads(view.ImmortalBeads)} {Combat.GuAbilityHost.BeadLabel} beads";
                 if (view.Disclosure == ApertureDisclosure.Observed) immortal += "  (outward observation only)";
                 ApertureTabStyle.Label(new Rect(rect.x, rect.y + 30f, rect.width, 24f), immortal, ApertureTabStyle.Muted);
                 return;

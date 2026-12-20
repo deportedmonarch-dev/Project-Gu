@@ -13,15 +13,18 @@ namespace ProjectGu.Combat
     {
         public readonly Pawn Caster;
         public readonly GuRecord Gu;
-        public readonly Hediff_Aperture Aperture;
+        public readonly GuAbilityHost Host;
         public readonly GuAbilityDef Ability;
         public readonly string CastId;
 
-        internal GuCastContext(Pawn caster, GuRecord gu, Hediff_Aperture aperture, GuAbilityDef ability, string castId)
+        /// <summary>The live mortal aperture, or null when the host is an immortal aperture.</summary>
+        public Hediff_Aperture Aperture => Host?.Aperture;
+
+        internal GuCastContext(Pawn caster, GuRecord gu, GuAbilityHost host, GuAbilityDef ability, string castId)
         {
             Caster = caster;
             Gu = gu;
-            Aperture = aperture;
+            Host = host;
             Ability = ability;
             CastId = castId;
         }

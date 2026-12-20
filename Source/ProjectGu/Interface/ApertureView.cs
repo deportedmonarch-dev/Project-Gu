@@ -86,8 +86,8 @@ namespace ProjectGu.Interface
         /// <summary>The blessed land of an ascended immortal, shown in place of a mortal aperture (ABC-4).</summary>
         internal Immortal.GuImmortalEnvironmentRecord Land { get; private set; }
         public bool IsImmortal => Aperture == null && Land != null;
-        public double ImmortalEssence { get; private set; }
-        public double ImmortalEssenceCapacity { get; private set; }
+        /// <summary>The immortal's Rank 6 bead reserve, exact to a billionth of a bead (ABC-14: uncapped).</summary>
+        public decimal ImmortalBeads { get; private set; }
         public string ImmortalEssenceNote { get; private set; }
 
         private float refreshedAt = -10f;
@@ -126,7 +126,7 @@ namespace ProjectGu.Interface
             TechniqueRefusals.Clear();
             ChannelActions.Clear();
             Land = null;
-            ImmortalEssence = ImmortalEssenceCapacity = 0;
+            ImmortalBeads = 0m;
             ImmortalEssenceNote = null;
             NourishAction = AdvanceAction = null;
             AutoTend = false;
@@ -248,9 +248,7 @@ namespace ProjectGu.Interface
             if (land.EssenceProduction is { } essence)
             {
                 if (!Immortal.GuImmortalEnvironments.SettleEconomy(land, GenTicks.TicksGame, out string reason)) ImmortalEssenceNote = reason;
-                decimal unit = IGuEssenceStock.UnitsPerEssence;
-                ImmortalEssence = (double)(essence.TotalUnits / unit);
-                ImmortalEssenceCapacity = (double)(essence.CapacityUnits / unit);
+                ImmortalBeads = GuImmortalBeads.BeadsOf(essence.TotalUnits);
             }
 
             var registry = Current.Game?.GetComponent<GuIndividualRegistry>();
@@ -269,15 +267,11 @@ namespace ProjectGu.Interface
                 if (entry.RecognizesHost && entry.Placement != GuApertureGuPlacement.Nearby)
                 {
                     KnownGu.Add(entry.Record);
-                    if (entry.Record.Species?.abilities is { Count: > 0 })
-                        TechniqueRefusals[entry.Record.Id] = ImmortalTechniqueNote;
+                    // ABC-14: the same eligibility as the gizmo bar; immortal essence beads pay for mortal Gu.
+                    if (registry.AbilityRefusal(entry.Record, pawn) is { } refusal) TechniqueRefusals[entry.Record.Id] = refusal;
                 }
             AutoTend = CanManage && Sustenance.GuSustenanceComponent.Instance?.AutoTendEnabled(pawn) == true;
         }
-
-        /// <summary>Immortal ability expenditure is unresolved (ABC-4): shown as reference, never cast from immortal essence.</summary>
-        internal const string ImmortalTechniqueNote =
-            "Immortals cannot yet use mortal Gu techniques: how immortal essence pays for them has not been decided.";
 
         private void AddDormant(Thing_GuDormantProjection thing, GuApertureGuPlacement placement, Pawn pawn, GuIndividualRegistry registry)
         {

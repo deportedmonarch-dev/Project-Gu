@@ -1,21 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using ProjectGu.Combat;
 using ProjectGu.Domain;
+using ProjectGu.Immortal;
 using Verse;
 
 namespace ProjectGu
 {
     /// <summary>
     /// Read-only ability authorization. A Gu grants its species abilities only while it is a living, resolved individual
-    /// contained in the live mortal aperture of the awakened cultivator it recognizes. Every other placement (inventory,
-    /// ground, wild, another aperture, unresolved, quarantined or ended) grants nothing. No ability state is stored here.
+    /// contained in its recognized cultivator's live ability host: the registered mortal aperture or, after ascension, the
+    /// immortal's own aperture (ABC-14, <see cref="GuAbilityHost"/>). Every other placement (inventory, ground, wild, another
+    /// aperture, unresolved, quarantined or ended) grants nothing. No ability state is stored here.
     /// A withering (long-starved) Gu stays listed so its command can explain itself, but <see cref="IsAbilityGrantedBy"/>,
-    /// which every cast, channel start and channel tick uses, refuses it (Alpha 5A).
+    /// which every cast, channel start, channel tick and sustained upkeep uses, refuses it (Alpha 5A).
     /// </summary>
     public sealed partial class GuIndividualRegistry
     {
-        /// <summary>The caster's single live aperture when the pawn may act as an awakened Gu Master.</summary>
+        /// <summary>The caster's single live mortal aperture when the pawn may act as an awakened Gu Master.</summary>
         internal bool TryGetAbilityCaster(Pawn pawn, out GuCultivatorRecord cultivator, out Hediff_Aperture aperture)
         {
             if (pawn is { Spawned: true, Downed: false } && pawn.Map?.Disposed == false)
@@ -41,28 +44,68 @@ namespace ProjectGu
             return true;
         }
 
-        /// <summary>Aperture occupants that currently authorize their species abilities for this exact pawn.</summary>
-        internal IEnumerable<GuRecord> AbilityGrantingOccupants(Pawn pawn, out Hediff_Aperture aperture)
+        /// <summary>The caster's live ability host when the pawn may act as an awakened Gu Master or immortal (ABC-14).</summary>
+        internal bool TryGetAbilityHost(Pawn pawn, out GuAbilityHost host)
         {
-            if (!TryGetAbilityCaster(pawn, out var cultivator, out aperture)) return Enumerable.Empty<GuRecord>();
-            var live = aperture;
-            string ownerId = cultivator.CultivatorId;
-            return ApertureOccupants(live).Where(record => GrantsAbilities(record, live, ownerId))
+            if (pawn is { Spawned: true, Downed: false } && pawn.Map?.Disposed == false) return TryGetRegisteredHost(pawn, out host);
+            host = null;
+            return false;
+        }
+
+        /// <summary>
+        /// The registered mortal aperture, or the immortal aperture of the land this pawn owns. A pawn with any mortal aperture
+        /// hediff is never treated as an immortal, so an unregistered mortal aperture grants nothing either way.
+        /// </summary>
+        internal bool TryGetRegisteredHost(Pawn pawn, out GuAbilityHost host)
+        {
+            host = null;
+            if (TryGetRegisteredAperture(pawn, out var mortal, out var aperture))
+            {
+                host = GuAbilityHost.Mortal(pawn, mortal, aperture);
+                return true;
+            }
+            if (!ready || CustodyTransitionInProgress || pawn == null || pawn.Dead) return false;
+            if (Current.Game?.GetComponent<GuWorldComponent>()?.FindCultivator(pawn) is not { State: AwakeningState.Awakened } found) return false;
+            if (pawn.health?.hediffSet?.hediffs.Any(hediff => hediff is Hediff_Aperture && hediff.def == GuWorldComponent.ApertureDef) != false)
+                return false;
+            if (GuImmortalEnvironments.Instance?.FindOwnedBy(pawn) is not GuImmortalEnvironmentRecord land || ImmortalManager(land) != pawn)
+                return false;
+            host = GuAbilityHost.Immortal(pawn, found, land);
+            return true;
+        }
+
+        /// <summary>Whether this record is contained by exactly this host, by the container's own authority.</summary>
+        private bool IsHeldBy(GuRecord record, GuAbilityHost host)
+        {
+            if (record == null || host == null) return false;
+            if (!host.IsImmortal) return apertureOf.TryGetValue(record.Id, out var bound) && bound == host.Aperture && IsLiveAperture(host.Aperture, record);
+            return record.Placement == GuPlacementKind.Contained && record.ContainerKind == GuContainerKind.ImmortalAperture
+                && string.Equals(record.ContainerId, host.Land.Id.Value, StringComparison.Ordinal) && ImmortalApertureHost(record) == host.Caster;
+        }
+
+        private IEnumerable<GuRecord> HostOccupants(GuAbilityHost host) =>
+            host.IsImmortal ? ImmortalApertureOccupants(host.Land) : ApertureOccupants(host.Aperture);
+
+        /// <summary>Host occupants that currently authorize their species abilities for this exact pawn.</summary>
+        internal IEnumerable<GuRecord> AbilityGrantingOccupants(Pawn pawn, out GuAbilityHost host)
+        {
+            if (!TryGetAbilityHost(pawn, out host)) return Enumerable.Empty<GuRecord>();
+            var live = host;
+            return HostOccupants(live).Where(record => GrantsAbilities(record, live))
                 .OrderBy(record => record.Id, StringComparer.Ordinal).ToArray();
         }
 
         /// <summary>Revalidates one exact individual for one exact caster. Used before every irreversible commitment.</summary>
-        internal bool IsAbilityGrantedBy(string guId, Pawn pawn, out GuRecord record, out Hediff_Aperture aperture)
+        internal bool IsAbilityGrantedBy(string guId, Pawn pawn, out GuRecord record, out GuAbilityHost host)
         {
             record = null;
-            aperture = null;
-            if (!TryGetAbilityCaster(pawn, out var cultivator, out var live) || Resolve(guId) is not { } found
-                || !apertureOf.TryGetValue(found.Id, out var bound) || bound != live
-                || !GrantsAbilities(found, live, cultivator.CultivatorId)
+            host = null;
+            if (!TryGetAbilityHost(pawn, out var live) || Resolve(guId) is not { } found
+                || !GrantsAbilities(found, live)
                 // A withering Gu stays listed (its command shows why) but cannot act: every commitment path checks here.
                 || StarvationImpairment(found) != null) return false;
             record = found;
-            aperture = live;
+            host = live;
             return true;
         }
 
@@ -75,18 +118,18 @@ namespace ProjectGu
             if (record?.Species?.abilities is not { Count: > 0 }) return "This Gu grants no technique.";
             if (pawn is not { Spawned: true } || pawn.Map?.Disposed != false) return "The cultivator must be present on a map.";
             if (pawn.Downed) return "The cultivator is downed.";
-            if (!TryGetRegisteredAperture(pawn, out var cultivator, out var live))
+            if (!TryGetRegisteredHost(pawn, out var live))
                 return "This aperture is not registered to its cultivator, so its Gu cannot act for them.";
-            if (!apertureOf.TryGetValue(record.Id, out var bound) || bound != live) return "Store it in the aperture to use its techniques.";
+            if (!IsHeldBy(record, live)) return "Store it in the aperture to use its techniques.";
             if (record.RefinementProcess != null) return "Will-enforcement is still in progress.";
-            if (!GrantsAbilities(record, live, cultivator.CultivatorId)) return "This Gu does not recognize this cultivator as its master.";
+            if (!GrantsAbilities(record, live)) return "This Gu does not recognize this cultivator as its master.";
             return StarvationImpairment(record);
         }
 
-        private static bool GrantsAbilities(GuRecord record, Hediff_Aperture aperture, string ownerId) =>
-            record is { IsActionable: true, RefinementProcess: null } && IsLiveAperture(aperture, record)
+        private bool GrantsAbilities(GuRecord record, GuAbilityHost host) =>
+            record is { IsActionable: true, RefinementProcess: null } && IsHeldBy(record, host)
             && record.Species?.abilities is { Count: > 0 }
-            && !string.IsNullOrEmpty(ownerId)
-            && string.Equals(record.Refinement?.CultivatorId, ownerId, StringComparison.OrdinalIgnoreCase);
+            && !string.IsNullOrEmpty(host.Cultivator?.CultivatorId)
+            && string.Equals(record.Refinement?.CultivatorId, host.Cultivator.CultivatorId, StringComparison.OrdinalIgnoreCase);
     }
 }

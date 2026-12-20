@@ -29,13 +29,11 @@ namespace ProjectGu.Interface
                 ApertureTabStyle.Line(c, ref y, "This blessed land does not produce immortal essence yet.", ApertureTabStyle.Muted);
             else
             {
-                float fill = view.ImmortalEssenceCapacity > 0 ? Mathf.Clamp01((float)(view.ImmortalEssence / view.ImmortalEssenceCapacity)) : 0f;
-                Rect bar = new Rect(c.x, y, c.width, 22f);
-                Widgets.FillableBar(bar, fill);
-                Text.Anchor = TextAnchor.MiddleCenter;
-                Widgets.Label(bar, $"{view.ImmortalEssence:0.##} / {view.ImmortalEssenceCapacity:0.##} green grape immortal essence");
-                Text.Anchor = TextAnchor.UpperLeft;
-                y += 28f;
+                // ABC-14: discrete Rank 6 beads, uncapped; no fill bar.
+                GuImmortalBeads.DrawRow(new Rect(c.x, y, c.width, 20f), view.ImmortalBeads);
+                y += 24f;
+                ApertureTabStyle.Line(c, ref y, GuImmortalBeads.Describe(view.ImmortalBeads), ApertureTabStyle.Body, GameFont.Small);
+                ApertureTabStyle.Line(c, ref y, Combat.GuAbilityHost.ExpenditureNote, ApertureTabStyle.Muted, GameFont.Tiny);
                 ApertureTabStyle.Line(c, ref y, $"Produced by the blessed land in its own time: {land.EffectiveTimeFlow:0.##}× the outside world.",
                     ApertureTabStyle.Body, GameFont.Small);
                 if (view.ImmortalEssenceNote != null) ApertureTabStyle.Line(c, ref y, view.ImmortalEssenceNote, ApertureTabStyle.Warning);
@@ -63,7 +61,7 @@ namespace ProjectGu.Interface
             ApertureTabStyle.Line(c, ref y, "Mortal cultivation has ended", ApertureTabStyle.Heading, GameFont.Medium);
             ApertureTabStyle.Line(c, ref y, "The mortal aperture was shattered in ascension. Aperture walls, minor stages, breakthroughs and primeval essence no longer apply.",
                 ApertureTabStyle.Muted);
-            ApertureTabStyle.Line(c, ref y, "Refining new Gu and using mortal Gu techniques as an immortal await a decision on how immortal essence pays for them.",
+            ApertureTabStyle.Line(c, ref y, "Mortal Gu techniques stay usable from the command bar and cost an immortal no essence. Refining new Gu as an immortal is not yet available.",
                 ApertureTabStyle.Muted, GameFont.Tiny);
 
             immortalContentHeight = Mathf.Max(y + 8f, rect.height);

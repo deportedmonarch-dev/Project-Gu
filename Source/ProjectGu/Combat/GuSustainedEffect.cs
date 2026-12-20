@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using HarmonyLib;
+using ProjectGu.Domain;
 using ProjectGu.Presentation;
 using Verse;
 
@@ -87,6 +88,9 @@ namespace ProjectGu.Combat
         private string guId;
         private int guRevision;
         private Hediff_Aperture aperture;
+        // ABC-14: the host the lease was paid from. Older saves have only the aperture reference, whose identity is the same.
+        private string hostId;
+        private string HostId => hostId ?? aperture?.ApertureId;
         private GuAbilityDef ability;
         private int paidUntil = -1;
         private int nextVisualAttempt;
@@ -113,6 +117,7 @@ namespace ProjectGu.Combat
             guId = context.Gu.Id;
             guRevision = context.Gu.CustodyRevision;
             aperture = context.Aperture;
+            hostId = context.Host?.HostId;
             ability = context.Ability;
         }
 
@@ -124,11 +129,20 @@ namespace ProjectGu.Combat
             return IsProtecting && Of(pawn, def) == this;
         }
 
-        private bool StillAuthorized() => ability?.sustained?.condition == def && activationId != null
-            && pawn?.GetUniqueLoadID() == casterId && pawn?.IsColonistPlayerControlled == true
-            && Current.Game?.GetComponent<GuIndividualRegistry>() is { } registry
-            && registry.IsAbilityGrantedBy(guId, pawn, out var gu, out var live) && live == aperture
-            && gu.CustodyRevision == guRevision && gu.Species.abilities.Contains(ability);
+        private bool StillAuthorized() => StillAuthorized(out _, out _);
+
+        /// <summary>The lease holds only while the same Gu, unmoved, still acts for this pawn through the host that paid for it.</summary>
+        private bool StillAuthorized(out GuAbilityHost live, out GuRecord gu)
+        {
+            live = null;
+            gu = null;
+            return ability?.sustained?.condition == def && activationId != null
+                && pawn?.GetUniqueLoadID() == casterId && pawn?.IsColonistPlayerControlled == true
+                && Current.Game?.GetComponent<GuIndividualRegistry>() is { } registry
+                && registry.IsAbilityGrantedBy(guId, pawn, out gu, out live)
+                && live.Aperture == aperture && live.HostId == HostId
+                && gu.CustodyRevision == guRevision && gu.Species.abilities.Contains(ability);
+        }
 
         internal bool ValidAfterLoad()
         {
@@ -139,12 +153,12 @@ namespace ProjectGu.Combat
 
         internal void Maintain(int now)
         {
-            if (paidUntil < now || !StillAuthorized() || Of(pawn, def) != this)
+            if (paidUntil < now || !StillAuthorized(out var host, out var gu) || Of(pawn, def) != this)
             {
                 Stop();
                 return;
             }
-            if (paidUntil == now && !aperture.TrySpendEssenceForCast(ability.sustained.essencePerInterval, () =>
+            if (paidUntil == now && !host.TrySpendForCast(gu.Species, ability.sustained.essencePerInterval, () =>
                 {
                     paidUntil = now + ability.sustained.intervalTicks;
                     return true;
@@ -210,6 +224,7 @@ namespace ProjectGu.Combat
             Scribe_Values.Look(ref guId, "guSustainedGuId");
             Scribe_Values.Look(ref guRevision, "guSustainedGuRevision");
             Scribe_References.Look(ref aperture, "guSustainedAperture");
+            Scribe_Values.Look(ref hostId, "guSustainedHostId");
             Scribe_Defs.Look(ref ability, "guSustainedAbility");
             Scribe_Values.Look(ref paidUntil, "guSustainedPaidUntil", -1);
             if (Scribe.mode == LoadSaveMode.PostLoadInit) GuCombatLedger.Instance?.Track(this);
