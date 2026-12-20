@@ -33,7 +33,8 @@ public sealed partial class LiveLifecycleChecks
         var techprintDef = GuYueTechprint.Techprint;
         Check(ModsConfig.RoyaltyActive == (techprintDef != null), $"The manual techprint exists exactly when Royalty is active ({techprintDef?.defName ?? "none"})");
         var techprint = techprintDef == null ? null : home.listerThings.ThingsOfDef(techprintDef).Single();
-        Check(home.listerThings.ThingsOfDef(MoonlightManual).Count == 0, "The scenario no longer supplies the old book form of the manual");
+        Check(home.listerThings.ThingsOfDef(MoonlightManual).Count == 0, "The scenario no longer supplies the old book form of the manual ("
+            + string.Join("; ", home.listerThings.ThingsOfDef(MoonlightManual).Select(book => $"{book.Position} held by {book.ParentHolder?.GetType().Name ?? "map"} faction {book.Faction?.Name ?? "none"} forbidden {book.IsForbidden(Faction.OfPlayer)} spawned tick {book.TickSpawned}")) + ")");
         var reader = home.mapPawns.FreeColonistsSpawned.First(pawn => !StatDefOf.ResearchSpeed.Worker.IsDisabledFor(pawn)
             && !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Research));
         int seeds = home.listerThings.ThingsOfDef(DefDatabase<ThingDef>.GetNamed("GU_MoonOrchidSeeds")).Sum(thing => thing.stackCount);
