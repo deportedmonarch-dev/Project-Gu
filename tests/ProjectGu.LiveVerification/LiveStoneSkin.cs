@@ -71,7 +71,7 @@ public sealed partial class LiveLifecycleChecks
         var position = stoneWild.Position;
         TickUntil(() => stoneWild.Position != position, 2200, "Stone Skin used ordinary wandering without a witness");
 
-        TransferStoneFixturePawn(pawn, map);
+        TransferStoneFixturePawn(pawn, map, stoneWild);
         Current.Game.CurrentMap = map;
         foreach (var wild in speciesNames.Select(Wild)) wild.jobs.StartJob(JobMaker.MakeJob(JobDefOf.Wait, 700), JobCondition.InterruptForced);
         AssertNoGroundSearchOrder(pawn, stoneWild);
@@ -247,7 +247,7 @@ public sealed partial class LiveLifecycleChecks
         Find.TickManager.DoSingleTick();
         AssertStoneStats(pawn, baseline, active: false, checkMovement: false);
         var recipient = Clan(GuClanRole.Elder).Single();
-        TransferStoneFixturePawn(recipient, pawn.Map);
+        TransferStoneFixturePawn(recipient, pawn.Map, pawn);
         Check(pawn.inventory.innerContainer.TryDrop(withdrawn, pawn.Position, pawn.Map, ThingPlaceMode.Near, out _), "Dropped the withdrawn Gu for another pawn");
         PositionBeside(recipient, withdrawn);
         Order(recipient, withdrawn, $"Pick up {withdrawn.Label}");
@@ -311,11 +311,13 @@ public sealed partial class LiveLifecycleChecks
         return settlement.Map;
     }
 
-    private static void TransferStoneFixturePawn(Pawn pawn, Map map)
+    private static void TransferStoneFixturePawn(Pawn pawn, Map map, Thing reach)
     {
         pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
         pawn.DeSpawn();
-        var cell = GenRadial.RadialCellsAround(map.Center, 22f, true).First(cell => cell.Standable(map) && !cell.Fogged(map) && cell.GetFirstPawn(map) == null);
+        // A mountain map can wall the centre off from the wild Gu; arrive where the scene is reachable, as a visitor walking in would.
+        var cell = GenRadial.RadialCellsAround(map.Center, 50f, true).First(cell => cell.InBounds(map) && cell.Standable(map) && !cell.Fogged(map) && cell.GetFirstPawn(map) == null
+            && map.reachability.CanReach(cell, reach, PathEndMode.Touch, TraverseParms.For(TraverseMode.PassDoors, Danger.Deadly)));
         GenSpawn.Spawn(pawn, cell, map);
     }
 

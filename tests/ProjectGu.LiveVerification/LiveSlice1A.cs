@@ -397,9 +397,23 @@ public sealed partial class LiveLifecycleChecks
     {
         Map map = scout.Map;
         Current.Game.CurrentMap = map;
-        var ground = GenRadial.RadialCellsAround(wild.Position, 15f, false).First(cell =>
+        var cells = GenRadial.RadialCellsAround(wild.Position, 15f, false).Where(cell => cell.InBounds(map)).ToList();
+        int index = cells.FindIndex(cell =>
             GuSurfaceEcology.SearchGround(map, cell) && cell.GetThingList(map).Count == 0
             && scout.CanReach(cell, PathEndMode.Touch, scout.NormalMaxDanger()));
+        if (index < 0)
+        {
+            var search = cells.Where(cell => GuSurfaceEcology.SearchGround(map, cell)).ToList();
+            var empty = search.Where(cell => cell.GetThingList(map).Count == 0).ToList();
+            int reachable = empty.Count(cell => scout.CanReach(cell, PathEndMode.Touch, scout.NormalMaxDanger()));
+            int anyReach = search.Count(cell => scout.CanReach(cell, PathEndMode.Touch, scout.NormalMaxDanger()));
+            throw new InvalidOperationException($"No reachable empty search ground within 15 cells of the wild Gu: wild {wild.Position} "
+                + $"(roofed {wild.Position.Roofed(map)}, fogged {wild.Position.Fogged(map)}), scout {scout.Position} (fogged {scout.Position.Fogged(map)}), "
+                + $"cells {cells.Count}, search ground {search.Count}, empty {empty.Count}, empty+reachable {reachable}, search+reachable {anyReach}, "
+                + $"surface settlement {ProjectGu.Underground.GuPocketProbeComponent.IsSurfaceSettlement(map)}, map {map.Size}, scout reaches wild {scout.CanReach(wild, PathEndMode.Touch, Danger.Deadly)}; "
+                + $"sample things {string.Join(", ", search.Take(5).Select(cell => $"{cell}:[{string.Join("/", cell.GetThingList(map).Select(t => t.def.defName))}]"))}");
+        }
+        var ground = cells[index];
         var options = FloatMenuMakerMap.GetOptions(new List<Pawn> { scout }, ground.ToVector3Shifted(), out _);
         Check(!options.Any(option => option.Label == "Search for wild Gu"),
             "Ordinary right-click on eligible natural ground offers no Gu search order");

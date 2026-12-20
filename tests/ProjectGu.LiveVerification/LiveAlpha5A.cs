@@ -474,12 +474,16 @@ public sealed partial class LiveLifecycleChecks
                 && dead.History.Count(entry => entry.Kind == GuLifecycleEventKind.Terminal) == 1 && registry.ProjectionOf(dead) == null),
             "After another fresh process both starved Gu are still single tombstones with one terminal event");
         Check(Values(liquor) == state.Values[0] && registry.ApertureOccupants(aperture).Single() == liquor && GuAbilityService.GrantsFor(disciple).Count() == 1,
-            "The surviving Liquor Worm kept its nourishment and still grants its technique");
+            $"The surviving Liquor Worm kept its nourishment and still grants its technique (values {Values(liquor)} vs saved {state.Values[0]}; "
+            + $"occupants {string.Join(", ", registry.ApertureOccupants(aperture).Select(gu => gu.SpeciesDefName))}; "
+            + $"grants {string.Join(", ", GuAbilityService.GrantsFor(disciple).Select(grant => grant.Gu?.SpeciesDefName))}; tick {Now} vs saved {state.Tick})");
         var c = SustenanceComponent;
         c.ResetMeasurements();
         TickUntil(() => false, GuSustenanceComponent.SweepPeriod * 4);
         Check(Find.LetterStack.LettersListForReading.Count == state.Letters && state.Starved.All(id => registry.FindRecord(id).History.Count(entry => entry.Kind == GuLifecycleEventKind.Terminal) == 1),
-            "No death is replayed after loading");
+            $"No death is replayed after loading (letters {Find.LetterStack.LettersListForReading.Count} vs saved {state.Letters}; extra: "
+            + $"{string.Join("; ", Find.LetterStack.LettersListForReading.Skip(state.Letters).Select(letter => letter.Label.ToString()))}; "
+            + $"terminal entries {string.Join(", ", state.Starved.Select(id => registry.FindRecord(id).History.Count(entry => entry.Kind == GuLifecycleEventKind.Terminal)))})");
         double perCall = c.SweepCalls == 0 ? 0 : c.SweepTicks * 1e6 / Stopwatch.Frequency / c.SweepCalls;
         double maxCall = c.MaxSweepTicks * 1e6 / Stopwatch.Frequency;
         // Per-visit cost of the real scheduler path on a real record (mode observation, settle and level), 20,000 visits.
@@ -696,6 +700,14 @@ public sealed partial class LiveLifecycleChecks
         for (int attempt = 0; attempt < 40 && pawn.Map != target; attempt++)
         {
             pawn.jobs.StopAll();
+            // The player's travel job walks to touch the passage and so never departs from a pass-through cell such as a
+            // spirit spring; a pawn stopped mid-path on one is stepped onto the nearest standable cell first.
+            if (!pawn.Position.Standable(pawn.Map))
+            {
+                pawn.pather.StopDead();
+                pawn.Position = GenAdj.CellsAdjacent8Way(pawn).First(c => c.InBounds(pawn.Map) && c.Standable(pawn.Map) && c.GetFirstPawn(pawn.Map) == null);
+                pawn.Notify_Teleported();
+            }
             if (JobDriver_GuPocketProbeTravel.TryTravel(pawn, endpoint, out reason) && pawn.Map == target) break;
             TickUntil(() => false, 30);
         }
