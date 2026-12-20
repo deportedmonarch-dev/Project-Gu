@@ -80,7 +80,10 @@ namespace ProjectGu.Interface
             y = Mathf.Max(icon.yMax, ty) + 2f;
 
             foreach (string note in ability.effectNotes ?? new List<string>()) Bullet(box, ref y, note, ApertureTabStyle.Body);
-            foreach (var (label, value) in Numbers(ability)) Stat(box, ref y, label, value);
+            // ABC-15: an immortal pays nothing for a mortal Gu; the mortal figure stays visible for reference.
+            bool free = view.IsImmortal && Combat.GuAbilityHost.IsMortalGu(record?.Species);
+            foreach (var (label, value) in Numbers(ability))
+                Stat(box, ref y, label, free && label is "Essence cost" or "Activation cost" or "Upkeep" ? $"none for an immortal (a mortal pays {value})" : value);
             int cooldown = GuCombatLedger.Instance?.CooldownRemaining(record.Id, Find.TickManager.TicksGame) ?? 0;
             if (cooldown > 0) Stat(box, ref y, "Recovering", cooldown.ToStringTicksToPeriod(), ApertureTabStyle.Warning);
             if (view.TechniqueRefusals.TryGetValue(record.Id, out string refusal) && view.Gu.FirstOrDefault(entry => entry.Record == record)?.Nourishment.Impaired != true)
