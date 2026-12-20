@@ -60,6 +60,6 @@ The owner judged the current mortal-to-immortal ascension too quick, visually un
 ## 9. Deferred immortal aperture requirements (ABC-12)
 Three limitations were accepted for the ABC corrections candidate only. They are open gameplay requirements, not design decisions:
 - **Immortal aperture capacity** currently equals the mortal capacity. The immortal aperture milestone defines its real capacity.
-- **Mortal Gu techniques** are listed for reference only in the immortal aperture. The immortal aperture / Vital Gu milestone decides how mortal Gu are used after ascension.
+- **Mortal Gu techniques**: RESOLVED by ABC-14 and ABC-15. Immortals use mortal Gu through the shared ability host at no essence cost (ABC-15: their demands are negligible at immortal cultivation); all other eligibility rules still apply. Bead expenditure is reserved for Immortal Gu, Immortal Killer Moves and other immortal mechanics; the provisional pricing (1 bead = 10,000 primeval essence) stays as configuration for them. Higher-rank conversion remains for the immortal aperture / Vital Gu milestone.
 - **Refinement** is unavailable to immortals. The refinement milestone defines immortal refinement, including any later use of captured Hope Gu as recipe ingredients.
-- No essence conversion (immortal to primeval or otherwise) or expenditure rule may be invented in the meantime; each needs an owner decision.
+- No essence conversion (immortal to primeval or otherwise) or further expenditure rule may be invented in the meantime; each needs an owner decision. ABC-15 settled mortal Gu as expenditure-free for immortals; nothing else is approved.
