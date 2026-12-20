@@ -397,7 +397,7 @@ public sealed partial class LiveLifecycleChecks
     {
         Map map = scout.Map;
         Current.Game.CurrentMap = map;
-        var ground = GenRadial.RadialCellsAround(wild.Position, 6f, false).First(cell =>
+        var ground = GenRadial.RadialCellsAround(wild.Position, 15f, false).First(cell =>
             GuSurfaceEcology.SearchGround(map, cell) && cell.GetThingList(map).Count == 0
             && scout.CanReach(cell, PathEndMode.Touch, scout.NormalMaxDanger()));
         var options = FloatMenuMakerMap.GetOptions(new List<Pawn> { scout }, ground.ToVector3Shifted(), out _);

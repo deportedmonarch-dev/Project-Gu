@@ -68,6 +68,11 @@ public sealed partial class LiveLifecycleChecks
                 own.AutonomousCultivationAllowed = true;
                 cultivator.needs.food.CurLevelPercentage = 1f;
                 cultivator.needs.rest.CurLevelPercentage = 1f;
+                // Isolation: an injured or sick cultivator legitimately seeks medical rest instead of cultivating (ABC-15 run
+                // pay15-corrections: "interruption medical rest"), which is unrelated to the F7 reservation behaviour under test.
+                foreach (var ailment in cultivator.health.hediffSet.hediffs.Where(h => h is Hediff_Injury || h.def.isBad && h.def.tendable).ToList())
+                    cultivator.health.RemoveHediff(ailment);
+                Check(!HealthAIUtility.ShouldSeekMedicalRest(cultivator), $"{cultivator.LabelShort} is healthy enough to cultivate.");
                 for (int hour = 0; hour < 24; hour++) cultivator.timetable.SetAssignment(hour, GuCultivationScheduleDefOf.GU_Cultivate);
                 cultivator.jobs.EndCurrentJob(JobCondition.InterruptForced);
             }

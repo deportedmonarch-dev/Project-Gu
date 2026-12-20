@@ -30,10 +30,12 @@ public sealed partial class LiveLifecycleChecks
                 "Loaded and abstract lands count the same elapsed internal time at twice the outside rate.");
             Check(GuImmortalEnvironments.SettleEconomy(land, now, out var reason), reason);
             var essence = land.EssenceProduction;
-            Check(essence.TotalUnits == 60 * ImmortalEssenceUnit && essence.LifetimeAccrued == 60 * ImmortalEssenceUnit
-                && essence.LifetimeOverflow == 2 * ImmortalEssenceUnit
+            // 62.5 internal cycles at the approved rate. ABC-14: the bead reserve is uncapped, so all 62 whole beads are kept (the
+            // former 60-bead cap stored 60 and recorded 2 as overflow) and the half cycle carries forward.
+            Check(essence.TotalUnits == 62 * ImmortalEssenceUnit && essence.LifetimeAccrued == 62 * ImmortalEssenceUnit
+                && essence.LifetimeOverflow == 0 && essence.CapacityUnits == GuImmortalEssenceProduction.Uncapped
                 && Math.Abs(essence.ReadState().FractionalCycles - 0.5) < 1e-9,
-                "Loaded and abstract lands accrue the same stock, overflow and partial cycle while their owners are outside.");
+                $"Loaded and abstract lands accrue the same uncapped stock and partial cycle while their owners are outside (stock {essence.TotalUnits}, accrued {essence.LifetimeAccrued}, overflow {essence.LifetimeOverflow}).");
             Check(essence.TryReserve(EssenceReservation, ImmortalEssenceUnit, default), "Reserve one fixture essence unit.");
             bool loaded = land.Representation == GuImmortalRepresentation.Loaded;
             if (loaded)

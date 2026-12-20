@@ -43,6 +43,10 @@ public sealed partial class LiveLifecycleChecks
     {
         var (_, disciple, aperture, liquor) = LoadAlpha3State();
         DisableFixtureAutosave();
+        // Isolation: this stage and its reload exercise channels, not cultivation. Autonomous wall nourishment would otherwise
+        // break the disciple through to Middle stage, which legitimately ends the suspended Initial-bound Liquor Worm session the
+        // reload stage resumes (diagnosed ABC-15: "stage Middle, Initial 0"). The setting is saved with the aperture.
+        aperture.AutonomousCultivationAllowed = false;
         var registry = IndividualRegistry;
         var liquorSession = Ledger.ChannelFor(liquor.Id);
         Check(Hediff_GuBodilyAttainment.Of(disciple, BoarStrength) == null && !Hediff_GuBodilyAttainment.AllOf(disciple).Any()

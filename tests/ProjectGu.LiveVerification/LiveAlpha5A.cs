@@ -451,7 +451,9 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.LetterStack.LettersListForReading.Count == letters + 2, "Each death was reported with one letter");
         TickUntil(() => false, GuSustenanceComponent.SweepPeriod * 2);
         Check(Find.LetterStack.LettersListForReading.Count == letters + 2 && moon.History.Count(entry => entry.Kind == GuLifecycleEventKind.Terminal) == 1,
-            "Later sweeps produce no further deaths");
+            $"Later sweeps produce no further deaths (letters since the deaths: "
+            + $"{string.Join("; ", Find.LetterStack.LettersListForReading.Skip(letters + 2).Select(letter => letter.Label.ToString()))}; "
+            + $"terminal entries {moon.History.Count(entry => entry.Kind == GuLifecycleEventKind.Terminal)})");
         File.WriteAllText(Alpha5AStatePath, JsonSerializer.Serialize(state with
         {
             Tick = Now, Values = new[] { Values(liquor) }, Petals = TotalItems(cave, PetalDef), Starved = new[] { second.Id, moon.Id },
@@ -696,6 +698,13 @@ public sealed partial class LiveLifecycleChecks
             pawn.jobs.StopAll();
             if (JobDriver_GuPocketProbeTravel.TryTravel(pawn, endpoint, out reason) && pawn.Map == target) break;
             TickUntil(() => false, 30);
+        }
+        if (pawn.Map != target)
+        {
+            static string Occupants(Map map, IntVec3 cell) => map == null ? "?" : $"{cell}: " + string.Join(", ", cell.GetThingList(map).Select(thing => thing.LabelShort));
+            var arrival = target.listerThings.AllThings.OfType<Building_GuPocketProbeEndpoint>().FirstOrDefault();
+            reason += $" (arrival {(arrival == null ? "no endpoint" : Occupants(target, arrival.Position))}; origin {Occupants(pawn.Map, endpoint.Position)}; "
+                + $"pawn {Occupants(pawn.Map, pawn.Position)})";
         }
         Check(pawn.Map == target, $"{pawn.LabelShort} travelled through the passage. {reason}");
     }
