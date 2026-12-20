@@ -163,7 +163,7 @@ public sealed partial class LiveLifecycleChecks
         for (int tick = 0; tick < 6000 && cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) <= petalsBefore; tick++)
             Find.TickManager.DoSingleTick();
         Check(cave.listerThings.ThingsOfDef(petalDef).Sum(t => t.stackCount) > petalsBefore,
-            $"A grower harvested the zone's orchid on its own, with no order ({string.Join("; ", new[] { catcher, watcher }.Select(g => $"{g.LabelShort}: {g.CurJobDef?.defName} growing disabled {g.WorkTypeIsDisabled(WorkTypeDefOf.Growing)} reach {g.CanReach(orchid, PathEndMode.Touch, Danger.Deadly)} map {g.Map == cave}"))}; designated {cave.designationManager.DesignationOn(orchid) != null}, reserved by {cave.reservationManager.FirstRespectedReserver(orchid, catcher)?.LabelShort})");
+            $"A grower harvested the zone's orchid on its own, with no order ({string.Join("; ", new[] { catcher, watcher }.Select(g => $"{g.LabelShort}: {g.CurJobDef?.defName} growing disabled {g.WorkTypeIsDisabled(WorkTypeDefOf.Growing)} reach {g.CanReach(orchid, PathEndMode.Touch, Danger.Deadly)} map {g.Map == cave}"))}; designated {cave.designationManager.DesignationOn(orchid) != null}, {HarvestDiagnosis(catcher, orchid)}, reserved by {cave.reservationManager.FirstRespectedReserver(orchid, catcher)?.LabelShort})");
         Check(!orchid.Destroyed && orchid.Spawned && !orchid.HarvestableNow && orchid.def.plant.harvestAfterGrowth > 0f
             && Math.Abs(orchid.Growth - orchid.def.plant.harvestAfterGrowth) < 0.05f,
             $"The orchid stays and regrows after the harvest (growth {orchid.Growth:P0})");
@@ -195,5 +195,19 @@ public sealed partial class LiveLifecycleChecks
         TickUntil(() => false, (int)(GenDate.TicksPerDay * 1.15f));
         Check(SpringCreations(spring).Count() == created && spring.MatureCountFor("GU_MoonlightGu") == saved.Moon,
             "Another day after reload materializes nothing");
+    }
+}
+
+public sealed partial class LiveLifecycleChecks
+{
+    /// <summary>What the native grower-harvest work giver reports for this plant, for failure messages.</summary>
+    private static string HarvestDiagnosis(Pawn pawn, Plant plant)
+    {
+        var giver = (WorkGiver_Scanner)DefDatabase<WorkGiverDef>.GetNamed("GrowerHarvest").Worker;
+        bool listed = giver.PotentialWorkCellsGlobal(pawn).Contains(plant.Position);
+        return $"harvestable {plant.HarvestableNow} stage {plant.LifeStage} yield {plant.CanYieldNow()} auto {plant.def.plant.autoHarvestable}, "
+            + $"lord {Verse.AI.Group.LordUtility.GetLord(pawn)?.LordJob?.GetType().Name ?? "none"}, skip {giver.ShouldSkip(pawn)}, cell listed {listed}, "
+            + $"job on cell {giver.HasJobOnCell(pawn, plant.Position)}, timetable {pawn.timetable?.CurrentAssignment?.defName}, "
+            + $"growing priority {pawn.workSettings.GetPriority(WorkTypeDefOf.Growing)}";
     }
 }

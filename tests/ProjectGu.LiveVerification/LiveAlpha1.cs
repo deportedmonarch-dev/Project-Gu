@@ -205,9 +205,10 @@ public sealed partial class LiveLifecycleChecks
             && spring.HopeGuAvailable == 1 && spring.HopeGuJuvenile == 0
             && spring.Reserve == state.SpringReserve && PhysicalStoneCount() == 60,
             "One Gu identity and event, one remaining mature Hope Gu, unchanged spring reserve and exactly 60 physical stones");
-        Check(spring.CompInspectStringExtra().Contains("Hope Gu: 1 mature + 0 juvenile")
-            && spring.CompInspectStringExtra().Contains("Moonlight Gu: 2 mature + 0 juvenile")
-            && spring.CompInspectStringExtra().Contains("Liquor Worm: 2 mature + 0 juvenile"),
+        // Player-facing inspector since 73842f8: mature Hope Gu only; per-cohort counts read from the ledger.
+        Check(spring.CompInspectStringExtra().Contains("Mature Hope Gu: 1 (habitat capacity")
+            && spring.MatureCountFor("GU_HopeGu") == 1 && spring.MatureCountFor("GU_MoonlightGu") == 2
+            && spring.MatureCountFor("GU_LiquorWorm") == 2,
             "The inspector reads the debited cohort and the two untouched species directly from the ledger");
     }
 
