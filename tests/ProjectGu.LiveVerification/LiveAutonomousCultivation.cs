@@ -62,6 +62,7 @@ public sealed partial class LiveLifecycleChecks
         var work = DefDatabase<WorkTypeDef>.GetNamed("GU_Cultivation");
         pawn.workSettings.SetPriority(work, 0);
         ScheduleAllHours(pawn, cultivate);
+        EnsureCultivationEligible(pawn, aperture, "autonomous stone absorption");
         string pawnId = pawn.GetUniqueLoadID();
         var stones = GuStoneAbsorption.Settings;
         stones.SetForPawn(pawnId, GuPawnStoneSettings.Default with { DailyLimit = 1 });
