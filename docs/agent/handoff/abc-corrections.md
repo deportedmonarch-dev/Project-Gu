@@ -96,3 +96,9 @@ Owner findings after abc-corr-1379bd5: Blessed Land works; Gu abilities vanished
 - Not installed, pushed or merged. abc-corr-1379bd5 stays installed; saves untouched.
 - Verification (exact payload, all five DLCs): abc14 abilities, manual with/without Royalty, economy, owner save, corrections, legacy, Alpha2/3/4A/5A, Bodily, WhiteBoar, StoneSkin, I1B-14 keep run PASS; Core-only ClanStart + SpringCultivation PASS; verify-install PASS (193 files match native staging). Managed suite 188 PASS. Details and hashes in the candidate RECEIPT.md (ProjectGu.dll E1E75606…).
 - Next: owner gameplay acceptance per `~/.projectgu/candidates/abc-corr-db668f2/OWNER-TEST.md`. Installation needs separate authorization.
+
+## Installed for owner gameplay acceptance (2026-12-20, evening)
+- Owner authorized installation of abc-corr-db668f2. Installed from the exact payload (no build); installed tree identical to `payload.sha256` (ProjectGu.dll E1E75606…). Receipt: `~/.projectgu/candidates/abc-corr-db668f2/INSTALL-RECEIPT.md`.
+- Backup of abc-corr-1379bd5 and all 56 saves, verified: `~/.projectgu/backups/pre-abc-corr-db668f2-20261220`.
+- New owner save `GU-OwnerTest-Ascension-corrdb668f2.rws` (C106CF35…); earlier saves untouched.
+- State: development stopped; no runs queued; not pushed or merged. Next: owner acceptance findings per OWNER-TEST.md.
