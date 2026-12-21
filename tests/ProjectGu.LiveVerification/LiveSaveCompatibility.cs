@@ -1,8 +1,10 @@
 using System.Text.Json;
 using System.Xml.Linq;
 using ProjectGu;
+using ProjectGu.Clan;
 using ProjectGu.Cultivation;
 using RimWorld;
+using RimWorld.Planet;
 using Verse;
 
 // CM-1 Slice 1 and CM1-5 save compatibility on real saves:
@@ -56,16 +58,53 @@ public sealed partial class LiveLifecycleChecks
             {
                 Check(source != null && GuWorldComponent.ClassifyEnvelope(ToC3Node(source)) == GuCultivatorLoadKind.Committed
                     && !input.Descendants("guCultivationPolicies").Any(), "Input is older valid Project GU data without shared policies");
-                var savedIds = source.Element("guCultivatorRecordsV1").Elements("li").Select(row => (string)row.Element("id")).ToHashSet();
-                Check(savedIds.All(id => C3Store.Records.Any(row => row.Id == id)),
-                    $"Every saved cultivator identity was published (saved {savedIds.Count}, store {C3Store.Records.Count}: "
-                    + $"{string.Join(", ", C3Store.Records.Select(row => $"{row.Id}/{row.PawnLoadId}/{row.Association}"))})");
+                var savedRows = source.Element("guCultivatorRecordsV1").Elements("li")
+                    .ToDictionary(row => (string)row.Element("id"), row => (string)row.Element("pawnLoadId"));
                 var saved = input.Descendants("li").Where(node => (string)node.Attribute("Class") == typeof(Hediff_Aperture).FullName).ToArray();
-                Check(saved.Length == apertures.Length && saved.Length > 0, $"All {saved.Length} saved apertures loaded");
+                // The pawn that owns each saved aperture node, by its saved thing id.
+                var savedOwner = saved.ToDictionary(node => (int)node.Element("loadID"),
+                    node => "Thing_" + (string)node.Ancestors().First(item => item.Element("def") != null && item.Element("id") != null
+                        && item.Element("healthTracker") != null).Element("id"));
+                var savedPawnIds = input.Descendants("id").Select(item => "Thing_" + item.Value).ToHashSet(StringComparer.Ordinal);
+
+                // F2 diagnostic: every live aperture and every store record, classified against the input save.
+                string Origin(string pawnId) => savedPawnIds.Contains(pawnId) ? "in-save" : "not-in-save";
+                Report("C3 compat-valid live apertures: " + string.Join("; ", apertures.Select(a =>
+                    $"{a.loadID}/{a.pawn.GetUniqueLoadID()}/{a.pawn.LabelShort}/{a.pawn.Faction?.Name ?? "no faction"}"
+                    + $"/{(a.pawn.Spawned ? "spawned" : a.pawn.IsWorldPawn() ? "world" : "other")}/{(a.pawn.Dead ? "dead" : "alive")}"
+                    + $"/{(savedOwner.ContainsKey(a.loadID) ? "saved-aperture" : "new-aperture")}/{Origin(a.pawn.GetUniqueLoadID())}")));
+                Report("C3 compat-valid store records: " + string.Join("; ", C3Store.Records.Select(row =>
+                    $"{row.Id}/{row.PawnLoadId}/{row.Association}/{(savedRows.ContainsKey(row.Id) ? "saved-record" : "new-record")}"
+                    + $"/{Origin(row.PawnLoadId)}")));
+
+                Check(savedRows.All(pair => C3Store.Records.Any(row => row.Id == pair.Key && row.PawnLoadId == pair.Value)),
+                    $"Every saved cultivator identity was published for its saved pawn (saved {savedRows.Count}, store {C3Store.Records.Count})");
+                Check(saved.Length > 0 && savedOwner.All(pair => apertures.Count(a => a.loadID == pair.Key && a.pawn.GetUniqueLoadID() == pair.Value) == 1),
+                    $"All {saved.Length} saved apertures loaded once, on their saved pawns");
+                // F2: the owner save was written before its clan founding completed (guFoundingPending). The first ticks after
+                // load complete it: the elder is awakened (one new aperture) and every founder without a record gets one.
+                // Nothing else may appear beyond the save.
+                var extraApertures = apertures.Where(a => !savedOwner.ContainsKey(a.loadID)).ToArray();
+                var extraRecords = C3Store.Records.Where(row => !savedRows.ContainsKey(row.Id)).ToArray();
+                bool savedPending = input.Descendants("guFoundingPending").Any(node => node.Value == "True");
+                var recordedPawns = savedRows.Values.ToHashSet(StringComparer.Ordinal);
+                var newFounders = PawnsFinder.AllMaps_FreeColonistsSpawned.Where(p => GuClanRoles.RoleOf(p) != GuClanRole.None
+                    && !recordedPawns.Contains(p.GetUniqueLoadID())).Select(p => p.GetUniqueLoadID()).Order(StringComparer.Ordinal).ToArray();
+                var elders = Clan(GuClanRole.Elder);
+                Check(savedPending ? FoundingDone && !FoundingPending : extraApertures.Length == 0 && extraRecords.Length == 0,
+                    $"Records beyond the save come only from completing the saved pending clan founding (pending in save: {savedPending})");
+                Check(extraRecords.Select(row => row.PawnLoadId).Order(StringComparer.Ordinal).SequenceEqual(newFounders)
+                    && extraApertures.All(a => elders.Contains(a.pawn) && !savedOwner.ContainsValue(a.pawn.GetUniqueLoadID()))
+                    && extraApertures.Length == elders.Count(elder => !recordedPawns.Contains(elder.GetUniqueLoadID())),
+                    $"Founding added records only for the {newFounders.Length} unrecorded founders and an aperture only for an unrecorded elder"
+                    + $" (records {extraRecords.Length}, apertures {extraApertures.Length})");
+                Check(extraApertures.All(a => a.CultivationSettings == GuMortalCultivationSettings.Default && a.AutonomousCultivationAllowed && !a.AutonomousBreakthroughAllowed && !a.AutonomousRareAidsAllowed
+                        && a.CultivationSettings.Stones == GuPawnStoneSettings.Default),
+                    "A cultivator awakened after migration follows the mortal default policy");
                 foreach (var node in saved)
                 {
                     int load = (int)node.Element("loadID");
-                    var aperture = apertures.Single(item => item.loadID == load);
+                    var aperture = apertures.Single(item => item.loadID == load && item.pawn.GetUniqueLoadID() == savedOwner[load]);
                     Check(aperture.AutonomousCultivationAllowed == ((bool?)node.Element("guAutonomousCultivationAllowed") ?? true)
                         && aperture.AutonomousBreakthroughAllowed == ((bool?)node.Element("guAutonomousBreakthroughAllowed") ?? false)
                         && aperture.AutonomousRareAidsAllowed == ((bool?)node.Element("guAutonomousRareAidsAllowed") ?? false),

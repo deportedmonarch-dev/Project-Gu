@@ -73,10 +73,33 @@ public sealed partial class LiveLifecycleChecks
         Check(WorkGiver_GuAbsorbPrimevalStone.FindAutomaticJob(pawn) == null, "The treasury blocks an autonomous allocation");
         stones.TreasuryReserve = stockpile - 1;
         pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
-        TickUntil(() => stones.SpentToday(pawnId, GuStoneAbsorption.Day) == 1,
-            1500 + GuStoneAbsorptionDef.Current.absorptionTicks);
+        // F1 diagnostic: the elder's job changes during the wait, and the gate and stack state if absorption does not happen.
+        var timeline = new List<string>();
+        string lastJob = null;
+        int waited = 0;
+        TickUntil(() =>
+        {
+            string job = pawn.CurJob == null ? "none" : $"{pawn.CurJobDef.defName}@{pawn.CurJob.targetA}";
+            if (job != lastJob && timeline.Count < 40) timeline.Add($"{waited}:{job}");
+            lastJob = job;
+            waited++;
+            return stones.SpentToday(pawnId, GuStoneAbsorption.Day) == 1;
+        }, 1500 + GuStoneAbsorptionDef.Current.absorptionTicks);
+        string StackState() => string.Join(", ", pawn.Map.listerThings.ThingsOfDef(GuStoneAbsorption.StoneDef).Select(stack =>
+            $"{stack.stackCount}@{stack.Position} d={stack.Position.DistanceTo(pawn.Position):0.#}"
+            + $" refusal={GuStoneAbsorption.StackRefusal(pawn, stack, manual: false, carried: false) ?? "none"}"
+            + $" reservedBy={pawn.Map.reservationManager.FirstRespectedReserver(stack, pawn)?.LabelShort ?? "none"}"
+            + $" reach={pawn.CanReach(stack, Verse.AI.PathEndMode.Touch, Danger.Some)}"))
+            + "; carriers=" + string.Join(", ", pawn.Map.mapPawns.AllPawnsSpawned.Where(other => other.carryTracker?.CarriedThing?.def == GuStoneAbsorption.StoneDef
+                || other.CurJob?.targetA.Thing?.def == GuStoneAbsorption.StoneDef || other.CurJob?.targetB.Thing?.def == GuStoneAbsorption.StoneDef)
+                .Select(other => $"{other.LabelShort}:{other.CurJobDef?.defName}"));
         Check(stones.SpentToday(pawnId, GuStoneAbsorption.Day) == 1, "Native AI absorbs one stone during Cultivate"
-            + $" (diagnostic: pawnRefusal={GuStoneAbsorption.PawnRefusal(pawn, manual: false) ?? "none"}"
+            + $" (diagnostic: waited={waited}; timeline=[{string.Join(" ", timeline)}]"
+            + $"; wallRequired={aperture.WallNourishmentRequired:0.###}; canAdvanceMinor={aperture.CanAdvanceMinorStage}"
+            + $"; unresolvedBreakthrough={aperture.HasUnresolvedBreakthrough}; drawFromReserve={GuStoneAbsorption.CanDrawFromReserve(pawn.Map, carried: false)}"
+            + $"; autoJob60={WorkGiver_GuAbsorbPrimevalStone.FindAutomaticJob(pawn, maxDistance: 60f)?.def.defName ?? "none"}"
+            + $"; stacks=[{StackState()}]; drafted={pawn.Drafted}; mental={pawn.MentalStateDef?.defName ?? "none"}"
+            + $"; pawnRefusal={GuStoneAbsorption.PawnRefusal(pawn, manual: false) ?? "none"}"
             + $"; cultivateNow={ProjectGu.Jobs.JobGiver_GuCultivate.CanCultivateNow(pawn, aperture)}"
             + $"; cultivateRefusal={ProjectGu.Cultivation.GuCultivationRules.Refusal(pawn, ProjectGu.Cultivation.GuCultivationOperation.Cultivate, aperture: aperture) ?? "none"}"
             + $"; schedule={ProjectGu.Cultivation.GuCultivationSchedule.AllowsCultivation(pawn)}"
