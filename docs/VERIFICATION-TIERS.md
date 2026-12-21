@@ -25,7 +25,7 @@ The `scripts/verify-install.ps1 -PreparedPayload … -NativeStagingPath …` rec
 
 - Prefer a seeded, regenerable **mid-game fixture save** (clan, spring level, a few refined and dormant Gu, a hunting zone) over replaying setup in every profile. Regenerate it whenever the save shape changes, and keep it outside Git with its SHA-256 recorded.
 - Short bounded fixtures with time advancement cover most behaviour. Reserve long native runs for T4.
-- **Deterministic cultivation eligibility (CM1-8).** A native check that measures what an eligible cultivator does must first make the pawn eligible. It does not rely on the generated pawn's random health. Call `EnsureCultivationEligible(pawn, aperture, context)` (`tests/ProjectGu.LiveVerification/LiveCultivationEligibility.cs`) after setting the schedule and before the measurement.
+- **Deterministic cultivation eligibility (CM1-7).** A native check that measures what an eligible cultivator does must first make the pawn eligible. It does not rely on the generated pawn's random health. Call `EnsureCultivationEligible(pawn, aperture, context)` (`tests/ProjectGu.LiveVerification/LiveCultivationEligibility.cs`) after setting the schedule and before the measurement.
   - It clears only what the engine's medical-rest test counts: tendable conditions, tended injuries that are healing, illnesses the pawn isn't yet immune to, and scheduled surgery. It also undrafts the pawn and fills food and rest.
   - It records any condition it found in `priority0-result.txt`, then asserts that the pawn has no interruption and can cultivate.
   - The gameplay interruption rules, the assertions and the tick budgets stay unchanged.
