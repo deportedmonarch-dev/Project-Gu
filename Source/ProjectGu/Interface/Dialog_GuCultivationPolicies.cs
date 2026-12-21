@@ -34,7 +34,7 @@ namespace ProjectGu.Interface
             absorbInputAroundWindow = true;
         }
 
-        public override Vector2 InitialSize => new(760f, 640f);
+        public override Vector2 InitialSize => new(760f, 660f);
 
         private static GuCultivationPolicies Policies => GuCultivationTable.Policies;
 
@@ -50,10 +50,10 @@ namespace ProjectGu.Interface
 
             using (new TextBlock(GameFont.Medium))
                 Widgets.Label(new Rect(inRect.x, inRect.y, inRect.width, 32f), "Cultivation policies");
-            Widgets.Label(new Rect(inRect.x, inRect.y + 32f, inRect.width, 24f),
+            Widgets.Label(new Rect(inRect.x, inRect.y + 32f, inRect.width, 44f),
                 "Shared rules for what cultivators do on their own. Each cultivator follows one policy; individual settings in the Cultivation tab apply to one cultivator only.");
 
-            Rect tabs = new(inRect.x, inRect.y + 92f, inRect.width, inRect.height - 92f - CloseButSize.y - 10f);
+            Rect tabs = new(inRect.x, inRect.y + 108f, inRect.width, inRect.height - 108f - CloseButSize.y - 10f);
             TabDrawer.DrawTabs(tabs, new List<TabRecord>
             {
                 new("Mortal", () => { category = GuPolicyCategory.Mortal; selected = null; }, category == GuPolicyCategory.Mortal),

@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation', 'AutonomousCultivation')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation', 'AutonomousCultivation', 'CultivationTab')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -741,6 +741,17 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'reload' $false $false '-guclanstart -guc6autonomy=reload'
             Add-Launch $unit 'visual' $false $true '-guclanstart -guc6autonomy=visual'
             & (Join-Path $PSScriptRoot 'prepare-cultivation-foundation-fixtures.ps1') -RunFolder $testRoot -ProfileName $name -WithSocietyCore:$SocietyCore -WithAutonomousChecks
+            continue
+        }
+        if ($name -eq 'CultivationTab') {
+            # CM-1 S2: small clan colony, then a 30-cultivator colony, rendered; then a fresh-process reload. No Society Core needed.
+            $data = Join-Path $testRoot $name
+            New-ProfileConfig $data $name
+            $unit = New-Unit $name $data "PASS $name small and large colony tab, bulk management, reload and screenshots in $data"
+            Add-Launch $unit 'bootstrap' $true $false '-guclanstart -gupriority0bootstrap'
+            Add-Launch $unit 'small' $false $true '-guclanstart -gucm1tab=small'
+            Add-Launch $unit 'large' $false $true '-guclanstart -gucm1tab=large'
+            Add-Launch $unit 'reload' $false $false '-guclanstart -gucm1tab=reload'
             continue
         }
         if ($name -eq 'MortalBreakthrough') {

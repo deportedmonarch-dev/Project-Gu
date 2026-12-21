@@ -94,7 +94,15 @@ namespace ProjectGu.Interface
         {
             if (row.IsMortal)
                 Bar(rect, row.Capacity <= 0 ? 0f : (float)(row.Essence / row.Capacity), Sea, $"{row.Essence:0} / {row.Capacity:0}", row.EssenceTip);
-            else Cell(rect, GuImmortalBeads.Describe(row.Beads), row.EssenceTip, null, TextAnchor.MiddleCenter);
+            else
+            {
+                // Compact: one bead mark in the immortal colour and the count; the full description is in the tooltip.
+                float mark = 14f;
+                GuImmortalBeads.DrawRow(new Rect(rect.x + 8f, rect.center.y - mark / 2f, mark, mark), 1m);
+                Cell(new Rect(rect.x + 8f + mark + 4f, rect.y, rect.width - mark - 12f, rect.height),
+                    $"{Combat.GuAbilityHost.FormatBeads(row.Beads)} {(row.Beads == 1m ? "bead" : "beads")}", null, GuImmortalBeads.RankColor(6));
+                TooltipHandler.TipRegion(rect, GuImmortalBeads.Describe(row.Beads) + (row.EssenceTip.NullOrEmpty() ? "" : "\n\n" + row.EssenceTip));
+            }
         }
 
         internal override float Key(GuCultivatorRow row) => row.IsMortal ? (row.Capacity <= 0 ? 0f : (float)(row.Essence / row.Capacity)) : 2f;
@@ -409,7 +417,9 @@ namespace ProjectGu.Interface
                 GuNourishmentLevel.Hungry => Warning,
                 _ => null
             };
-            string label = row.GuHungry == 0 ? $"{row.GuTotal} Gu · fed" : $"{row.GuTotal} Gu · {row.GuHungry} hungry";
+            string label = row.GuHungry == 0 ? $"{row.GuTotal} Gu · fed"
+                : row.GuStarving > 0 ? $"{row.GuTotal} Gu · {row.GuStarving} starving"
+                : $"{row.GuTotal} Gu · {row.GuHungry} hungry";
             Cell(rect, label, row.GuTip + (row.AutoFeed ? "" : "\n\nAutomatic feeding is off for this cultivator."), color, TextAnchor.MiddleCenter);
         }
 

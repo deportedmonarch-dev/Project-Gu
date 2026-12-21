@@ -129,9 +129,56 @@ r6 results: records 6, apertures 4, 1 policy row. Every pawn's effective setting
 
 Evidence: `~/.projectgu/runs/cm1-s1-native-r5..r7.json`, logs `~/.projectgu/logs/cm1-s1-native-r5..r7.log`, per-stage folders `tests/obj/Priority0-237dd55c…` (r5), `Priority0-1a6063d7…` (r6), `Priority0-62cc41d2…` (r7).
 
-## Slice 1 native evidence complete (CM1-8, 2026-12-21) — awaiting owner final approval
+## Slice 1 native evidence complete (CM1-8, 2026-12-21) — accepted at ad9a4a2
 
 - **F1 fixture fix (a64837d, test only, owner-approved Option A):** `EnsureCultivationEligible` (`tests/ProjectGu.LiveVerification/LiveCultivationEligibility.cs`) records and clears only what `HealthAIUtility.ShouldSeekMedicalRest` counts, then asserts eligibility before the absorption measurement. The interruption rules, the absorption assertion and the tick budget are unchanged. The convention is recorded in `docs/VERIFICATION-TIERS.md` ("Reusable fixtures").
 - **r8** (AutonomousCultivation, a64837d, five DLCs + Society Core): PASS 5/5 units. Covers bootstrap, exercise (including stone absorption), fresh-process reload, visual, and 4 legacy-save migrations. The elder needed no normalization this run, so no condition was recorded. `~/.projectgu/runs/cm1-s1-native-r8.json`, evidence `tests/obj/Priority0-785064b617aa4253a8e2897ad512851a`.
 - **Slice 1 native coverage on 1.7.5041:** compat-absent, compat-valid and compat-invalid (r6); MortalBreakthrough (r5, r7); AutonomousCultivation (r8). Product code unchanged since 4170013; managed suite 252 PASS (r5 managed log). Per owner, no further regression campaign.
 - Next: owner final approval of Slice 1, then S2 (Cultivation main tab). No install, push or merge.
+
+## Slice 2: Cultivation main tab (CM1-8, 2026-12-21) — presented for owner review
+
+**What it is.** The `GU_Cultivation` main button, order 35 (between Assign and Animals), opens `MainTabWindow_GuCultivation`, a native `MainTabWindow_PawnTable` on `PawnTableDef GU_Cultivation`.
+- Rows start with the core `LabelShortWithIcon` column: clickable portrait and name.
+- Columns: realm, essence (bar, or immortal beads), progress (walls, rank wall, Rank 5 Peak, Blessed land), activity (with the reason when idle in Cultivate time), policy, individual settings, the four autonomous permissions, stones today against the limit, Gu upkeep (fed, hungry or starving count) and auto-feed. Every data column sorts natively.
+- Toolbar: filter (all, mortal, immortal), needs attention, search by name or policy, assign a policy to shown or selected, and the treasury reserve with stock.
+- Footer: counts and the last bulk result, with a tooltip naming every changed and skipped cultivator.
+- `Dialog_GuCultivationPolicies`: a native-style editor (list, new, duplicate, rename, make default, delete with confirmation). Its banner reads "Editing shared policy X: affects N cultivators". The Immortal tab explains that no immortal controls exist yet.
+
+**Rules.**
+- Every change goes through `GuCultivationBulk` over the S1 `GuCultivationPolicies` store.
+- Assignment never creates overrides. Toggles are labelled individual settings; setting a value equal to the policy removes the override. Header shift-click opens an explicit bulk menu.
+- Cultivators the player cannot direct (away, mental break, not controlled) are skipped and named. Immortals are skipped for mortal controls.
+- Rows are cached and rebuilt at most once a second, or on change. Enumeration covers player free colonists only, plus their own apertures, land and inventory Gu. No Society Core reference.
+- Additive only: `GuCultivationPolicies.ClearOverrides`. No schema, Scribe-key or Def-name change to existing data.
+
+**Verification.**
+- Managed suite: 293 PASS, including `CultivationTabChecks` (41: bulk assign, permissions, limits, follow-policy, summaries and structure).
+- Native profile `CultivationTab`, five DLCs, no Society Core: bootstrap, small, large (rendered), then a fresh-process reload.
+  - small: clan elder and 2 disciples, a shared policy, one individual setting, a hungry Gu.
+  - large: 27 mortals at ranks 1–5 in all stages, 3 immortals, 50 Gu (one starving, some hungry), 4 policies, a mental-break refusal, a bulk toggle over the shown mortals, and Aperture tab consistency.
+  - reload: every assignment, individual setting and auto-feed choice survives.
+- Row rebuild cost: 0.53 ms for 30 cultivators and 50 Gu (r5).
+- Defects found natively and fixed:
+  - `AllRows` returned the stale cache;
+  - the editor intro was clipped;
+  - immortal essence text was truncated (now a bead mark and count);
+  - the stage PASS marker was missing;
+  - starving Gu were labelled "hungry".
+- Test-side corrections:
+  - the attention fixture had auto-feed off only on fed Gu;
+  - the realm sort used the inverted native `descending` flag. Native `PawnTable.SortBy(col, descending: true)` lists in `Compare` order, which is the first header click.
+
+**Visual acceptance (1920×1080 or larger).**
+- Rows readable at 30 cultivators.
+- Irrelevant cells blank for immortals.
+- Overrides marked by the "Policy \*" label, an orange "N setting(s)" button and a corner mark on the changed toggle.
+- Refused rows dimmed and read-only, with the reason in the tooltip.
+- Stones show "not allowed" when the policy disallows them.
+- Known artefact: the native "Architect" hover text covers the footer's left edge in large-colony screenshots, because the automated mouse rests there. Not a layout fault.
+
+**Open for owner.**
+- Immortal policies carry no controls (as in S1). Policy-level immortal settings, such as auto-feed, need a design decision.
+- A hungry Gu with automatic feeding on is not flagged as needing attention; starving Gu, and hungry Gu with feeding off, are.
+
+Evidence: `~/.projectgu/runs/cm1-s2-tab-r1..r6.json`, logs `~/.projectgu/logs/cm1-s2-*.log`, screenshots `tests/obj/Priority0-c3a83e95…/CultivationTab/cultivation-tab-screenshots/01..09` (r6, final; PASS 4/4 stages, rebuild 0.58 ms). No install, push or merge.

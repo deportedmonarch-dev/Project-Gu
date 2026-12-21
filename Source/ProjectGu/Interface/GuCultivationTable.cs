@@ -58,6 +58,7 @@ namespace ProjectGu.Interface
 
         internal int GuTotal;
         internal int GuHungry;
+        internal int GuStarving;
         internal GuNourishmentLevel GuWorst;
         internal string GuTip;
         internal bool AutoFeed;
@@ -91,7 +92,14 @@ namespace ProjectGu.Interface
         internal static int TreasuryStock { get; private set; }
 
         internal static GuCultivationPolicies Policies => Current.Game?.GetComponent<GuWorldComponent>()?.Cultivation?.Policies;
-        internal static IReadOnlyList<GuCultivatorRow> AllRows => ordered;
+        internal static IReadOnlyList<GuCultivatorRow> AllRows
+        {
+            get
+            {
+                RefreshIfDue();
+                return ordered;
+            }
+        }
 
         internal static void MarkDirty() => refreshedAt = -10f;
 
@@ -344,6 +352,7 @@ namespace ProjectGu.Interface
                 if (snapshot.Level > row.GuWorst) row.GuWorst = snapshot.Level;
                 if (snapshot.Level < GuNourishmentLevel.Hungry) continue;
                 row.GuHungry++;
+                if (snapshot.Level >= GuNourishmentLevel.Starving) row.GuStarving++;
                 string state = snapshot.Level switch
                 {
                     GuNourishmentLevel.Hungry => $"hungry, starving in {snapshot.TicksUntilStarving.ToStringTicksToPeriod()}",
