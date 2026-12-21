@@ -1,3 +1,10 @@
+# UPDATE 2026-12-20 night: consolidated (ABC-17); CM-1 approved, brief ready
+
+- `main` = origin/main = ff666d8 (fast-forward from 31f1006; source identical to the accepted abc-corr-db668f2 build, later commits docs/tests only). Managed verify PASS on ff666d8 (log `~/.projectgu/logs/consolidation-managed-ff666d8.log`).
+- Tags pushed and verified on origin: `archive/main-pre-abc-consolidation` 31f1006, `accepted/abc-corr-db668f2` db668f2, `archive/breakthrough-assets` 57b2c3e, `archive/acu-bench-a-21efc96`, `archive/acu-bench-b-a05a71b`, `archive/qa-01-longrun`.
+- Register: S41 (restored combined-foundation row), ABC-17, CM1-1..4. All branches, worktrees and evidence preserved; cleanup and breakthrough art integration deferred.
+- Next: CM-1 per `docs/agent/CM-1-IMPLEMENTATION-BRIEF.md` on local branch `feature/cm1-cultivation-management` (one Codex session; Claude reviews S1 and final). Nothing started.
+
 # START HERE (fresh session, 2026-12-20): abc-corr-db668f2 ACCEPTED (ABC-16)
 
 **State.** Owner gameplay acceptance of abc-corr-db668f2 confirmed. All development stopped; no native runs queued; nothing pushed or merged.
