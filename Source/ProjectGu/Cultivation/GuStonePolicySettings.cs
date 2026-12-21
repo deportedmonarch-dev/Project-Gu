@@ -17,19 +17,31 @@ namespace ProjectGu.Cultivation
             && Enum.IsDefined(SpendOrder);
     }
 
+    /// <summary>
+    /// The colony treasury reserve and each pawn's daily stone ledger. Since CM-1 a pawn's stone preferences belong to the
+    /// cultivation policy store (<see cref="GuCultivationPolicies"/>); <see cref="ForPawn"/> and <see cref="SetForPawn"/>
+    /// read and write the pawn's effective settings there.
+    /// </summary>
     internal sealed partial class GuStonePolicySettings
     {
         private readonly Dictionary<string, GuStonePolicyRow> pawns = new(StringComparer.Ordinal);
+        private GuCultivationPolicies policies = new();
 
         internal int TreasuryReserve { get; set; }
 
-        internal GuPawnStoneSettings ForPawn(string pawnId) =>
-            pawns.TryGetValue(pawnId, out var row) ? row.Settings : GuPawnStoneSettings.Default;
+        internal GuCultivationPolicies Policies
+        {
+            get => policies;
+            set => policies = value ?? throw new ArgumentNullException(nameof(value));
+        }
 
+        internal GuPawnStoneSettings ForPawn(string pawnId) => policies.EffectiveMortal(pawnId).Stones;
+
+        /// <summary>Sets one individual's stone settings; values that differ from the assigned policy become overrides.</summary>
         internal void SetForPawn(string pawnId, GuPawnStoneSettings settings)
         {
             if (string.IsNullOrWhiteSpace(pawnId) || !settings.IsValid) throw new ArgumentException("Invalid cultivation settings.");
-            RowForWrite(pawnId).Settings = settings;
+            policies.SetIndividualMortal(pawnId, policies.EffectiveMortal(pawnId) with { Stones = settings });
         }
 
         internal int SpentToday(string pawnId, int day) =>
@@ -55,9 +67,10 @@ namespace ProjectGu.Cultivation
         internal sealed partial class GuStonePolicyRow
         {
             internal string PawnId;
-            internal GuPawnStoneSettings Settings = GuPawnStoneSettings.Default;
             internal int Day = -1;
             internal int Spent;
+            /// <summary>Stone preferences read from a schema 1 row; handed to the policy store for migration.</summary>
+            internal GuPawnStoneSettings? LegacySettings;
         }
     }
 }

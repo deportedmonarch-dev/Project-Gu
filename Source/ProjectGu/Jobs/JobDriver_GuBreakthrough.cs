@@ -58,7 +58,8 @@ namespace ProjectGu.Jobs
         private bool CanStartAutonomousAssault()
         {
             aperture = GuApertureActions.FindAperture(pawn);
-            return JobGiver_GuCultivate.CanCultivateNow(pawn, aperture) && aperture.AutonomousBreakthroughAllowed
+            return JobGiver_GuCultivate.CanCultivateNow(pawn, aperture)
+                && Cultivation.GuCultivationRules.Permits(pawn, Cultivation.GuCultivationOperation.Breakthrough, aperture: aperture)
                 && aperture.AutonomousBreakthroughRefusal() == null;
         }
 

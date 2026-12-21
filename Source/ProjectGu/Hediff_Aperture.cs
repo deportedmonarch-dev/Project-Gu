@@ -24,9 +24,51 @@ namespace ProjectGu
         private bool autonomousBreakthroughAllowed;
         private bool autonomousRareAidsAllowed;
 
-        internal bool AutonomousCultivationAllowed { get => autonomousCultivationAllowed; set => autonomousCultivationAllowed = value; }
-        internal bool AutonomousBreakthroughAllowed { get => autonomousBreakthroughAllowed; set => autonomousBreakthroughAllowed = value; }
-        internal bool AutonomousRareAidsAllowed { get => autonomousRareAidsAllowed; set => autonomousRareAidsAllowed = value; }
+        // CM-1: the colony cultivation policies are the authority. The three fields above are only the legacy per-aperture
+        // values, read from pre-CM-1 saves for migration and used when no policy store exists (managed tests, no game).
+        // Reading these returns the pawn's effective player policy; writing one records an individual override.
+        internal bool AutonomousCultivationAllowed
+        {
+            get => CultivationSettings.Cultivate;
+            set => SetCultivationSettings(CultivationSettings with { Cultivate = value }, ref autonomousCultivationAllowed, value);
+        }
+
+        internal bool AutonomousBreakthroughAllowed
+        {
+            get => CultivationSettings.Breakthrough;
+            set => SetCultivationSettings(CultivationSettings with { Breakthrough = value }, ref autonomousBreakthroughAllowed, value);
+        }
+
+        internal bool AutonomousRareAidsAllowed
+        {
+            get => CultivationSettings.RareAids;
+            set => SetCultivationSettings(CultivationSettings with { RareAids = value }, ref autonomousRareAidsAllowed, value);
+        }
+
+        private static Cultivation.GuCultivationPolicies ColonyPolicies =>
+            Current.Game?.GetComponent<GuWorldComponent>()?.Cultivation?.Policies;
+
+        /// <summary>The pawn's effective player cultivation settings (policy plus overrides), before eligibility and external authority.</summary>
+        internal Cultivation.GuMortalCultivationSettings CultivationSettings =>
+            pawn != null && ColonyPolicies is { MigrationPending: false } policies
+                ? policies.EffectiveMortal(pawn.GetUniqueLoadID())
+                : Cultivation.GuMortalCultivationSettings.Default with
+                {
+                    Cultivate = autonomousCultivationAllowed, Breakthrough = autonomousBreakthroughAllowed,
+                    RareAids = autonomousRareAidsAllowed,
+                    Stones = pawn != null && ColonyPolicies is { } pending ? pending.EffectiveMortal(pawn.GetUniqueLoadID()).Stones
+                        : Cultivation.GuPawnStoneSettings.Default
+                };
+
+        private void SetCultivationSettings(Cultivation.GuMortalCultivationSettings settings, ref bool legacyField, bool value)
+        {
+            if (pawn != null && ColonyPolicies is { MigrationPending: false } policies)
+                policies.SetIndividualMortal(pawn.GetUniqueLoadID(), settings);
+            else legacyField = value;
+        }
+
+        internal Cultivation.GuLegacyCultivationFlags LegacyCultivationFlags =>
+            new(pawn?.GetUniqueLoadID(), autonomousCultivationAllowed, autonomousBreakthroughAllowed, autonomousRareAidsAllowed);
 
         /// <summary>Assigns the ID once. Called only by registry operations and migration.</summary>
         internal string EnsureApertureId() => apertureId ??= Guid.NewGuid().ToString("N");
@@ -123,9 +165,13 @@ namespace ProjectGu
             Scribe_Values.Look(ref rank, "guRank", 1);
             Scribe_Values.Look(ref physique, "guExtremePhysiqueId", "");
             Scribe_Values.Look(ref apertureId, "guApertureId");
-            Scribe_Values.Look(ref autonomousCultivationAllowed, "guAutonomousCultivationAllowed", true);
-            Scribe_Values.Look(ref autonomousBreakthroughAllowed, "guAutonomousBreakthroughAllowed");
-            Scribe_Values.Look(ref autonomousRareAidsAllowed, "guAutonomousRareAidsAllowed");
+            // Legacy keys stay readable for migration. With a colony policy store they are no longer written (single authority).
+            if (Scribe.mode != LoadSaveMode.Saving || ColonyPolicies == null)
+            {
+                Scribe_Values.Look(ref autonomousCultivationAllowed, "guAutonomousCultivationAllowed", true);
+                Scribe_Values.Look(ref autonomousBreakthroughAllowed, "guAutonomousBreakthroughAllowed");
+                Scribe_Values.Look(ref autonomousRareAidsAllowed, "guAutonomousRareAidsAllowed");
+            }
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
                 // Preserve previously saved aptitude and essence. Old 0.1 grades

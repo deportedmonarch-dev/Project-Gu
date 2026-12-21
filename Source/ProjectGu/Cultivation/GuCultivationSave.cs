@@ -9,21 +9,32 @@ namespace ProjectGu.Cultivation
     {
         private GuCultivationPacing pacing = new();
         private GuPersonalProgressionStore progression = new();
+        private GuCultivationPolicies policies = new();
         private GuStonePolicySettings stones = new();
+
+        public GuCultivationSave() => stones.Policies = policies;
 
         internal GuCultivationPacing Pacing => pacing;
         internal IGuPersonalProgressionStore Progression => progression;
         internal GuStonePolicySettings Stones => stones;
+        /// <summary>CM-1: the single authority for every cultivator's cultivation settings.</summary>
+        internal GuCultivationPolicies Policies => policies;
 
         public void ExposeData()
         {
             Scribe_Deep.Look(ref pacing, "guCultivationPacing");
             Scribe_Deep.Look(ref progression, "guProgressionStore");
+            // Policies load before the stone ledger so that schema 1 stone rows can hand their preferences over for migration.
+            Scribe_Deep.Look(ref policies, "guCultivationPolicies");
+            if (Scribe.mode == LoadSaveMode.LoadingVars && policies == null) policies = GuCultivationPolicies.PendingMigration();
             Scribe_Deep.Look(ref stones, "guCultivationStonePolicy");
+            if (Scribe.mode == LoadSaveMode.LoadingVars && stones != null) stones.Policies = policies;
             if (Scribe.mode != LoadSaveMode.PostLoadInit) return;
             pacing ??= new();
             progression ??= new();
+            policies ??= GuCultivationPolicies.PendingMigration();
             stones ??= new();
+            stones.Policies = policies;
         }
     }
 

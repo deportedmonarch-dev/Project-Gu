@@ -31,6 +31,7 @@ internal static class ManagedEngineChecks
             UndergroundAddressChecks.Run(game, directory.FullName);
             CultivatorFoundationChecks.Run(game, directory.FullName);
             CultivationFoundationChecks.CheckScribe(directory.FullName);
+            CultivationPolicyChecks.CheckScribe(directory.FullName);
             CultivationSessionContractChecks.Run(directory.FullName);
             AscensionChecks.CheckLifecycle(root, directory.FullName);
             RefinementManagedChecks.Run(directory.FullName);

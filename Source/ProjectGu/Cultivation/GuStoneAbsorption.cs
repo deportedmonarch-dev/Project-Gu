@@ -39,6 +39,10 @@ namespace ProjectGu.Cultivation
             if (!manual && !policy.Automatic) return "automatic stone use is disabled for this pawn";
             if (policy.DailyLimit >= 0 && settings.SpentToday(pawnId, Day) >= policy.DailyLimit)
                 return "daily stone budget reached";
+            // CM1-1: Project GU's settings above, then the external authority; both must permit (the treasury reserve and the
+            // per-stack I8 resource policy still apply separately).
+            if (GuCultivationRules.AuthorityRefusal(World?.CultivationAuthority, pawn, GuCultivationOperation.AbsorbStones, manual) is { } authority)
+                return authority;
 
             var stock = aperture.PrimevalEssence;
             if (stock.CapacityUnits - stock.TotalUnits < rules.YieldUnits(aperture))

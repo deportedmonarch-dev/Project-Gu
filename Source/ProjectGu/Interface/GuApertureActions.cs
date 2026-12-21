@@ -122,6 +122,7 @@ namespace ProjectGu.Interface
         {
             string label = allowStones ? "Allow primeval stones within budget" : "Use essence only";
             string refusal = CanManage(host, aperture) ? aperture.BreakthroughRefusal() : "The aperture is unavailable.";
+            refusal ??= Cultivation.GuCultivationRules.Refusal(host, Cultivation.GuCultivationOperation.Breakthrough, manual: true, aperture);
             if (refusal != null) return new(GuApertureActionKind.StartBreakthrough, label, null, null, refusal);
             return new(GuApertureActionKind.StartBreakthrough, label, null, () =>
             {
@@ -152,6 +153,8 @@ namespace ProjectGu.Interface
                 return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, "the walls are fully nourished; advance the minor stage");
             if (!aperture.CanNourishWalls)
                 return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, $"waiting for usable Rank {state.Rank} essence");
+            if (Cultivation.GuCultivationRules.Refusal(host, Cultivation.GuCultivationOperation.Cultivate, manual: true, aperture) is { } authority)
+                return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, null, authority);
             return new GuApertureAction(GuApertureActionKind.NourishWalls, label, null, () =>
             {
                 if (JobDriver_GuNourishAperture.FindCultivatingAperture(host) != aperture || aperture.CultivationState != state

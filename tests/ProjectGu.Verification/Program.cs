@@ -15,6 +15,12 @@ if (args.Contains("--hunting"))
     return;
 }
 
+if (args.Length >= 2 && args[0] == "--policy-migration-scan")
+{
+    CultivationPolicyChecks.ScanSave(args[1]);
+    return;
+}
+
 if (args.Contains("--aperture-compositor"))
 {
     ApertureInterfaceChecks.VerifyIncrementalComposition();
@@ -25,6 +31,7 @@ const int seedRange = 5760;
 int samples = args.Contains("--focused") ? 64 : seedRange;
 var root = args[0];
 CultivationFoundationChecks.Run(root);
+CultivationPolicyChecks.Run(root);
 ImmortalProductionSettlementChecks.Run();
 AscensionChecks.Run(root);
 ImmortalLandCommandChecks.Run();

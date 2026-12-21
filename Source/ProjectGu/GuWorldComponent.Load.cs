@@ -23,6 +23,8 @@ namespace ProjectGu
         private const int CurrentSchema = 1;
 
         private static readonly ConditionalWeakTable<Game, List<Hediff_Aperture>> loadedApertures = new();
+        // CM-1: every aperture loaded with this game, kept separately so policy migration can read its legacy flags.
+        private static readonly ConditionalWeakTable<Game, List<Hediff_Aperture>> policyMigrationApertures = new();
         private readonly Game game;
         private GuCultivatorPlan store;
         private GuLegacyCultivatorRows legacyRows;
@@ -49,7 +51,16 @@ namespace ProjectGu
 
         internal static void NoteLoadedAperture(Game game, Hediff_Aperture aperture)
         {
-            if (game != null) loadedApertures.GetOrCreateValue(game).Add(aperture);
+            if (game == null) return;
+            loadedApertures.GetOrCreateValue(game).Add(aperture);
+            policyMigrationApertures.GetOrCreateValue(game).Add(aperture);
+        }
+
+        internal static List<Hediff_Aperture> TakePolicyMigrationApertures(Game game)
+        {
+            if (game == null || !policyMigrationApertures.TryGetValue(game, out var apertures)) return new List<Hediff_Aperture>();
+            policyMigrationApertures.Remove(game);
+            return apertures;
         }
 
         internal static GuCultivatorLoadKind ClassifyEnvelope(XmlNode component)
@@ -80,6 +91,7 @@ namespace ProjectGu
             if (Scribe.mode == LoadSaveMode.PostLoadInit && cultivation == null)
             {
                 cultivation = new();
+                cultivation.Policies.MarkMigrationPending();
                 cultivationPaceNoticePending = true;
             }
             if (Scribe.mode == LoadSaveMode.Saving)
@@ -160,6 +172,7 @@ namespace ProjectGu
         {
             componentLoaded = true;
             CompleteLoad();
+            MigrateCultivationPolicies();
             SendCultivationPaceNotice();
         }
 

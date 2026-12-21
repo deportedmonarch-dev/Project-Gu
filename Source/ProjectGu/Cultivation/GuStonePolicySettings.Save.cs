@@ -7,8 +7,11 @@ namespace ProjectGu.Cultivation
 {
     internal sealed partial class GuStonePolicySettings : IExposable
     {
-        private const int CurrentVersion = 1;
+        /// <summary>Schema 2 (CM-1): rows hold only the daily ledger. Schema 1 rows also held preferences, now migrated.</summary>
+        private const int CurrentVersion = 2;
+        private const int LegacyVersion = 1;
         private List<GuStonePolicyRow> rowsToLoad;
+        private int loadedVersion = CurrentVersion;
 
         public void ExposeData()
         {
@@ -19,7 +22,7 @@ namespace ProjectGu.Cultivation
             if (Scribe.mode == LoadSaveMode.Saving)
             {
                 int day = GuStoneAbsorption.Day;
-                var rows = pawns.Values.Where(row => row.Settings != GuPawnStoneSettings.Default || row.Day == day)
+                var rows = pawns.Values.Where(row => row.Day == day && row.Spent > 0)
                     .OrderBy(row => row.PawnId, StringComparer.Ordinal).ToList();
                 if (rows.Count != 0) Scribe_Collections.Look(ref rows, "guCultivationStonePolicyRows", LookMode.Deep);
                 return;
@@ -27,7 +30,9 @@ namespace ProjectGu.Cultivation
 
             if (Scribe.mode == LoadSaveMode.LoadingVars)
             {
-                if (version != CurrentVersion || reserve < 0) throw new InvalidOperationException("Invalid cultivation resource policy save.");
+                if (version is not (CurrentVersion or LegacyVersion) || reserve < 0)
+                    throw new InvalidOperationException("Invalid cultivation resource policy save.");
+                loadedVersion = version;
                 TreasuryReserve = reserve;
             }
             Scribe_Collections.Look(ref rowsToLoad, "guCultivationStonePolicyRows", LookMode.Deep);
@@ -38,7 +43,7 @@ namespace ProjectGu.Cultivation
             int unresolved = 0;
             foreach (var row in rowsToLoad)
             {
-                if (row == null || string.IsNullOrWhiteSpace(row.PawnId) || !row.Settings.IsValid
+                if (row == null || string.IsNullOrWhiteSpace(row.PawnId) || row.LegacySettings is { IsValid: false }
                     || row.Day < -1 || row.Spent < 0)
                     throw new InvalidOperationException("Invalid cultivation resource policy row.");
                 if (!pawnIds.Contains(row.PawnId))
@@ -48,6 +53,8 @@ namespace ProjectGu.Cultivation
                 }
                 if (!pawns.TryAdd(row.PawnId, row))
                     throw new InvalidOperationException("Duplicate cultivation resource policy row.");
+                if (loadedVersion == LegacyVersion && row.LegacySettings is { } legacy) policies.NoteLegacyStone(row.PawnId, legacy);
+                row.LegacySettings = null;
             }
             if (unresolved > 0) Log.Message($"[Project Gu] Dropped {unresolved} cultivation stone policy row(s) for unresolved pawns.");
             rowsToLoad = null;
@@ -57,18 +64,21 @@ namespace ProjectGu.Cultivation
         {
             public void ExposeData()
             {
-                bool allowed = Settings.Allowed, automatic = Settings.Automatic;
-                int budget = Settings.DailyLimit, protect = Settings.ProtectFromSlot;
-                var order = Settings.SpendOrder;
                 Scribe_Values.Look(ref PawnId, "guCultivationPolicyPawn");
+                Scribe_Values.Look(ref Day, "guCultivationLastStoneDay", -1);
+                Scribe_Values.Look(ref Spent, "guCultivationStonesSpent");
+                if (Scribe.mode != LoadSaveMode.LoadingVars) return;
+                // Schema 1 preference keys stay readable for migration; schema 2 never writes them.
+                var defaults = GuPawnStoneSettings.Default;
+                bool allowed = defaults.Allowed, automatic = defaults.Automatic;
+                int budget = defaults.DailyLimit, protect = defaults.ProtectFromSlot;
+                var order = defaults.SpendOrder;
                 Scribe_Values.Look(ref allowed, "guCultivationStoneAllowed", true);
                 Scribe_Values.Look(ref automatic, "guCultivationStoneAutomatic", true);
                 Scribe_Values.Look(ref budget, "guCultivationStoneDailyBudget", -1);
                 Scribe_Values.Look(ref protect, "guCultivationProtectQuality", -1);
                 Scribe_Values.Look(ref order, "guCultivationSpendOrder");
-                Scribe_Values.Look(ref Day, "guCultivationLastStoneDay", -1);
-                Scribe_Values.Look(ref Spent, "guCultivationStonesSpent");
-                if (Scribe.mode == LoadSaveMode.LoadingVars) Settings = new(allowed, automatic, budget, protect, order);
+                LegacySettings = new(allowed, automatic, budget, protect, order);
             }
         }
     }

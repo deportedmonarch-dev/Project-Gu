@@ -15,7 +15,8 @@ namespace ProjectGu.Jobs
         }
 
         internal static bool CanCultivateNow(Pawn pawn, Hediff_Aperture aperture) =>
-            aperture is { AutonomousCultivationAllowed: true } && GuCultivationSchedule.AllowsCultivation(pawn)
+            aperture != null && GuCultivationSchedule.AllowsCultivation(pawn)
+            && GuCultivationRules.Permits(pawn, GuCultivationOperation.Cultivate, aperture: aperture)
             && Hediff_Aperture.InterruptionReason(pawn) == null && pawn.Map.dangerWatcher.DangerRating != StoryDanger.High;
 
         protected override Job TryGiveJob(Pawn pawn)
@@ -23,7 +24,8 @@ namespace ProjectGu.Jobs
             var aperture = GuApertureActions.FindAperture(pawn);
             if (!CanCultivateNow(pawn, aperture) || aperture.HasUnresolvedBreakthrough) return null;
 
-            if (aperture.AutonomousBreakthroughAllowed && JobGiver_GuBreakthrough.AssaultJob is { } assault
+            if (GuCultivationRules.Permits(pawn, GuCultivationOperation.Breakthrough, aperture: aperture)
+                && JobGiver_GuBreakthrough.AssaultJob is { } assault
                 && aperture.AutonomousBreakthroughRefusal() == null)
                 return JobMaker.MakeJob(assault, pawn);
 

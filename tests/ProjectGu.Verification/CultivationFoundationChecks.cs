@@ -296,7 +296,7 @@ internal static class CultivationFoundationChecks
         Scribe_Deep.Look(ref data, "guCultivationProgression");
         Scribe.saver.FinalizeSaving();
         string saved = File.ReadAllText(output);
-        Check(saved.Contains("<guCultivationStonePolicySchema>1</guCultivationStonePolicySchema>", StringComparison.Ordinal)
+        Check(saved.Contains("<guCultivationStonePolicySchema>2</guCultivationStonePolicySchema>", StringComparison.Ordinal)
             && saved.Contains(pawnId, StringComparison.Ordinal)
             && !saved.Contains("Thing_Human2", StringComparison.Ordinal),
             "A default policy with an expired ledger entry occupies no save row");
