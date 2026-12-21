@@ -102,3 +102,29 @@ r4 details:
    - Verify the hashes in `SHA256-SOURCE-COPIES.txt` first.
 4. F1: if it recurs, read the diagnostic. If it stays unexplained, compare with `main` ff666d8 on 5041 in a separate worktree before changing code.
 5. Report the S1 native results to the owner. S2 starts only after owner approval. No install, push or merge.
+
+## Native verification resumed 2026-12-21 (CM1-7; RimWorld 1.7.5041, five DLCs + Society Core)
+
+Test code only (9738ab1); product code unchanged since 4170013. RimWorld access was shared with the owner's Society Core acceptance session (it blocked r6 after the compat cases; r7 ran once it closed).
+
+| Run | Profiles | Result |
+|---|---|---|
+| r5 | CultivatorMigration, AutonomousCultivation, MortalBreakthrough | compat-valid FAIL on the new reconciliation check, which printed the live state (the source of F2); everything else PASS, including stone absorption. |
+| r6 | same, at 9738ab1 | compat-absent, compat-valid and compat-invalid PASS (all stages); AutonomousCultivation bootstrap and exercise PASS; stopped after that by the external session. |
+| r7 | AutonomousCultivation, MortalBreakthrough, at 9738ab1 | MortalBreakthrough PASS (all stages, 4 legacy saves); AutonomousCultivation legacy saves PASS; **exercise FAIL on stone absorption (F1), with the full diagnostic**. |
+
+**F2 resolved: the probe was wrong, the product is right.** The owner save (`owner-abc.rws`, SHA-256 c106cf35…) holds 3 apertures and 3 records: Wonder Thing_Human79 (aperture 106), Isyanov Thing_Human82 (108) and Fiona Thing_Human93 (110, breakthrough on). It was written with `guFoundingPending=True`. In the first ticks after load, `ScenPart_GuClanStart.CompleteFounding` (pre-CM-1) awakens Elder Glau Thing_Human99, creating aperture 112. It also records the unrecorded founders Glau, Disciple Thunder Thing_Human96 and Mortal Worker Boyle Thing_Human102. That accounts for the store count in r2 and the aperture count in r4. The probe now:
+- matches every saved aperture and record to its saved pawn;
+- admits extras only from completing the saved pending founding, exactly for the unrecorded founders, with an aperture only for an unrecorded elder;
+- requires the newly awakened cultivator to follow the mortal default.
+
+r6 results: records 6, apertures 4, 1 policy row. Every pawn's effective settings are identical at migrate, reload1 and reload2, and the save holds one policy store and no legacy permission keys.
+
+**F1 explained: a fixture precondition, not a product defect.** In r7 the diagnostic showed:
+- `interruption=medical rest` and `cultivateNow=False`;
+- the elder wandering for the whole 2,750-tick wait;
+- every absorption gate open: no refusal from the policy or the authority, `autoJob60=GU_AbsorbPrimevalStone`, the 2-stone stack reachable at d=17 and unreserved, schedule allowed, danger none.
+
+`Hediff_Aperture.InterruptionReason` returns "medical rest" when `HealthAIUtility.ShouldSeekMedicalRest`. That rule is unchanged since main ff666d8, and refusing cultivation in that case is correct gameplay. The exercise sets the elder's food and rest but never their health, so a randomly generated elder who needs tending fails the check. That explains r2 and r7 failing, and r4–r6 and 313f182 passing. The exact hediff wasn't captured. Proposed test-only fix, awaiting the owner: make the elder fit before the wait (remove tendable conditions), assert `InterruptionReason == null` as a precondition, and keep the absorption check and budget unchanged. Then rerun AutonomousCultivation once.
+
+Evidence: `~/.projectgu/runs/cm1-s1-native-r5..r7.json`, logs `~/.projectgu/logs/cm1-s1-native-r5..r7.log`, per-stage folders `tests/obj/Priority0-237dd55c…` (r5), `Priority0-1a6063d7…` (r6), `Priority0-62cc41d2…` (r7).
