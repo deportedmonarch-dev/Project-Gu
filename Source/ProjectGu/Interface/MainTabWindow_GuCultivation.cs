@@ -1,0 +1,192 @@
+using System.Collections.Generic;
+using System.Linq;
+using ProjectGu.Cultivation;
+using RimWorld;
+using UnityEngine;
+using Verse;
+
+namespace ProjectGu.Interface
+{
+    /// <summary>
+    /// CM-1 S2 (CM1-3): the Cultivation main tab. A native pawn table of every player cultivator with shared policies,
+    /// individual settings, filters, collective changes and the treasury reserve. All changes go through
+    /// <see cref="GuCultivationBulk"/> and the existing feeding and treasury settings; the rules service still decides every
+    /// action when it is attempted.
+    /// </summary>
+    public sealed class MainTabWindow_GuCultivation : MainTabWindow_PawnTable
+    {
+        private const float ToolbarHeight = 32f;
+        private const float Gap = 8f;
+        private readonly QuickSearchWidget search = new();
+        private int seenVersion = -1;
+        private string reserveBuffer;
+        private int reserveBufferValue = -1;
+
+        protected override PawnTableDef PawnTableDef => DefDatabase<PawnTableDef>.GetNamed("GU_Cultivation");
+        protected override float ExtraTopSpace => ToolbarHeight + Gap;
+        protected override float ExtraBottomSpace => 40f;
+        protected override IEnumerable<Pawn> Pawns => GuCultivationTable.ShownPawns();
+
+        public override Vector2 RequestedTabSize
+        {
+            get
+            {
+                var size = base.RequestedTabSize;
+                // Room for the toolbar and the empty-state text even with no rows.
+                return new Vector2(Mathf.Max(size.x, 1100f), Mathf.Max(size.y, 220f));
+            }
+        }
+
+        public override void PostOpen()
+        {
+            GuCultivationTable.MarkDirty();
+            GuCultivationTable.RefreshIfDue();
+            seenVersion = GuCultivationTable.Version;
+            base.PostOpen();
+        }
+
+        public override void DoWindowContents(Rect rect)
+        {
+            GuCultivationTable.RefreshIfDue();
+            if (GuCultivationTable.Version != seenVersion)
+            {
+                seenVersion = GuCultivationTable.Version;
+                SetDirty();
+            }
+            DoToolbar(new Rect(rect.x, rect.y, rect.width, ToolbarHeight));
+            if (!GuCultivationTable.AllRows.Any())
+            {
+                using (new TextBlock(GameFont.Small, TextAnchor.MiddleCenter, Color.gray))
+                    Widgets.Label(new Rect(rect.x, rect.y + ExtraTopSpace, rect.width, rect.height - ExtraTopSpace - ExtraBottomSpace),
+                        "No cultivators yet. Colonists appear here once their aperture opens at awakening, and stay after ascension as immortals.");
+            }
+            else if (!GuCultivationTable.ShownRows().Any())
+            {
+                using (new TextBlock(GameFont.Small, TextAnchor.MiddleCenter, Color.gray))
+                    Widgets.Label(new Rect(rect.x, rect.y + ExtraTopSpace, rect.width, 60f), "No cultivator matches the current filters.");
+            }
+            else base.DoWindowContents(rect);
+            DoFooter(new Rect(rect.x, rect.yMax - ExtraBottomSpace + 8f, rect.width, ExtraBottomSpace - 8f));
+        }
+
+        private void DoToolbar(Rect bar)
+        {
+            var all = GuCultivationTable.AllRows;
+            int mortals = all.Count(row => row.IsMortal);
+            int attention = all.Count(row => row.NeedsAttention);
+            float x = bar.x;
+
+            string filter = GuCultivationTable.Filter switch
+            {
+                GuCultivationFilter.Mortal => $"Mortals ({mortals})",
+                GuCultivationFilter.Immortal => $"Immortals ({all.Count - mortals})",
+                _ => $"All cultivators ({all.Count})"
+            };
+            Rect filterRect = new(x, bar.y, 200f, bar.height);
+            if (Widgets.ButtonText(filterRect, filter))
+                Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
+                {
+                    new($"All cultivators ({all.Count})", () => SetFilter(GuCultivationFilter.All)),
+                    new($"Mortals ({mortals})", () => SetFilter(GuCultivationFilter.Mortal)),
+                    new($"Immortals ({all.Count - mortals})", () => SetFilter(GuCultivationFilter.Immortal))
+                }));
+            TooltipHandler.TipRegion(filterRect, "Show all cultivators, only mortals (who use policies, stones and breakthroughs) or only immortals.");
+            x = filterRect.xMax + Gap;
+
+            Rect attentionRect = new(x, bar.y, 190f, bar.height);
+            bool only = GuCultivationTable.AttentionOnly;
+            Widgets.CheckboxLabeled(attentionRect, $"Needs attention ({attention})", ref only);
+            if (only != GuCultivationTable.AttentionOnly) { GuCultivationTable.AttentionOnly = only; SetDirty(); }
+            TooltipHandler.TipRegion(attentionRect, AttentionTip(all));
+            x = attentionRect.xMax + Gap * 2f;
+
+            Rect searchRect = new(x, bar.y + (bar.height - 24f) / 2f, 200f, 24f);
+            void Changed() { GuCultivationTable.Search = search.filter.Text ?? ""; SetDirty(); }
+            search.OnGUI(searchRect, Changed, Changed);
+            TooltipHandler.TipRegion(searchRect, "Filter by cultivator name or policy name.");
+
+            float right = bar.xMax;
+            right = DoTreasury(bar, right);
+            Rect assignRect = new(right - 220f - Gap, bar.y, 220f, bar.height);
+            if (Widgets.ButtonText(assignRect, "Assign policy to…")) AssignMenu();
+            TooltipHandler.TipRegion(assignRect, "Assign one shared policy to every mortal cultivator shown, or to the colonists selected on the map. "
+                + "Individual settings are kept. Cultivators you cannot direct now are skipped and listed.");
+        }
+
+        private float DoTreasury(Rect bar, float right)
+        {
+            var stones = GuStoneAbsorption.Settings;
+            if (stones == null) return right;
+            Rect plus = new(right - 28f, bar.y + 2f, 28f, bar.height - 4f);
+            Rect field = new(plus.x - 64f, bar.y + 4f, 60f, bar.height - 8f);
+            Rect minus = new(field.x - 32f, bar.y + 2f, 28f, bar.height - 4f);
+            Rect label = new(minus.x - 250f, bar.y, 246f, bar.height);
+            int reserve = stones.TreasuryReserve;
+            using (new TextBlock(TextAnchor.MiddleRight))
+                Widgets.Label(label, $"Treasury reserve (stock {GuCultivationTable.TreasuryStock})");
+            int step = Event.current.shift ? 10 : 1;
+            if (Widgets.ButtonText(minus, "−")) reserve = Mathf.Max(0, reserve - step);
+            if (Widgets.ButtonText(plus, "+")) reserve += step;
+            if (reserveBufferValue != reserve) { reserveBuffer = reserve.ToString(); reserveBufferValue = reserve; }
+            Widgets.TextFieldNumeric(field, ref reserve, ref reserveBuffer, 0, 1000000);
+            if (reserve != stones.TreasuryReserve)
+            {
+                stones.TreasuryReserve = reserve;
+                reserveBufferValue = reserve;
+                GuCultivationTable.MarkDirty();
+            }
+            TooltipHandler.TipRegion(new Rect(label.x, bar.y, plus.xMax - label.x, bar.height),
+                $"Primeval stones kept back from automatic use: cultivators never absorb stones that would bring the colony's stock below "
+                + $"{stones.TreasuryReserve}. Manual orders are not limited. Current stock on your home maps: {GuCultivationTable.TreasuryStock}.\n\nShift-click − or + to change by 10.");
+            return label.x;
+        }
+
+        private void DoFooter(Rect rect)
+        {
+            var all = GuCultivationTable.AllRows;
+            int mortals = all.Count(row => row.IsMortal);
+            using (new TextBlock(GameFont.Small, TextAnchor.MiddleLeft, Color.gray))
+                Widgets.Label(new Rect(rect.x, rect.y, 420f, rect.height),
+                    $"{all.Count} cultivators: {mortals} mortal, {all.Count - mortals} immortal · {all.Count(row => row.NeedsAttention)} need attention");
+            if (GuCultivationTable.LastResult is not { } result) return;
+            Rect line = new(rect.x + 430f, rect.y, rect.width - 430f, rect.height);
+            using (new TextBlock(GameFont.Small, TextAnchor.MiddleLeft, result.Skipped.Count > 0 ? PawnColumnWorker_GuCultivation.Warning : Color.white))
+                Widgets.Label(line, result.Summary.Truncate(line.width));
+            TooltipHandler.TipRegion(line, result.Tooltip);
+        }
+
+        private void SetFilter(GuCultivationFilter filter)
+        {
+            GuCultivationTable.Filter = filter;
+            SetDirty();
+        }
+
+        private static string AttentionTip(IReadOnlyList<GuCultivatorRow> rows)
+        {
+            var lines = rows.Where(row => row.NeedsAttention).Select(row => $"{row.Pawn.LabelShortCap}: {string.Join("; ", row.Attention)}").ToList();
+            return "Show only cultivators with something you can act on: Gu going hungry, a breakthrough ready but not permitted, "
+                + "or idle Cultivate time with no essence source." + (lines.Count > 0 ? "\n\n" + string.Join("\n", lines) : "\n\nNothing needs attention.");
+        }
+
+        private static void AssignMenu()
+        {
+            var policies = GuCultivationTable.Policies;
+            if (policies == null || policies.MigrationPending) return;
+            var shown = GuCultivationTable.ShownRows().Select(row => row.Target).ToList();
+            var selected = Find.Selector.SelectedPawns.Select(GuCultivationTable.Row).Where(row => row != null).Select(row => row.Target).ToList();
+            var options = new List<FloatMenuOption>();
+            foreach (var policy in policies.PoliciesIn(GuPolicyCategory.Mortal).OrderBy(p => p != policies.DefaultFor(GuPolicyCategory.Mortal)).ThenBy(p => p.Label))
+            {
+                var chosen = policy;
+                int shownMortals = shown.Count(target => target.Category == GuPolicyCategory.Mortal);
+                options.Add(new FloatMenuOption($"\"{policy.Label}\" → {shownMortals} shown mortal cultivators",
+                    () => PawnColumnWorker_GuCultivation.Report(GuCultivationBulk.AssignPolicy(policies, shown, chosen), bulk: true)));
+                if (selected.Count > 0)
+                    options.Add(new FloatMenuOption($"\"{policy.Label}\" → {selected.Count} selected on the map",
+                        () => PawnColumnWorker_GuCultivation.Report(GuCultivationBulk.AssignPolicy(policies, selected, chosen), bulk: true)));
+            }
+            options.Add(new FloatMenuOption("Manage policies…", () => Find.WindowStack.Add(new Dialog_GuCultivationPolicies(null))));
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+    }
+}

@@ -201,6 +201,16 @@ namespace ProjectGu.Cultivation
             Compact(row);
         }
 
+        /// <summary>Returns only the given fields to the assigned policy; other overrides stay (CM-1 S2 bulk "follow policy").</summary>
+        internal bool ClearOverrides(string pawnId, GuPolicyField fields)
+        {
+            if (!assignments.TryGetValue(pawnId ?? "", out var row) || (row.OverrideMask & fields) == 0) return false;
+            row.OverrideMask &= ~fields;
+            if (row.OverrideMask == GuPolicyField.None) row.Overrides = GuMortalCultivationSettings.Default;
+            Compact(row);
+            return true;
+        }
+
         internal GuCultivationPolicy Create(GuPolicyCategory category, string label, GuCultivationPolicy copyFrom = null)
         {
             if (!Enum.IsDefined(category) || string.IsNullOrWhiteSpace(label)) throw new ArgumentException("Invalid cultivation policy.");

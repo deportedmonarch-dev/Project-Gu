@@ -1,0 +1,377 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ProjectGu.Combat;
+using ProjectGu.Cultivation;
+using ProjectGu.Domain;
+using ProjectGu.Immortal;
+using ProjectGu.Jobs;
+using RimWorld;
+using RimWorld.Planet;
+using UnityEngine;
+using Verse;
+
+namespace ProjectGu.Interface
+{
+    /// <summary>Which cultivators the Cultivation tab lists.</summary>
+    internal enum GuCultivationFilter { All, Mortal, Immortal }
+
+    /// <summary>
+    /// One cultivator's row in the Cultivation tab: a read-only snapshot of authoritative aperture, policy, ledger, registry and
+    /// job state. Rebuilt about once a second while the tab is open and immediately after every change; never saved.
+    /// </summary>
+    internal sealed class GuCultivatorRow
+    {
+        internal Pawn Pawn;
+        internal string PawnId;
+        internal GuPolicyCategory Category;
+        internal Hediff_Aperture Aperture;
+        internal GuImmortalEnvironmentRecord Land;
+        /// <summary>Why the player cannot change this cultivator's settings now, or null.</summary>
+        internal string ManageRefusal;
+
+        internal int Rank;
+        internal int Stage;
+        internal string RealmLabel;
+        internal int RealmSort;
+
+        internal double Essence;
+        internal double Capacity;
+        internal decimal Beads;
+        internal string EssenceTip;
+
+        internal float Progress;
+        internal string ProgressLabel;
+        internal string ProgressTip;
+        internal float ProgressSort;
+        internal bool ProgressHighlight;
+
+        internal string Activity;
+        internal string ActivityTip;
+        internal bool Idle;
+
+        internal GuCultivationPolicy Policy;
+        internal GuPolicyField Overrides;
+        internal GuMortalCultivationSettings Settings;
+        internal GuMortalCultivationSettings PolicySettings;
+        internal int StonesToday;
+
+        internal int GuTotal;
+        internal int GuHungry;
+        internal GuNourishmentLevel GuWorst;
+        internal string GuTip;
+        internal bool AutoFeed;
+
+        internal readonly List<string> Attention = new();
+
+        internal bool IsMortal => Category == GuPolicyCategory.Mortal;
+        internal bool NeedsAttention => Attention.Count > 0;
+        internal GuBulkTarget Target => new(PawnId, Pawn.LabelShortCap, Category, ManageRefusal);
+    }
+
+    /// <summary>
+    /// The Cultivation tab's cached rows and view state (filters and the last change summary; session only, never saved).
+    /// Rows are rebuilt at most once a second while the tab is drawn, or at once after a change. Work is bounded by the number
+    /// of player cultivators and their own Gu: nothing scans maps or all pawns every frame.
+    /// </summary>
+    internal static class GuCultivationTable
+    {
+        private const float RefreshSeconds = 1f;
+        private static readonly Dictionary<Pawn, GuCultivatorRow> rows = new();
+        private static readonly List<GuCultivatorRow> ordered = new();
+        private static readonly List<Thing_GuDormantProjection> held = new();
+        private static float refreshedAt = -10f;
+        private static Game game;
+
+        internal static GuCultivationFilter Filter = GuCultivationFilter.All;
+        internal static bool AttentionOnly;
+        internal static string Search = "";
+        internal static GuBulkResult LastResult;
+        internal static int Version { get; private set; }
+        internal static int TreasuryStock { get; private set; }
+
+        internal static GuCultivationPolicies Policies => Current.Game?.GetComponent<GuWorldComponent>()?.Cultivation?.Policies;
+        internal static IReadOnlyList<GuCultivatorRow> AllRows => ordered;
+
+        internal static void MarkDirty() => refreshedAt = -10f;
+
+        internal static GuCultivatorRow Row(Pawn pawn)
+        {
+            RefreshIfDue();
+            return pawn != null && rows.TryGetValue(pawn, out var row) ? row : null;
+        }
+
+        /// <summary>The rows the current filters show, in no particular order (the pawn table sorts them).</summary>
+        internal static IEnumerable<Pawn> ShownPawns()
+        {
+            RefreshIfDue();
+            foreach (var row in ordered)
+                if (Shown(row)) yield return row.Pawn;
+        }
+
+        internal static bool Shown(GuCultivatorRow row) =>
+            (Filter == GuCultivationFilter.All || (Filter == GuCultivationFilter.Mortal) == row.IsMortal)
+            && (!AttentionOnly || row.NeedsAttention)
+            && (string.IsNullOrEmpty(Search) || row.Pawn.LabelShort.IndexOf(Search, StringComparison.OrdinalIgnoreCase) >= 0
+                || (row.Policy?.Label.IndexOf(Search, StringComparison.OrdinalIgnoreCase) ?? -1) >= 0);
+
+        internal static IEnumerable<GuCultivatorRow> ShownRows()
+        {
+            RefreshIfDue();
+            return ordered.Where(Shown);
+        }
+
+        internal static void RefreshIfDue()
+        {
+            float now = Time.realtimeSinceStartup;
+            if (game == Current.Game && now - refreshedAt < RefreshSeconds) return;
+            refreshedAt = now;
+            game = Current.Game;
+            Refresh();
+        }
+
+        private static void Refresh()
+        {
+            Version++;
+            rows.Clear();
+            ordered.Clear();
+            if (Current.Game == null) return;
+            var policies = Policies;
+            var registry = Current.Game.GetComponent<GuIndividualRegistry>();
+            var stones = GuStoneAbsorption.Settings;
+            var lands = GuImmortalEnvironments.Instance;
+            int day = GuStoneAbsorption.Day;
+            foreach (var pawn in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_FreeColonists)
+            {
+                if (pawn?.health?.hediffSet == null) continue;
+                var aperture = GuApertureActions.FindAperture(pawn);
+                var land = aperture == null ? lands?.FindOwnedBy(pawn) as GuImmortalEnvironmentRecord : null;
+                if (aperture == null && (land == null || GuIndividualRegistry.ImmortalManager(land) != pawn)) continue;
+                var row = new GuCultivatorRow { Pawn = pawn, PawnId = pawn.GetUniqueLoadID(), Aperture = aperture, Land = land };
+                row.Category = aperture != null ? GuPolicyCategory.Mortal : GuPolicyCategory.Immortal;
+                row.ManageRefusal = ManageRefusal(pawn, aperture, land, policies);
+                if (aperture != null) ReadMortal(row, policies, stones, day);
+                else ReadImmortal(row, policies);
+                ReadActivity(row);
+                if (registry != null) ReadGu(row, registry);
+                row.AutoFeed = Sustenance.GuSustenanceComponent.Instance?.AutoTendEnabled(pawn) == true;
+                if (row.GuHungry > 0 && !row.AutoFeed) row.Attention.Add("Gu are hungry and automatic feeding is off");
+                else if (row.GuWorst >= GuNourishmentLevel.Starving) row.Attention.Add("a Gu is starving: its cultivator has no suitable food");
+                rows[pawn] = row;
+                ordered.Add(row);
+            }
+            TreasuryStock = CountTreasury();
+        }
+
+        private static string ManageRefusal(Pawn pawn, Hediff_Aperture aperture, GuImmortalEnvironmentRecord land, GuCultivationPolicies policies)
+        {
+            if (policies == null || policies.MigrationPending) return "cultivation settings are still loading";
+            bool manageable = aperture != null ? GuApertureActions.CanManage(pawn, aperture) : GuApertureActions.CanManageImmortal(pawn, land);
+            if (manageable) return null;
+            if (!pawn.Spawned) return "away from your maps";
+            if (pawn.InMentalState) return "in a mental break";
+            return "not under your direct control";
+        }
+
+        private static void ReadMortal(GuCultivatorRow row, GuCultivationPolicies policies, GuStonePolicySettings stones, int day)
+        {
+            var aperture = row.Aperture;
+            row.Rank = aperture.Rank;
+            row.Stage = (int)aperture.CultivationState.Stage;
+            row.RealmLabel = $"Rank {row.Rank} {StageLabel(row.Rank, row.Stage)}";
+            row.RealmSort = row.Rank * 4 + row.Stage;
+            row.Essence = aperture.PrimevalEssence.TotalUnits / (double)IGuEssenceStock.UnitsPerEssence;
+            row.Capacity = aperture.MaxEssence;
+            row.EssenceTip = $"{row.Essence:0.##} / {row.Capacity:0} primeval essence\nNatural recovery: {aperture.RegenerationPerHour:0.#} per hour.";
+            row.Settings = aperture.CultivationSettings;
+            if (policies != null)
+            {
+                row.Policy = policies.PolicyFor(row.PawnId, GuPolicyCategory.Mortal);
+                row.Overrides = policies.OverridesFor(row.PawnId);
+                row.PolicySettings = row.Policy?.Mortal ?? GuMortalCultivationSettings.Default;
+            }
+            row.StonesToday = stones?.SpentToday(row.PawnId, day) ?? 0;
+            ReadProgress(row, aperture);
+        }
+
+        private static void ReadProgress(GuCultivatorRow row, Hediff_Aperture aperture)
+        {
+            bool peak = aperture.CultivationState.AtPeak;
+            double required = aperture.WallNourishmentRequired;
+            float walls = PrimevalSeaLayout.WallArc(aperture.WallNourishment, required);
+            if (aperture.Breakthrough is { Status: not GuCultivationSessionStatus.Resolved } session)
+            {
+                row.Progress = Mathf.Clamp01((float)(session.Progress / session.RequiredProgress));
+                bool paused = session.Status == GuCultivationSessionStatus.Paused;
+                row.ProgressLabel = paused ? $"Assault paused {row.Progress:P0}" : $"Assault {row.Progress:P0}";
+                row.ProgressTip = $"Assaulting the Rank {row.Rank + 1} wall: cracks {row.Progress:P0}." + (paused ? $"\nPaused: {session.Reason}." : "");
+                row.ProgressSort = 3f + row.Progress;
+                row.ProgressHighlight = true;
+                return;
+            }
+            if (!peak)
+            {
+                string next = StageLabel(row.Rank, row.Stage + 1);
+                row.Progress = walls;
+                row.ProgressLabel = aperture.CanAdvanceMinorStage ? $"Ready: {next}" : $"Walls {walls:P0}";
+                row.ProgressTip = $"{aperture.WallNourishment:0.##} / {required:0.##} wall nourishment toward {next} Stage ({walls:P0})."
+                    + (aperture.CanAdvanceMinorStage ? "\nThe walls are fully nourished: the cultivator can advance." : "");
+                row.ProgressSort = walls;
+                row.ProgressHighlight = aperture.CanAdvanceMinorStage;
+                return;
+            }
+            if (row.Rank >= GuPrimevalStock.RankCount)
+            {
+                row.Progress = 1f;
+                row.ProgressLabel = "Rank 5 Peak";
+                row.ProgressTip = "The final mortal rank. Ascension to immortality is never automatic: it needs a direct order from the Aperture tab.";
+                row.ProgressSort = 2.5f;
+                return;
+            }
+            row.Progress = walls;
+            string refusal = aperture.BreakthroughRefusal();
+            row.ProgressSort = 1f + walls;
+            if (refusal == null)
+            {
+                row.ProgressLabel = "Breakthrough ready";
+                row.ProgressHighlight = true;
+                row.ProgressTip = $"Ready to assault the Rank {row.Rank + 1} wall (wall nourishment {walls:P0}).";
+                if (!row.Settings.Breakthrough)
+                {
+                    row.ProgressTip += "\nAutonomous breakthroughs are off for this cultivator: allow them, or order the attempt from the Aperture tab.";
+                    row.Attention.Add("breakthrough ready but not permitted");
+                }
+            }
+            else
+            {
+                row.ProgressLabel = $"Rank wall {walls:P0}";
+                row.ProgressTip = $"Rank {row.Rank + 1} wall nourishment {walls:P0}.\nNot ready to break through: {refusal}";
+            }
+        }
+
+        private static void ReadImmortal(GuCultivatorRow row, GuCultivationPolicies policies)
+        {
+            var land = row.Land;
+            row.Rank = GuImmortalEssenceProduction.GreenGrape.Rank;
+            row.RealmLabel = $"Immortal · Rank {row.Rank}";
+            row.RealmSort = 100;
+            if (land.EssenceProduction is { } essence) row.Beads = GuImmortalBeads.BeadsOf(essence.TotalUnits);
+            row.EssenceTip = $"Immortal essence: {GuImmortalBeads.Describe(row.Beads)} (as of the last settlement).\n"
+                + "Immortals do not use primeval essence, walls or stones.";
+            row.ProgressLabel = "Blessed land";
+            row.ProgressTip = GuImmortalLandPanel.State(land);
+            row.ProgressSort = 10f;
+            if (policies != null) row.Policy = policies.PolicyFor(row.PawnId, GuPolicyCategory.Immortal);
+        }
+
+        private static void ReadActivity(GuCultivatorRow row)
+        {
+            var pawn = row.Pawn;
+            var driver = pawn.jobs?.curDriver;
+            if (!pawn.Spawned)
+            {
+                row.Activity = pawn.GetCaravan() != null ? "Travelling with a caravan" : "Away from your maps";
+                return;
+            }
+            if (pawn.InMentalState)
+            {
+                row.Activity = "Mental break";
+                row.ActivityTip = pawn.MentalStateDef?.LabelCap;
+                return;
+            }
+            string label = driver switch
+            {
+                JobDriver_GuNourishAperture => row.Aperture?.CultivationState.AtPeak == true ? "Nourishing the rank wall" : "Cultivating: nourishing walls",
+                JobDriver_GuAbsorbPrimevalStone => "Absorbing a primeval stone",
+                JobDriver_GuBreakthrough => $"Assaulting the Rank {row.Rank + 1} wall",
+                JobDriver_GuChannelAbility => "Channeling a cultivation technique",
+                JobDriver_GuRefineMortalGu => "Enforcing will over a Gu",
+                JobDriver_GuFeedGu => "Feeding Gu",
+                JobDriver_GuAscension => "Ascending",
+                _ => null
+            };
+            if (label != null)
+            {
+                row.Activity = label;
+                return;
+            }
+            if (row.Aperture != null && pawn.timetable != null && GuCultivationSchedule.IsCultivate(pawn.timetable.CurrentAssignment))
+            {
+                string reason = IdleReason(row);
+                if (reason != null)
+                {
+                    row.Idle = true;
+                    row.Activity = "Not cultivating: " + reason;
+                    row.ActivityTip = "It is Cultivate time in this cultivator's schedule, but they cannot cultivate now: " + reason + ".";
+                    if (reason.StartsWith("no essence", StringComparison.Ordinal)) row.Attention.Add("idle in Cultivate time: " + reason);
+                    return;
+                }
+            }
+            row.Activity = driver?.GetReport()?.CapitalizeFirst() ?? "Idle";
+        }
+
+        /// <summary>Why a mortal in Cultivate time is not cultivating, in the order the job giver checks. Cheap: no searches.</summary>
+        private static string IdleReason(GuCultivatorRow row)
+        {
+            var pawn = row.Pawn;
+            var aperture = row.Aperture;
+            if (Hediff_Aperture.InterruptionReason(pawn) is { } interruption) return interruption;
+            if (GuCultivationRules.Refusal(pawn, GuCultivationOperation.Cultivate, aperture: aperture) is { } refusal) return refusal;
+            if (pawn.Map?.dangerWatcher.DangerRating == StoryDanger.High) return "danger nearby";
+            if (aperture.CanAdvanceMinorStage || aperture.CanNourishWalls || aperture.HasUnresolvedBreakthrough) return null;
+            if (aperture.WallNourishmentRequired <= 0) return null;
+            string stones = GuStoneAbsorption.PawnRefusal(pawn, manual: false)
+                ?? (GuStoneAbsorption.CanDrawFromReserve(pawn.Map, carried: false) ? null : "the treasury reserve holds the remaining stones");
+            return stones == null ? null : "no essence to nourish the walls; stones: " + stones;
+        }
+
+        private static void ReadGu(GuCultivatorRow row, GuIndividualRegistry registry)
+        {
+            var records = new List<GuRecord>();
+            if (row.Aperture != null) records.AddRange(registry.ApertureOccupants(row.Aperture));
+            else records.AddRange(registry.ImmortalApertureOccupants(row.Land));
+            GuApertureActions.CollectDormant(row.Pawn, held, null);
+            foreach (var thing in held)
+                if (registry.Resolve(thing) is { } record && registry.IsRecognizedByCultivator(record, row.Pawn) && !records.Contains(record))
+                    records.Add(record);
+            held.Clear();
+            row.GuTotal = records.Count;
+            var hungry = new List<string>();
+            foreach (var record in records)
+            {
+                var snapshot = Sustenance.GuSustenance.Snapshot(registry, record);
+                if (!snapshot.Simulated) continue;
+                if (snapshot.Level > row.GuWorst) row.GuWorst = snapshot.Level;
+                if (snapshot.Level < GuNourishmentLevel.Hungry) continue;
+                row.GuHungry++;
+                string state = snapshot.Level switch
+                {
+                    GuNourishmentLevel.Hungry => $"hungry, starving in {snapshot.TicksUntilStarving.ToStringTicksToPeriod()}",
+                    GuNourishmentLevel.Starving => $"starving, weakened in {snapshot.TicksUntilImpaired.ToStringTicksToPeriod()}",
+                    _ => $"withering, dies in {snapshot.TicksUntilDeath.ToStringTicksToPeriod()}"
+                };
+                hungry.Add($"  {record.Species?.LabelCap.ToString() ?? record.SpeciesDefName}: {state}");
+            }
+            row.GuTip = records.Count == 0 ? "This cultivator keeps no Gu."
+                : $"{records.Count} Gu in this cultivator's aperture or inventory."
+                  + (hungry.Count == 0 ? "\nAll are fed." : "\nNeeding food:\n" + string.Join("\n", hungry));
+        }
+
+        internal static string StageLabel(int rank, int stage) =>
+            GuApertureRankDef.ForRank(rank)?.Stage(stage)?.label?.CapitalizeFirst() ?? ((RankOneStage)Math.Clamp(stage, 0, 3)).ToString();
+
+        private static int CountTreasury()
+        {
+            var def = GuStoneAbsorption.StoneDef;
+            if (def == null) return 0;
+            int total = 0;
+            foreach (var map in Find.Maps)
+            {
+                if (!map.IsPlayerHome) continue;
+                foreach (var stack in map.listerThings.ThingsOfDef(def))
+                    if (stack.Faction == null || stack.Faction == Faction.OfPlayer) total += stack.stackCount;
+            }
+            return total;
+        }
+    }
+}

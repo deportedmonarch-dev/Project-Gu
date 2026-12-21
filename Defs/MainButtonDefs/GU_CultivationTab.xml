@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- CM-1 S2 (CM1-3): colony cultivation management. -->
+  <MainButtonDef>
+    <defName>GU_Cultivation</defName>
+    <label>cultivation</label>
+    <description>Manage every cultivator in one place: realm, essence, progress, current activity, shared cultivation policies, individual settings, primeval stones and Gu upkeep.</description>
+    <tabWindowClass>ProjectGu.Interface.MainTabWindow_GuCultivation</tabWindowClass>
+    <order>35</order>
+    <canBeTutorDenied>false</canBeTutorDenied>
+  </MainButtonDef>
+
+  <PawnTableDef>
+    <defName>GU_Cultivation</defName>
+    <workerClass>PawnTable_PlayerPawns</workerClass>
+    <columns>
+      <li>LabelShortWithIcon</li>
+      <li>GU_CultivationRealm</li>
+      <li>GU_CultivationEssence</li>
+      <li>GU_CultivationProgress</li>
+      <li>GU_CultivationActivity</li>
+      <li>GapTiny</li>
+      <li>GU_CultivationPolicy</li>
+      <li>GU_CultivationOverrides</li>
+      <li>GU_CultivationCultivate</li>
+      <li>GU_CultivationStoneUse</li>
+      <li>GU_CultivationBreakthrough</li>
+      <li>GU_CultivationRareAids</li>
+      <li>GU_CultivationStones</li>
+      <li>GapTiny</li>
+      <li>GU_CultivationGuUpkeep</li>
+      <li>GU_CultivationAutoFeed</li>
+      <li>RemainingSpace</li>
+    </columns>
+  </PawnTableDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationRealm</defName>
+    <label>realm</label>
+    <headerTip>Mortal rank and minor stage, or immortal.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuRealm</workerClass>
+    <sortable>true</sortable>
+    <width>140</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationEssence</defName>
+    <label>essence</label>
+    <headerTip>Primeval essence in the aperture against its capacity, or an immortal's essence beads.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuEssence</workerClass>
+    <sortable>true</sortable>
+    <width>120</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationProgress</defName>
+    <label>progress</label>
+    <headerTip>Wall nourishment toward the next minor stage, breakthrough readiness, or the assault in progress.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuProgress</workerClass>
+    <sortable>true</sortable>
+    <width>150</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationActivity</defName>
+    <label>activity</label>
+    <headerTip>What the cultivator is doing now, or why they are not cultivating during Cultivate time.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuActivity</workerClass>
+    <sortable>true</sortable>
+    <width>250</width>
+    <widthPriority>10</widthPriority>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationPolicy</defName>
+    <label>policy</label>
+    <headerTip>The shared cultivation policy this mortal follows. * marks a cultivator who also has individual settings.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuPolicy</workerClass>
+    <sortable>true</sortable>
+    <width>170</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationOverrides</defName>
+    <label>individual</label>
+    <headerTip>Settings that apply to this cultivator only and differ from their policy. Click to return them to the policy.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuOverrides</workerClass>
+    <sortable>true</sortable>
+    <width>90</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationCultivate</defName>
+    <label>cultivate</label>
+    <headerTip>Cultivate on their own: nourish the aperture walls and advance minor stages.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuCultivatePermission</workerClass>
+    <sortable>true</sortable>
+    <width>66</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationStoneUse</defName>
+    <label>stones</label>
+    <headerTip>Absorb primeval stones on their own when essence is low, within the daily limit and never below the treasury reserve.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuStonePermission</workerClass>
+    <sortable>true</sortable>
+    <width>56</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationBreakthrough</defName>
+    <label>breakthrough</label>
+    <headerTip>Attempt rank breakthroughs on their own when ready at Peak. Ascension from Rank 5 always needs a direct order.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuBreakthroughPermission</workerClass>
+    <sortable>true</sortable>
+    <width>92</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationRareAids</defName>
+    <label>rare aids</label>
+    <headerTip>Use rare cultivation aids on their own.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuRareAidsPermission</workerClass>
+    <sortable>true</sortable>
+    <width>66</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationStones</defName>
+    <label>stones today</label>
+    <headerTip>Primeval stones absorbed today against the daily limit. Click a cell to set an individual limit.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuStones</workerClass>
+    <sortable>true</sortable>
+    <width>90</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationGuUpkeep</defName>
+    <label>Gu upkeep</label>
+    <headerTip>The cultivator's Gu, in the aperture or inventory, and how many need food.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuUpkeep</workerClass>
+    <sortable>true</sortable>
+    <width>120</width>
+  </PawnColumnDef>
+
+  <PawnColumnDef>
+    <defName>GU_CultivationAutoFeed</defName>
+    <label>auto-feed</label>
+    <headerTip>Whether the cultivator feeds their own hungry Gu automatically.</headerTip>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuAutoFeed</workerClass>
+    <sortable>true</sortable>
+    <width>70</width>
+  </PawnColumnDef>
+
+</Defs>

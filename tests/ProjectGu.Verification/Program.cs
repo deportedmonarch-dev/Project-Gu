@@ -32,6 +32,7 @@ int samples = args.Contains("--focused") ? 64 : seedRange;
 var root = args[0];
 CultivationFoundationChecks.Run(root);
 CultivationPolicyChecks.Run(root);
+CultivationTabChecks.Run(root);
 ImmortalProductionSettlementChecks.Run();
 AscensionChecks.Run(root);
 ImmortalLandCommandChecks.Run();
