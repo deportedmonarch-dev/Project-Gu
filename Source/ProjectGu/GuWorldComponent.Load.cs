@@ -25,6 +25,9 @@ namespace ProjectGu
         private static readonly ConditionalWeakTable<Game, List<Hediff_Aperture>> loadedApertures = new();
         // CM-1: every aperture loaded with this game, kept separately so policy migration can read its legacy flags.
         private static readonly ConditionalWeakTable<Game, List<Hediff_Aperture>> policyMigrationApertures = new();
+        // Games whose save contained this component: set when its Scribe load begins, before any of its data is read. A game
+        // absent from this table never had Project GU data, as opposed to data that failed to load (which stays blocked).
+        private static readonly ConditionalWeakTable<Game, object> gamesWithSavedComponent = new();
         private readonly Game game;
         private GuCultivatorPlan store;
         private GuLegacyCultivatorRows legacyRows;
@@ -86,6 +89,7 @@ namespace ProjectGu
         public override void ExposeData()
         {
             base.ExposeData();
+            if (Scribe.mode == LoadSaveMode.LoadingVars && game != null) gamesWithSavedComponent.AddOrUpdate(game, game);
             Scribe_Values.Look(ref cultivationWorkMigrated, "guCultivationWorkMigrated");
             Scribe_Deep.Look(ref cultivation, "guCultivationProgression");
             if (Scribe.mode == LoadSaveMode.PostLoadInit && cultivation == null)
@@ -170,10 +174,33 @@ namespace ProjectGu
 
         public override void LoadedGame()
         {
+            AdoptAbsentSaveData();
             componentLoaded = true;
             CompleteLoad();
             MigrateCultivationPolicies();
             SendCultivationPaceNotice();
+        }
+
+        /// <summary>
+        /// A save made without Project GU has no node for this component, so the engine creates it fresh (FillComponents) and
+        /// never calls ExposeData; the identity store would otherwise fail its PostLoadInit guard and block every save. Only
+        /// when the save provably contained no Project GU component does this start an empty committed store, exactly like a
+        /// new game. A component whose saved data failed to load (corruption) was marked when its load began and stays blocked.
+        /// Technical load compatibility only: mid-save addition is not a supported gameplay path (see docs/DECISIONS.md CM1-5).
+        /// </summary>
+        private void AdoptAbsentSaveData()
+        {
+            if (store != null || loadFailed || postLoadComplete || componentLoaded || game == null
+                || gamesWithSavedComponent.TryGetValue(game, out _)) return;
+            loadKind = GuCultivatorLoadKind.Committed;
+            readRecords = [];
+            readEvidence = [];
+            expectedRecords = expectedEvidence = 0;
+            readDrafts = null;
+            expectedDrafts = 0;
+            postLoadComplete = true;
+            Log.Message("[Project GU] This save contains no Project GU data; Project GU starts with empty state. "
+                + "Adding Project GU to an existing colony is not a supported gameplay path: a new colony is recommended.");
         }
 
         public override void StartedNewGame()
