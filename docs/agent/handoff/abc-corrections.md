@@ -1,3 +1,20 @@
+# START HERE (fresh session, 2026-12-20): abc-corr-db668f2 ACCEPTED (ABC-16)
+
+**State.** Owner gameplay acceptance of abc-corr-db668f2 confirmed. All development stopped; no native runs queued; nothing pushed or merged.
+- Accepted head: `fix/abc-corrections` (worktree `C:\Users\monve\Downloads\Project-Gu-integration-foundation`), local only. Contains `main` (31f1006, ~210 commits behind it) and `integration/abc-playable` (20c94c6).
+- Accepted build (preserve, never rebuild): `~/.projectgu/candidates/abc-corr-db668f2/` with payload/, payload.sha256, RECEIPT.md, INSTALL-RECEIPT.md, OWNER-TEST.md, results/ (run JSONs, logs, owner save, screenshots). ProjectGu.dll `E1E756069F8B298E5A5C80CD93CA434CF7483A5C7FEB6DA04C3B83CD19E44904`. Installed in the real Mods folder.
+- Backups (preserve): `~/.projectgu/backups/pre-abc-corr-db668f2-20261220` (abc-corr-1379bd5 mod + 56 saves), older `pre-abc-corr-1379bd5-20261220`, `pre-abc-8cc2da9-20261219`. Earlier candidates under `~/.projectgu/candidates/`.
+- Owner saves: `GU-OwnerTest-Ascension-corrdb668f2.rws` plus all earlier saves untouched.
+- Deferred limitations (ABC-16, keep recorded): old fixture saves lack registered apertures (ABC-13); Gu description bullets quote mortal costs; provisional Moonlight manual art; no manual stage without Royalty; empty faction list on the manual research panel (vanilla); immortal refinement unavailable; bead pricing reserved for Immortal Gu/killer moves; Alpha5A final stage intermittent (2/7, diagnostics in messages); ascension redesign ABC-9 / design 27 section 9.
+
+**Next milestone (ABC-16).**
+1. **Branch consolidation.** Plan how `fix/abc-corrections` reaches `main` (procedure: `docs/agent/CONSOLIDATION-AND-TRACKS.md`). Branches not contained in the accepted head (review, don't assume): acu-bench-a/b, agent-foundation-local, ao/* roots, art/breakthrough-assets, feature/alpha6-owner-art-integration, feature/alpha6-wild-gu-ecology, feature/m0-tps-harness, production/base, qa/qa-01, research/alpha6-wild-gu-ecology. Merging into main and pushing require explicit owner authorization.
+2. **Colony-wide cultivation management and automation**, after consolidation: present a scoped design for owner approval first (respect-the-player's-time S25, observable gameplay, existing autonomous cultivation `JobGiver_GuCultivate` / per-aperture `AutonomousCultivationAllowed`).
+
+Do not begin implementation or launch tests until the owner assigns the next step. Operational notes: a Society-Research RimWorld (separate engine copy) may be running; the native runner refuses while any RimWorld runs; never stop processes you did not start. The real ModsConfig currently also enables Loading Progress and Society Core (set outside this work).
+
+---
+
 # abc-8cc2da9 corrections (branch fix/abc-corrections)
 
 Authorized 2026-12-19 (ABC-10). Base: integration/abc-playable. Baseline candidate abc-8cc2da9 untouched.

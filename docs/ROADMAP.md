@@ -2,7 +2,13 @@
 
 Target RimWorld 1.7 Waylith / .NET 10. See [project vision](PROJECT-VISION.md) for design requirements and [architecture](../ARCHITECTURE.md) for current save ownership and open defects. Owner decisions are in the [decision register](DECISIONS.md).
 
-## Current state (2026-12-12)
+## Current state (2026-12-20)
+
+- **Accepted build:** abc-corr-db668f2, owner gameplay acceptance confirmed 2026-12-20 ([ABC-16](DECISIONS.md)). Branch `fix/abc-corrections` (local; contains `main` and `integration/abc-playable`), payload ProjectGu.dll `E1E75606…`, installed from the exact verified payload. Adds the A+B+C immortal foundation and ascension, the ABC corrections, the shared ability host (immortals keep mortal Gu techniques at no essence cost), uncapped rank-specific green grape bead reserves and cultivation-manual presentation.
+- **Deferred limitations:** see ABC-16 (old fixture saves, mortal-cost description text, provisional manual art, immortal refinement, Immortal Gu bead pricing, ascension redesign ABC-9).
+- **Next milestone:** branch consolidation (fix/abc-corrections onto `main`, owner-authorized merge only), then colony-wide cultivation management and automation (scoped design first, per the respect-the-player's-time principle).
+
+### Earlier state (2026-12-12, historical)
 
 - **Accepted head:** `26275c7` on `feature/alpha6-gu-hunting`, RimWorld 1.7.5028 rev893. It contains every accepted line through Alpha 6 Slice 5A-4a. `main` (`229df4e`, v0.2.5) is a fast-forwardable ancestor; see the [consolidation procedure](agent/CONSOLIDATION-AND-TRACKS.md).
 - **Playable today:**
