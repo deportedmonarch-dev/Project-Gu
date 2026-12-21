@@ -39,3 +39,66 @@ Managed verification on ff666d8 has **188** PASS lines, identical to the 9f1cccd
 - **Tests:** managed 252 PASS (`~/.projectgu/logs/cm1-s1-managed-r5.log`) = 247 + 5 compatibility checks: absent data loads saveable, in either LoadedGame order; saved data whose load began and was discarded stays blocked.
 - **Forward compatibility:** older valid data is handled by the existing Legacy/Committed envelopes and the CM-1 policy migration. Project GU saves nothing about Society Core: `CultivationAuthority` is runtime-only. So adding Society Core to an existing colony leaves Project GU's data unaffected.
 - **Engine note:** the owner's game now reports RimWorld 1.7.5041 rev1065. The local decompiled reference is 1.7.5028 rev893, and the accepted candidate was verified on 5028.
+
+## Native verification 2026-12-21 (CM1-6; RimWorld 1.7.5041, five DLCs + Society Core) — wound down, findings open
+
+**Test harness added (test code only; product code unchanged since 4170013):**
+- `tests/ProjectGu.LiveVerification/LiveSaveCompatibility.cs`: new C3 cases.
+  - `compat-absent`: a save without Project GU data loads with an empty, saveable store; one save, then two fresh-process reloads.
+  - `compat-valid`: an older Project GU save migrates per-aperture permissions into shared policies; one save, then two fresh-process reloads.
+  - `compat-invalid`: the same save with `guCultivatorMigrationComplete` removed; must stay blocked from saving.
+- Runner: `scripts/verify-priority0-live.ps1`.
+  - New parameters `-CompatAbsentSave` and `-CompatValidSave`, under `-Profile CultivatorMigration`.
+  - The invalid copy is derived from the valid save in the disposable folder.
+- `LiveAutonomousCultivation.cs`: when the stone-absorption wait times out, the check now reports diagnostics (refusals, schedule, danger, job, stones, settings).
+
+**Runs** (results in `~/.projectgu/runs/cm1-s1-native-r*.json`; logs in `~/.projectgu/logs/`; source copies and hashes in `~/.projectgu/evidence/cm1-native-20261221/`):
+
+| Run | What ran | Result |
+|---|---|---|
+| r1 | — | Did not start: compile error in the new probe (missing `using RimWorld`). |
+| r2 | CultivatorMigration (compat ×3), AutonomousCultivation, MortalBreakthrough | Mixed, see below. Evidence `tests/obj/Priority0-6e8fd2d6da534c06ac9388bd00553048`. |
+| r3 | — | Refused by the runner: these profiles require `-SocietyCore`. No game launched. |
+| r4 | CultivatorMigration (compat-valid, compat-invalid), AutonomousCultivation | Mixed, see below. Evidence `tests/obj/Priority0-865700086dd441569c960b314eec3081`. |
+
+r2 details:
+- **compat-absent** (Standing Table copy): PASS on migrate, reload1 and reload2.
+- **compat-invalid**: PASS. Saving was refused, and the input was unchanged.
+- **compat-valid**: FAIL at migrate, on the strict identity count.
+- **AutonomousCultivation exercise**: FAIL on "Native AI absorbs one stone during Cultivate".
+- AutonomousCultivation, 4 legacy-save migrations and reloads: PASS.
+- **MortalBreakthrough**: PASS on all 5 stages, plus 4 legacy migrations and reloads.
+
+r4 details:
+- **AutonomousCultivation**: PASS on all stages, including the stone absorption that failed in r2.
+- AutonomousCultivation, 4 legacy-save migrations: PASS.
+- **compat-invalid**: PASS.
+- **compat-valid**: FAIL at migrate on "All 3 saved apertures loaded". The identity-by-ID check passed this time.
+
+**Verified natively:**
+- The Standing Table correction holds. A save without Project GU data loads, saves and reloads twice in fresh processes, with Society Core present.
+- A broken cultivator envelope still blocks both new saves and overwrites.
+- Mortal breakthrough behaviour and the autonomous-cultivation jobs and policy stages pass. The legacy-save migrations pass on both profiles.
+- In both runs, the product log on the older save reported "Cultivation policies created from existing settings: 3 aperture(s), 1 individual setting row(s)". This matches the managed owner-save scan.
+
+**Unresolved findings (not corrected; owner directed no further runs that night):**
+- **F1 — intermittent stone absorption.**
+  - "Native AI absorbs one stone during Cultivate" failed in r2 and passed in r4. The product code was identical; only the test's failure message changed.
+  - It passed on 2026-12-19 (313f182, on the older engine build).
+  - Cause unknown. Candidates: the tick budget (`1500 + absorptionTicks`), AI job selection under 5041, or the S1 changes.
+  - The diagnostic message will print the refusal reasons on the next failure.
+  - Not claimed fixed.
+- **F2 — compat-valid probe mismatch.**
+  - The live store and aperture counts differ from the saved nodes. r2 found the store count ≠ 3 saved records; r4 found the live aperture count ≠ 3 saved Hediff nodes.
+  - Every saved identity ID was present (r4).
+  - Not yet known whether this is the probe or the product. The probe counts apertures from `PawnsFinder.All_AliveOrDead`; the save may also hold apertures elsewhere, or the store may legitimately add records.
+  - Unverified natively: per-aperture permission preservation and the save/reload stages for the older save. The managed migration tests and the owner-save scan cover these, natively they don't yet.
+
+**Resume instructions:**
+1. Precondition: RimWorld is closed. Work in this worktree, on `feature/cm1-cultivation-management`.
+2. F2: make the compat-valid checks print the live aperture list and the store records against the saved IDs and loadIDs. Then decide whether the extras are legitimate before changing any expectation. Any product-side cause is a correction and needs the owner's say-so.
+3. Rerun `powershell -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\.projectgu\run-native.ps1" -Owner CM1-S1 -Profile "CultivatorMigration,AutonomousCultivation,MortalBreakthrough" -RunnerArgs "-SocietyCore -CompatAbsentSave <evidence>\standing-table-circle.rws -CompatValidSave <evidence>\owner-abc.rws"`.
+   - `<evidence>` = `C:\Users\monve\.projectgu\evidence\cm1-native-20261221`.
+   - Verify the hashes in `SHA256-SOURCE-COPIES.txt` first.
+4. F1: if it recurs, read the diagnostic. If it stays unexplained, compare with `main` ff666d8 on 5041 in a separate worktree before changing code.
+5. Report the S1 native results to the owner. S2 starts only after owner approval. No install, push or merge.

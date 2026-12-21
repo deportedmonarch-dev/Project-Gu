@@ -46,6 +46,9 @@ param(
     [string]$V1Phase2Evidence = '',
     [hashtable]$CultivatorV2Saves = @{},
     [string]$CultivatorVariantsSource = '',
+    # CM-1 S1 / CM1-5 compatibility: a save without Project GU data, and an older valid Project GU save (also corrupted into an invalid copy).
+    [string]$CompatAbsentSave = '',
+    [string]$CompatValidSave = '',
     [string[]]$CultivatorFixtures = @(),
     [switch]$PlanOnly,
     # Keep the disposable game copy after the run for debugging. It is removed by default.
@@ -258,7 +261,7 @@ $objRoot = [IO.Path]::GetFullPath((Join-Path $root 'tests/obj'))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Profile planning and argument checks happen before any resource is created.
-if ($profiles -contains 'CultivatorMigration' -and !$CultivatorFixtures -and
+if ($profiles -contains 'CultivatorMigration' -and !$CultivatorFixtures -and !$CompatAbsentSave -and !$CompatValidSave -and
     (!$V1Saves -or !$V1Manifest -or !$V1Phase2Evidence -or !$CultivatorV2Saves['Phase2Lifecycle'] -or !$CultivatorVariantsSource)) {
     throw 'CultivatorMigration requires the V1 saves, manifest and Phase 2 result directory, a named Phase2Lifecycle V2 save and a legacy evidence source.'
 }
@@ -518,7 +521,7 @@ Measure-Phase 'sourcePreflight' {
             } else { Write-Warning "Slice0: $($candidate.Path) not found; its historical stage is skipped." }
         }
     }
-    $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource) +
+    $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource, $CompatAbsentSave, $CompatValidSave) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
           $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource, $AutonomousCultivationVisualSave) +
         @($script:slice0Legacy | ForEach-Object { $_.Path })
@@ -691,6 +694,31 @@ function Add-CultivatorMigrationUnit([string]$Label, [string]$Path, [string]$Cas
     }
 }
 
+function Add-CompatUnit([string]$Case, [string]$Path) {
+    $name = "C3-$Case"
+    $data = Join-Path $testRoot $name
+    New-ProfileConfig $data $name
+    New-Item -ItemType Directory -Path (Join-Path $data 'Saves') | Out-Null
+    $working = Join-Path $data 'Saves/autostart.rws'
+    Copy-CheckedSave $Path $working
+    if ($Case -eq 'compat-invalid') {
+        # Disposable copy only: drop the committed-migration marker so the cultivator envelope is invalid.
+        $marker = '<guCultivatorMigrationComplete>True</guCultivatorMigrationComplete>'
+        $text = [IO.File]::ReadAllText($working)
+        if (([regex]::Matches($text, [regex]::Escape($marker))).Count -ne 1) { throw "compat-invalid needs exactly one migration marker in $Path" }
+        [IO.File]::WriteAllText($working, $text.Replace($marker, ''), (New-Object Text.UTF8Encoding($false)))
+    }
+    $inputCopy = Join-Path $data 'c3-input.rws'
+    Copy-Item -LiteralPath $working -Destination $inputCopy
+    ([IO.FileInfo]$inputCopy).IsReadOnly = $true
+    $sourcePath = (Resolve-Path -LiteralPath $Path).Path
+    [ordered]@{ Case = $Case; Source = $sourcePath; SourceSHA256 = $sourceSaves[$sourcePath].Before; InputSHA256 = (Get-FileHash -LiteralPath $inputCopy).Hash } |
+        ConvertTo-Json | Set-Content -Encoding UTF8 -LiteralPath (Join-Path $data 'c3-fixture-provenance.json')
+    $unit = New-Unit $name $data "PASS $name load, save and fresh-process reloads. Evidence in $data"
+    $stages = if ($Case -eq 'compat-invalid') { @('guarded') } else { @('migrate', 'reload1', 'reload2') }
+    foreach ($stage in $stages) { Add-Launch $unit $stage $false $false "-guc3=$Case -guc3stage=$stage" }
+}
+
 Measure-Phase 'planning' {
     foreach ($name in $profiles) {
         if ($name -eq 'CultivationFoundation') {
@@ -742,6 +770,11 @@ Measure-Phase 'planning' {
             continue
         }
         if ($name -eq 'CultivatorMigration') {
+            if ($CompatAbsentSave -or $CompatValidSave) {
+                if ($CompatAbsentSave) { Add-CompatUnit 'compat-absent' $CompatAbsentSave }
+                if ($CompatValidSave) { Add-CompatUnit 'compat-valid' $CompatValidSave; Add-CompatUnit 'compat-invalid' $CompatValidSave }
+                continue
+            }
             if (!$CultivatorFixtures -or $CultivatorFixtures -contains 'aperture-conflicts') {
                 Add-CultivatorMigrationUnit 'aperture-conflicts' $CultivatorV2Saves['Phase2Lifecycle'] 'aperture-conflicts'
             }

@@ -74,7 +74,15 @@ public sealed partial class LiveLifecycleChecks
         stones.TreasuryReserve = stockpile - 1;
         pawn.jobs.EndCurrentJob(JobCondition.InterruptForced);
         TickUntil(() => stones.SpentToday(pawnId, GuStoneAbsorption.Day) == 1,
-            1500 + GuStoneAbsorptionDef.Current.absorptionTicks, "Native AI absorbs one stone during Cultivate");
+            1500 + GuStoneAbsorptionDef.Current.absorptionTicks);
+        Check(stones.SpentToday(pawnId, GuStoneAbsorption.Day) == 1, "Native AI absorbs one stone during Cultivate"
+            + $" (diagnostic: pawnRefusal={GuStoneAbsorption.PawnRefusal(pawn, manual: false) ?? "none"}"
+            + $"; cultivateNow={ProjectGu.Jobs.JobGiver_GuCultivate.CanCultivateNow(pawn, aperture)}"
+            + $"; cultivateRefusal={ProjectGu.Cultivation.GuCultivationRules.Refusal(pawn, ProjectGu.Cultivation.GuCultivationOperation.Cultivate, aperture: aperture) ?? "none"}"
+            + $"; schedule={ProjectGu.Cultivation.GuCultivationSchedule.AllowsCultivation(pawn)}"
+            + $"; interruption={Hediff_Aperture.InterruptionReason(pawn) ?? "none"}; danger={pawn.Map.dangerWatcher.DangerRating}"
+            + $"; job={pawn.CurJobDef?.defName ?? "none"}; stones={PhysicalStoneCount()}; reserve={stones.TreasuryReserve}"
+            + $"; settings={stones.ForPawn(pawnId)}; spent={stones.SpentToday(pawnId, GuStoneAbsorption.Day)})");
         Check(PhysicalStoneCount() == stockpile - 1 && WorkGiver_GuAbsorbPrimevalStone.FindAutomaticJob(pawn) == null,
             "Only one stone leaves the stockpile and the daily allocation stops further spending");
 

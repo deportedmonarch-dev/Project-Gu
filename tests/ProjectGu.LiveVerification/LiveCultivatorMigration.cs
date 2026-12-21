@@ -59,6 +59,11 @@ public sealed partial class LiveLifecycleChecks
 
     private static void VerifyCultivatorMigration()
     {
+        if (C3Compat)
+        {
+            VerifyC3Compat();
+            return;
+        }
         string inputPath = C3Path("c3-input.rws");
         var input = XDocument.Load(inputPath);
         var source = C3Component(input);
