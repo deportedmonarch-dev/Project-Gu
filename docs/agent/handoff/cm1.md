@@ -199,3 +199,41 @@ Evidence: `~/.projectgu/runs/cm1-s2-tab-r1..r6.json`, logs `~/.projectgu/logs/cm
 - Awaiting owner gameplay acceptance; Slice 3 not started.
 
 **Accepted (CM1-10, 2026-12-21).** The owner accepted S2 and `cm1-s2-5a99552` (usability A-, native fit A+). Feedback is recorded in CM1-10: optional collapsible grouping by realm and policy; native right-click prioritized spirit spring bills; aperture capacity revisit (Vital Gu milestone); Moonlight Gu retention deferred; ownership economy deferred (treasury unchanged). Slice 3 is authorized, with consolidated Gu feeding warnings. Grouping and the spring interaction are bounded follow-ups.
+
+## Slice 3: actionable alerts (CM1-10, 2026-12-21) — presented for owner review
+
+Commit `3f73ff8`. Native `Alert` subclasses read one cache (`GuCultivationAlerts`), rebuilt at most every 250 ticks (once a second while paused) and immediately after a relevant setting changes. No letters; no repeated messages.
+
+- **Gu starving** (critical): every starving Gu, grouped by obstacle, with where it is and the fix. The native "Critical alert" message appears once when it activates.
+- **Gu feeding blocked**: hungry Gu whose automatic feeding is off or has failed twice in a row (no food in reach, nothing feeds it where it is, empty habitat or storage bowl, access policy). Ordinary hunger with working feeding never alerts (CM1-9).
+- **Breakthrough not permitted**: mortals ready to break through whose settings forbid it. A click opens the Cultivation tab filtered to "Needs attention".
+- **Cannot cultivate**: mortals idle in Cultivate time with no essence source, or whose stones are held back by the daily limit, the treasury reserve, a disabled setting, or no usable stones on the map. Each comes with its action.
+- **Consolidation**: per-Gu hunger, starving and withering messages are gone; one alert per concern lists affected pawns as "Name ×N", grouped by obstacle, at most 12 place lines. The starvation death letter remains.
+- Cost: an alert rebuild takes 0.81 ms for 30 cultivators and 6 hungry Gu.
+- Limitation: failure counts are transient, so after a load a food obstacle alerts only after two failed attempts (about 2 in-game hours). Feeding-off and starving Gu alert at once.
+- **Open question for the owner**: the breakthrough alert stays while the player deliberately forbids breakthroughs.
+
+## CM1-10 follow-ups (bounded usability work)
+
+**Spirit spring right-click orders** (`8ece275`).
+- Inside the cavern the native bill work giver already offered "Prioritize nourishing spirit spring" for a valid bill (probe run).
+- The surface entrance now offers the same order while a nourishment bill below needs doing. The pawn travels with the existing job, does the bill at once as prioritized work, then returns home as after autonomous spring work.
+- When the order is not available, the option is disabled and shows the native wording: not assigned to Cultivation, incapable, bill restrictions or the bill's own reason, spring reserved, no path, passage state.
+- Nothing is offered when no bill needs doing, as with native bills.
+- Rule: a prioritized order ignores the schedule, as native prioritized work does; the work type still applies.
+
+**Collapsible grouping** (`4d6ef85`).
+- "No grouping" (the default and unchanged; the group column takes no width), "Group by realm" (immortals, then rank high to low) and "Group by policy" (mortal default first, then the other mortal policies, then immortal policies).
+- Built the native way, as in the mechanoid table: a pawn table worker keeps groups contiguous, so column sorting applies within each group, and a groupable column spans each group with an arrow, name and size.
+- Click hides or shows a group; shift-click, or the menu, hides or shows all. A hidden group keeps one "N hidden" row.
+- An alert that opens the tab expands every group.
+- Session view state only; nothing is saved.
+- Grouped rebuild: 0.04 ms for 30 cultivators.
+
+**Native evidence.**
+- Spring orders: runs `cm1-spring-order-r1..r7` and `cm1-spring-final` (screenshots `spring-order-screenshots/01..03`).
+- Grouping: runs `cm1-group-r1..r2` (screenshots `cultivation-grouping-screenshots/20..25`).
+- Alerts: runs `cm1-s3-alerts-r1..r3` and `cm1-alerts-r4` (screenshots `cultivation-alerts-screenshots/10..16`).
+- Regression: `cm1-spring-regress-r1` (SpringCultivation) and managed verify (320 PASS).
+- Single-build evidence: `cm1-followups-final` (`tests/obj/Priority0-fa9f0ee8…`), DLL SHA-256 `66DEAC4F…46A22`. CultivationTab, CultivationAlerts, SpringOrders and SpringCultivation all PASS, 0 FAIL. Alert rebuild 0.38 ms, grouped rebuild 0.04 ms.
+- No install, push or merge.
