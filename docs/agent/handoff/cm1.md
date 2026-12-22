@@ -188,3 +188,12 @@ Evidence: `~/.projectgu/runs/cm1-s2-tab-r1..r6.json`, logs `~/.projectgu/logs/cm
 - Prepared saves `GU-OwnerTest-Cultivation-Small/Large.rws`: test mod stripped, reload verified.
 - Instructions in `OWNER-TEST.md`, receipt in `RECEIPT.md`.
 - Not installed; the accepted installation and saves are untouched. Slice 3 waits for owner acceptance.
+
+**Installed for owner gameplay acceptance (2026-12-21, owner-authorized).** `cm1-s2-5a99552` is in the real Mods folder.
+- Installed under the native lock with `install.ps1 -PreparedPayload`, no build.
+- 194 files verified against the candidate manifest; DLL `03BB6FD4…`.
+- Saves `GU-OwnerTest-Cultivation-Small/Large.rws` copied without overwrite (59 → 61 saves; earlier saves unchanged).
+- ModsConfig and Society Core untouched.
+- Backup of the previous installation (abc-corr-db668f2), saves and ModsConfig: `~/.projectgu/backups/pre-cm1-s2-5a99552-20261221`.
+- Receipt: `INSTALL-RECEIPT.md` in the candidate folder.
+- Awaiting owner gameplay acceptance; Slice 3 not started.
