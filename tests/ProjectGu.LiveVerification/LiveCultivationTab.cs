@@ -91,6 +91,7 @@ public sealed partial class LiveLifecycleChecks
         Find.WindowStack.TryRemove(typeof(Dialog_GuCultivationPolicies));
         Find.MainTabsRoot.EscapeCurrentTab(false);
         GameDataSaveLoader.SaveGame(SaveName);
+        PublishCultivationOwnerSave(SmallOwnerSave);
         AssertNoErrors("cultivation-tab-small");
         Report("PASS small");
     }
@@ -258,6 +259,7 @@ public sealed partial class LiveLifecycleChecks
         File.WriteAllText(CultivationTabStatePath, JsonSerializer.Serialize(state, new JsonSerializerOptions { WriteIndented = true }));
         broken.mindState.mentalStateHandler.Reset();
         GameDataSaveLoader.SaveGame(SaveName);
+        PublishCultivationOwnerSave(LargeOwnerSave);
         AssertNoErrors("cultivation-tab-large");
         Report("PASS large");
     }
@@ -272,7 +274,21 @@ public sealed partial class LiveLifecycleChecks
         Check(TabAssignments().SequenceEqual(expected.Assignments),
             "A fresh process keeps every policy assignment, individual setting and automatic-feeding choice");
         Check(rows.Sum(r => r.GuTotal) == expected.Gu, "A fresh process counts the same Gu");
+        Check(new[] { SmallOwnerSave, LargeOwnerSave }.All(name => File.Exists(GenFilePaths.FilePathForSavedGame(name))),
+            "Both prepared owner saves exist; this stage loaded the stripped large-colony save with only the Project GU payload");
         AssertNoErrors("cultivation-tab-reload");
+    }
+
+    private const string SmallOwnerSave = "GU-OwnerTest-Cultivation-Small";
+    private const string LargeOwnerSave = "GU-OwnerTest-Cultivation-Large";
+
+    /// <summary>Strips the test mod and test components from the stage save (the next stage loads it), then keeps a named copy.</summary>
+    private static void PublishCultivationOwnerSave(string name)
+    {
+        string path = GenFilePaths.FilePathForSavedGame(SaveName);
+        StripOwnerTestSave(path);
+        File.Copy(path, GenFilePaths.FilePathForSavedGame(name), overwrite: true);
+        Report($"Prepared owner save {name}");
     }
 
     private static string[] TabAssignments()

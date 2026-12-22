@@ -177,8 +177,14 @@ Evidence: `~/.projectgu/runs/cm1-s1-native-r5..r7.json`, logs `~/.projectgu/logs
 - Stones show "not allowed" when the policy disallows them.
 - Known artefact: the native "Architect" hover text covers the footer's left edge in large-colony screenshots, because the automated mouse rests there. Not a layout fault.
 
-**Open for owner.**
-- Immortal policies carry no controls (as in S1). Policy-level immortal settings, such as auto-feed, need a design decision.
-- A hungry Gu with automatic feeding on is not flagged as needing attention; starving Gu, and hungry Gu with feeding off, are.
+**Owner decisions (CM1-9).** Automatic Gu feeding becomes a mortal and immortal policy setting with individual overrides in Slice 4. Attention: starving Gu always; hungry Gu when feeding is off (done in S2) or cannot work (no food, persistent obstruction: Slice 3); ordinary hunger with working feeding never alerts.
 
 Evidence: `~/.projectgu/runs/cm1-s2-tab-r1..r6.json`, logs `~/.projectgu/logs/cm1-s2-*.log`, screenshots `tests/obj/Priority0-c3a83e95…/CultivationTab/cultivation-tab-screenshots/01..09` (r6, final; PASS 4/4 stages, rebuild 0.58 ms). No install, push or merge.
+
+**Owner gameplay candidate (CM1-9).** `~/.projectgu/candidates/cm1-s2-5a99552` (outside Git), not rebuilt.
+- ProjectGu.dll SHA-256 `03BB6FD4…FEF33`, 194 files.
+- Exact-payload runs `cm1-s2-cand-r1` and `cm1-s2-cand-keep`: PASS 4/4 each.
+- `verify-install.ps1 -PreparedPayload -NativeStagingPath`: PASS.
+- Prepared saves `GU-OwnerTest-Cultivation-Small/Large.rws`: test mod stripped, reload verified.
+- Instructions in `OWNER-TEST.md`, receipt in `RECEIPT.md`.
+- Not installed; the accepted installation and saves are untouched. Slice 3 waits for owner acceptance.
