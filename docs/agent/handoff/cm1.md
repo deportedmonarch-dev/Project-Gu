@@ -197,3 +197,5 @@ Evidence: `~/.projectgu/runs/cm1-s2-tab-r1..r6.json`, logs `~/.projectgu/logs/cm
 - Backup of the previous installation (abc-corr-db668f2), saves and ModsConfig: `~/.projectgu/backups/pre-cm1-s2-5a99552-20261221`.
 - Receipt: `INSTALL-RECEIPT.md` in the candidate folder.
 - Awaiting owner gameplay acceptance; Slice 3 not started.
+
+**Accepted (CM1-10, 2026-12-21).** The owner accepted S2 and `cm1-s2-5a99552` (usability A-, native fit A+). Feedback is recorded in CM1-10: optional collapsible grouping by realm and policy; native right-click prioritized spirit spring bills; aperture capacity revisit (Vital Gu milestone); Moonlight Gu retention deferred; ownership economy deferred (treasury unchanged). Slice 3 is authorized, with consolidated Gu feeding warnings. Grouping and the spring interaction are bounded follow-ups.
