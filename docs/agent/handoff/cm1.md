@@ -285,3 +285,22 @@ Limits found and left alone, outside this slice:
 - A cultivator who is not on the map as a pawn (for example in cryptosleep) can use only their inventory.
 - Captured, unrefined Gu outside bowls are fed by hand; the Slice 3 alert covers them.
 - Storing and withdrawing Gu stays a deliberate custody choice, not routine upkeep.
+
+**Built** (`154d494`).
+- Automatic feeding is a setting of mortal and immortal policies, with individual overrides. It is available in the policy editor, the Auto-feed column (click, or shift-click the header), "Assign policy to…", and the Aperture tab.
+- The policy store is the only authority. `AutoTendEnabled` and `SetAutoTend` remain as entry points. Background provisioning and the manual feeding job are reused unchanged.
+- Migration: an old switched-off entry becomes an individual setting in the cultivator's current category. Policy schema is now 2; older builds refuse it.
+- Ascension: an individual feeding choice follows the cultivator. A value that came only from a mortal policy does not.
+- Alerts: feeding-off still alerts when a Gu is hungry (CM1-9), now naming the policy or individual setting, with one fix per policy.
+
+**Evidence.**
+- G2 before the fix: `cm1-s4-g2-repro` (the check fails). After: `cm1-s4-feeding-r3` and the candidate run.
+- Candidate `~/.projectgu/candidates/cm1-s4-154d494` (outside Git), DLL `8C73D229…33C48`. `RECEIPT.md` lists every run, including the failures.
+- New native profile: `CultivationFeeding -CultivationFeedingSave <a Slice 3 save> -Rendered`.
+- `-KeepGameCopy` staging is deleted by the next native run. Run `verify-install` straight after the run it compares with; the staged folder is `RimWorld/Mods/ProjectGu`.
+
+**Open.**
+- The Alpha5B profile is out of date. It passes provisioning, then stops at the spirit spring description text. Not investigated further.
+- Owner gameplay acceptance of the candidate, and approval to install it.
+- Owner approval of the [final CM-1 verification plan](../CM-1-FINAL-VERIFICATION-PLAN.md).
+- No install, push or merge.

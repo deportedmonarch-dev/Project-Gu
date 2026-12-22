@@ -58,10 +58,15 @@ public sealed partial class LiveLifecycleChecks
         var component = SustenanceComponent;
         Current.Game.CurrentMap = cave;
         foreach (var colonist in PawnsFinder.AllMaps_FreeColonistsSpawned) component.SetAutoTend(colonist, false);
+        // Autonomous cultivation is newer than this fixture: cultivators would absorb the stones whose hauling is counted below.
+        var calm = TabPolicies.DefaultFor(ProjectGu.Cultivation.GuPolicyCategory.Mortal);
+        TabPolicies.EditMortal(calm.Id, calm.Mortal with { Cultivate = false, Stones = calm.Mortal.Stones with { Automatic = false } });
         TickUntil(() => Ledger.ChannelFor(liquor.Id) == null, 3000, "The saved Liquor Worm session completed");
         Check(!Prefs.DevMode && GuPlantPatches.SowingGateInstalled && GuPlantPatches.SelectionInstalled, "Development Mode is off and both plant hooks are installed");
-        Check(!DefDatabase<ThinkTreeDef>.AllDefs.Any(def => def.defName.StartsWith("GU_", StringComparison.Ordinal)),
-            "Project GU inserts no think-tree node: automatic feeding is not a job, and nothing outranks rest");
+        // Breakthroughs and spring returns have their own nodes since Alpha 5B; feeding still must not.
+        Check(DefDatabase<ThinkTreeDef>.AllDefs.Where(def => def.defName.StartsWith("GU_", StringComparison.Ordinal))
+                .All(def => def.defName is "GU_ContinueBreakthrough" or "GU_ReturnFromSpringWhenIdle"),
+            "No feeding think-tree node exists: automatic feeding is not a job and never outranks rest");
         TickUntil(() => false, GuSustenanceComponent.SweepPeriod + 1);
 
         int habitatSupport = spring.HabitatSupport;
@@ -310,7 +315,8 @@ public sealed partial class LiveLifecycleChecks
             var cargo = site.Hauling.Cargo;
             if (cargo != null && cargo != last) { packed.Add(cargo.def.defName); last = cargo; }
             if (cargo == null) last = null;
-            Check(AllItems(StoneDef) == stones && AllItems(PetalDef) == petalTotal, "Hauling never creates or loses an item");
+            Check(AllItems(StoneDef) == stones && AllItems(PetalDef) == petalTotal,
+                $"Hauling never creates or loses an item (stones {AllItems(StoneDef)}/{stones}, petals {AllItems(PetalDef)}/{petalTotal})");
             return Delivered();
         }, 3 * Day, "Petals and both stone stacks reached surface storage");
         Check(packed.Count >= 3 && packed[0] == StoneDef.defName && packed[1] == PetalDef.defName,
