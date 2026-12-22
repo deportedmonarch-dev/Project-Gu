@@ -33,6 +33,7 @@ var root = args[0];
 CultivationFoundationChecks.Run(root);
 CultivationPolicyChecks.Run(root);
 CultivationTabChecks.Run(root);
+CultivationAlertChecks.Run(root);
 ImmortalProductionSettlementChecks.Run();
 AscensionChecks.Run(root);
 ImmortalLandCommandChecks.Run();

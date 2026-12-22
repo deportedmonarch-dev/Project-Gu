@@ -30,6 +30,15 @@ namespace ProjectGu
             return StorageBowlOf(ProjectionOf(record))?.TryGetComp<CompGuBowlSustenance>()?.TryFeed(record, state, now) == true;
         }
 
+        /// <summary>The feeding housing that holds this record, for player-facing text ("habitat", "storage bowl"), or null.</summary>
+        internal string FeedingHousingOf(GuRecord record) =>
+            record == null ? null
+            : record.ContainerKind == GuContainerKind.Habitat && record.Placement == GuPlacementKind.Contained ? "habitat"
+            : StorageBowlOf(ProjectionOf(record)) != null ? "storage bowl" : null;
+
+        /// <summary>Whether the registry has finished loading and its records can be read for the interface.</summary>
+        internal bool IsReadyForInterface => ready && !CustodyTransitionInProgress;
+
         internal double SustenanceRateOf(GuRecord record) =>
             record.Placement == GuPlacementKind.Contained && record.ContainerKind == GuContainerKind.Habitat
                 ? GuSustenanceHolderPatches.RateOfThing(HabitatOf(record)?.parent)

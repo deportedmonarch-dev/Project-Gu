@@ -55,6 +55,16 @@ namespace ProjectGu.Sustenance
         /// <summary>The last automatic provisioning attempt per individual, for the interface. Transient: rebuilt within an hour.</summary>
         internal readonly Dictionary<string, GuProvisionResult> LastProvision = new();
 
+        /// <summary>Consecutive failed provisioning attempts per individual with the latest reason. Transient: rebuilt within hours.</summary>
+        private readonly Dictionary<string, (int Count, string Reason)> provisionFailures = new();
+
+        /// <summary>
+        /// Individuals in the player's care last seen hungry or worse, for the Gu feeding alerts (CM1-9). Maintained by the
+        /// bounded sweep and re-read by the alerts, so the alerts never scan every record. Transient: seeded once after load.
+        /// </summary>
+        private readonly HashSet<string> concerns = new();
+        private bool concernsSeeded;
+
         // Measurements for the performance check. Never saved.
         internal long SweepCalls { get; private set; }
         internal long RecordsVisited { get; private set; }
@@ -149,22 +159,78 @@ namespace ProjectGu.Sustenance
             if (existing == null && state.FromLegacySave) legacyInitialized++;
             // Alpha 5B background provisioning: a hungry Gu in its cultivator's own care is fed from real supplies, with no job.
             if (state.Mode == GuSustenanceMode.Advancing
-                && GuNourishmentRules.LevelOf(props, state.NourishmentTicks, state.StarvingTicks) >= GuNourishmentLevel.Hungry
-                && !registry.TryProvisionFromHousing(record, state, now))
-                LastProvision[record.Id] = GuProvisioning.TryProvision(registry, record, state, now);
+                && GuNourishmentRules.LevelOf(props, state.NourishmentTicks, state.StarvingTicks) >= GuNourishmentLevel.Hungry)
+            {
+                if (registry.TryProvisionFromHousing(record, state, now)) provisionFailures.Remove(record.Id);
+                else RecordProvision(record.Id, LastProvision[record.Id] = GuProvisioning.TryProvision(registry, record, state, now));
+            }
             var level = GuNourishmentRules.LevelOf(props, state.NourishmentTicks, state.StarvingTicks);
             if (state.Mode == GuSustenanceMode.Advancing && GuNourishmentRules.IsTerminal(props, state.NourishmentTicks, state.StarvingTicks))
             {
+                Forget(record.Id);
                 Starve(registry, record, state);
                 return;
             }
-            if (level < state.notifiedLevel) state.notifiedLevel = level;
-            else if (level > state.notifiedLevel)
+            if (state.Mode == GuSustenanceMode.Advancing && level >= GuNourishmentLevel.Hungry) concerns.Add(record.Id);
+            else
             {
-                state.notifiedLevel = level;
-                if (state.Mode == GuSustenanceMode.Advancing) Notify(registry, record, level);
+                concerns.Remove(record.Id);
+                if (level < GuNourishmentLevel.Hungry) provisionFailures.Remove(record.Id);
             }
+            // CM-1 S3: worsening hunger no longer sends one message per Gu. The Gu feeding alerts group every affected Gu with
+            // its holder and the actual obstacle, and the critical alert announces starvation once, when it first appears.
+            state.notifiedLevel = level;
         }
+
+        /// <summary>Counts consecutive real provisioning failures; success or a non-obstacle outcome resets the count.</summary>
+        internal void RecordProvision(string id, GuProvisionResult result)
+        {
+            if (!GuFeedingAttention.CountsAsFailure(result))
+            {
+                provisionFailures.Remove(id);
+                return;
+            }
+            int count = provisionFailures.TryGetValue(id, out var previous) ? previous.Count : 0;
+            provisionFailures[id] = (count + 1, result.Reason);
+        }
+
+        /// <summary>The latest failure reason when provisioning has failed persistently, otherwise null.</summary>
+        internal string PersistentFailure(string id) =>
+            id != null && provisionFailures.TryGetValue(id, out var failure) && failure.Count >= GuFeedingAttention.PersistentFailures
+                ? failure.Reason : null;
+
+        internal int FailureCount(string id) => id != null && provisionFailures.TryGetValue(id, out var failure) ? failure.Count : 0;
+
+        private void Forget(string id)
+        {
+            concerns.Remove(id);
+            provisionFailures.Remove(id);
+            LastProvision.Remove(id);
+        }
+
+        /// <summary>
+        /// The individuals the Gu feeding alerts examine. After a load the set is seeded once from the records that carry a
+        /// nourishment state (wild Gu carry none); afterwards the bounded sweep maintains it.
+        /// </summary>
+        internal IReadOnlyCollection<string> Concerns(GuIndividualRegistry registry)
+        {
+            if (!concernsSeeded && registry is { IsReadyForInterface: true })
+            {
+                concernsSeeded = true;
+                var records = registry.Records;
+                for (int i = 0; i < records.Count; i++)
+                {
+                    var record = records[i];
+                    if (record == null || !record.IsLiving || record.GetState<GuNourishment>() == null) continue;
+                    var snapshot = GuSustenance.Snapshot(registry, record);
+                    if (snapshot.Mode == GuSustenanceMode.Advancing && snapshot.Level >= GuNourishmentLevel.Hungry) concerns.Add(record.Id);
+                }
+            }
+            return concerns;
+        }
+
+        /// <summary>Drops an id the alerts found dead, vanished or fed; the sweep adds it again if it goes hungry.</summary>
+        internal void DropConcern(string id) => concerns.Remove(id);
 
         private static void Starve(GuIndividualRegistry registry, GuRecord record, GuNourishment state)
         {
@@ -183,26 +249,6 @@ namespace ProjectGu.Sustenance
                 LetterDefOf.NegativeEvent, holder != null && holder.Spawned ? new LookTargets(holder) : LookTargets.Invalid);
         }
 
-        private static void Notify(GuIndividualRegistry registry, GuRecord record, GuNourishmentLevel level)
-        {
-            string name = $"{record.Species?.LabelCap ?? record.SpeciesDefName} [{ShortId(record.Id)}]";
-            string food = DietSummary(record.Species?.SimulatedFeeding);
-            string auto = Instance?.LastProvision.TryGetValue(record.Id, out var last) == true && !last.Fed && last.Reason != null
-                && last.Reason.StartsWith("no ", StringComparison.Ordinal) ? $" Automatic feeding found {last.Reason}." : "";
-            string text = level switch
-            {
-                GuNourishmentLevel.Hungry => $"{name} is hungry. Feed it {food}.{auto}",
-                GuNourishmentLevel.Starving => $"{name} is starving. Feed it {food} soon.{auto}",
-                GuNourishmentLevel.Withering => $"{name} is withering from starvation and can no longer act. Feed it {food} before it dies.{auto}",
-                _ => null
-            };
-            if (text == null) return;
-            var holder = HolderOf(registry, record);
-            var target = holder != null && holder.Spawned ? new LookTargets(holder)
-                : registry.ProjectionOf(record) is { Spawned: true } thing ? new LookTargets(thing) : LookTargets.Invalid;
-            Messages.Message(text, target, level >= GuNourishmentLevel.Starving ? MessageTypeDefOf.NegativeEvent : MessageTypeDefOf.CautionInput, false);
-        }
-
         internal static Pawn HolderOf(GuIndividualRegistry registry, GuRecord record)
         {
             if (registry.ApertureHostOf(record) is { } host) return host;
@@ -219,8 +265,6 @@ namespace ProjectGu.Sustenance
             if (props?.foods == null || props.foods.Count == 0) return "its food";
             return string.Join(" or ", props.foods.Where(food => food?.thingDef != null).Select(food => food.thingDef.label));
         }
-
-        private static string ShortId(string id) => id == null ? "?" : id.Length > 8 ? id.Substring(0, 8) : id;
 
         // ---- Feeding intents ----------------------------------------------------------------------------------
 
@@ -253,6 +297,7 @@ namespace ProjectGu.Sustenance
             if (id == null) return;
             if (enabled) autoTendDisabled.Remove(id);
             else if (!autoTendDisabled.Contains(id)) autoTendDisabled.Add(id);
+            Interface.GuCultivationAlerts.MarkDirty();
         }
     }
 }

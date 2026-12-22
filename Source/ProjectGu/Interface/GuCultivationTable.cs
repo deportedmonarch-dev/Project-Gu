@@ -49,6 +49,12 @@ namespace ProjectGu.Interface
         internal string Activity;
         internal string ActivityTip;
         internal bool Idle;
+        /// <summary>Why this mortal cannot cultivate in Cultivate time, when the player can act on it; otherwise null.</summary>
+        internal string IdleCause;
+        /// <summary>What the player can do about <see cref="IdleCause"/>.</summary>
+        internal string IdleAction;
+        /// <summary>Ready to break through, but autonomous breakthroughs are not permitted.</summary>
+        internal bool BreakthroughBlocked;
 
         internal GuCultivationPolicy Policy;
         internal GuPolicyField Overrides;
@@ -60,6 +66,9 @@ namespace ProjectGu.Interface
         internal int GuHungry;
         internal int GuStarving;
         internal GuNourishmentLevel GuWorst;
+        /// <summary>The most serious CM1-9 feeding concern among this cultivator's Gu, with its obstacle.</summary>
+        internal Sustenance.GuFeedingConcern GuConcern;
+        internal string GuObstacle;
         internal string GuTip;
         internal bool AutoFeed;
 
@@ -101,7 +110,14 @@ namespace ProjectGu.Interface
             }
         }
 
-        internal static void MarkDirty() => refreshedAt = -10f;
+        /// <summary>The rows from the last rebuild, without refreshing (the alerts rebuild on their own schedule).</summary>
+        internal static IReadOnlyList<GuCultivatorRow> AllRowsCached => ordered;
+
+        internal static void MarkDirty()
+        {
+            refreshedAt = -10f;
+            GuCultivationAlerts.MarkDirty();
+        }
 
         internal static GuCultivatorRow Row(Pawn pawn)
         {
@@ -133,7 +149,13 @@ namespace ProjectGu.Interface
         {
             float now = Time.realtimeSinceStartup;
             if (game == Current.Game && now - refreshedAt < RefreshSeconds) return;
-            refreshedAt = now;
+            RefreshNow();
+        }
+
+        /// <summary>Rebuilds the rows now. The alerts call this at most once per <see cref="GuCultivationAlerts.RefreshTicks"/>.</summary>
+        internal static void RefreshNow()
+        {
+            refreshedAt = Time.realtimeSinceStartup;
             game = Current.Game;
             Refresh();
         }
@@ -161,10 +183,21 @@ namespace ProjectGu.Interface
                 if (aperture != null) ReadMortal(row, policies, stones, day);
                 else ReadImmortal(row, policies);
                 ReadActivity(row);
-                if (registry != null) ReadGu(row, registry);
                 row.AutoFeed = Sustenance.GuSustenanceComponent.Instance?.AutoTendEnabled(pawn) == true;
-                if (row.GuHungry > 0 && !row.AutoFeed) row.Attention.Add("Gu are hungry and automatic feeding is off");
-                else if (row.GuWorst >= GuNourishmentLevel.Starving) row.Attention.Add("a Gu is starving: its cultivator has no suitable food");
+                if (registry != null) ReadGu(row, registry);
+                // CM1-9: starving always; hungry only when automatic feeding is off or cannot work; ordinary hunger never.
+                switch (row.GuConcern)
+                {
+                    case Sustenance.GuFeedingConcern.Starving:
+                        row.Attention.Add("a Gu is starving: " + (row.GuObstacle ?? "feed it by hand"));
+                        break;
+                    case Sustenance.GuFeedingConcern.FeedingOff:
+                        row.Attention.Add("Gu are hungry and automatic feeding is off");
+                        break;
+                    case Sustenance.GuFeedingConcern.FeedingBlocked:
+                        row.Attention.Add("Gu are hungry and automatic feeding cannot work: " + row.GuObstacle);
+                        break;
+                }
                 rows[pawn] = row;
                 ordered.Add(row);
             }
@@ -248,6 +281,7 @@ namespace ProjectGu.Interface
                 {
                     row.ProgressTip += "\nAutonomous breakthroughs are off for this cultivator: allow them, or order the attempt from the Aperture tab.";
                     row.Attention.Add("breakthrough ready but not permitted");
+                    row.BreakthroughBlocked = true;
                 }
             }
             else
@@ -305,22 +339,32 @@ namespace ProjectGu.Interface
             }
             if (row.Aperture != null && pawn.timetable != null && GuCultivationSchedule.IsCultivate(pawn.timetable.CurrentAssignment))
             {
-                string reason = IdleReason(row);
+                string reason = IdleReason(row, out string action);
                 if (reason != null)
                 {
                     row.Idle = true;
                     row.Activity = "Not cultivating: " + reason;
-                    row.ActivityTip = "It is Cultivate time in this cultivator's schedule, but they cannot cultivate now: " + reason + ".";
-                    if (reason.StartsWith("no essence", StringComparison.Ordinal)) row.Attention.Add("idle in Cultivate time: " + reason);
+                    row.ActivityTip = "It is Cultivate time in this cultivator's schedule, but they cannot cultivate now: " + reason + "."
+                        + (action != null ? "\nTo fix: " + action + "." : "");
+                    if (action != null)
+                    {
+                        row.IdleCause = reason;
+                        row.IdleAction = action;
+                        row.Attention.Add("idle in Cultivate time: " + reason);
+                    }
                     return;
                 }
             }
             row.Activity = driver?.GetReport()?.CapitalizeFirst() ?? "Idle";
         }
 
-        /// <summary>Why a mortal in Cultivate time is not cultivating, in the order the job giver checks. Cheap: no searches.</summary>
-        private static string IdleReason(GuCultivatorRow row)
+        /// <summary>
+        /// Why a mortal in Cultivate time is not cultivating, in the order the job giver checks, and the player's action when
+        /// there is one (CM-1 S3: only a cause with an action raises an alert). Cheap: no path or job searches.
+        /// </summary>
+        private static string IdleReason(GuCultivatorRow row, out string action)
         {
+            action = null;
             var pawn = row.Pawn;
             var aperture = row.Aperture;
             if (Hediff_Aperture.InterruptionReason(pawn) is { } interruption) return interruption;
@@ -328,9 +372,36 @@ namespace ProjectGu.Interface
             if (pawn.Map?.dangerWatcher.DangerRating == StoryDanger.High) return "danger nearby";
             if (aperture.CanAdvanceMinorStage || aperture.CanNourishWalls || aperture.HasUnresolvedBreakthrough) return null;
             if (aperture.WallNourishmentRequired <= 0) return null;
-            string stones = GuStoneAbsorption.PawnRefusal(pawn, manual: false)
-                ?? (GuStoneAbsorption.CanDrawFromReserve(pawn.Map, carried: false) ? null : "the treasury reserve holds the remaining stones");
+            string stones = GuStoneAbsorption.PawnRefusal(pawn, manual: false);
+            if (stones != null) action = StoneAction(stones, row.StonesToday);
+            else if (!GuStoneAbsorption.CanDrawFromReserve(pawn.Map, carried: false))
+            {
+                stones = $"the treasury reserve ({GuStoneAbsorption.Settings?.TreasuryReserve ?? 0}) holds the remaining stones";
+                action = "lower the treasury reserve at the top of the Cultivation tab, or bring in more primeval stones";
+            }
+            else if (!AnyUsableStone(pawn.Map))
+            {
+                stones = "no usable primeval stones on this map";
+                action = "bring primeval stones to this map, or unforbid the ones there";
+            }
             return stones == null ? null : "no essence to nourish the walls; stones: " + stones;
+        }
+
+        /// <summary>The player's action for a stone refusal, or null when the player cannot act on it from Project GU.</summary>
+        internal static string StoneAction(string refusal, int stonesToday) => refusal switch
+        {
+            "stone use is disabled for this pawn" => "allow stone use in their cultivation policy, or for this cultivator",
+            "automatic stone use is disabled for this pawn" => "allow automatic stone use in their cultivation policy, or for this cultivator",
+            "daily stone budget reached" => $"raise their daily stone limit ({stonesToday} used today), or wait for tomorrow",
+            _ => null
+        };
+
+        private static bool AnyUsableStone(Map map)
+        {
+            if (map == null || GuStoneAbsorption.StoneDef is not { } def) return false;
+            foreach (var stack in map.listerThings.ThingsOfDef(def))
+                if ((stack.Faction == null || stack.Faction == Faction.OfPlayer) && !stack.IsForbidden(Faction.OfPlayer)) return true;
+            return false;
         }
 
         private static void ReadGu(GuCultivatorRow row, GuIndividualRegistry registry)
@@ -353,13 +424,14 @@ namespace ProjectGu.Interface
                 if (snapshot.Level < GuNourishmentLevel.Hungry) continue;
                 row.GuHungry++;
                 if (snapshot.Level >= GuNourishmentLevel.Starving) row.GuStarving++;
-                string state = snapshot.Level switch
+                var attention = Sustenance.GuFeedingAttention.Classify(registry, record, snapshot);
+                if (attention.Concern > row.GuConcern)
                 {
-                    GuNourishmentLevel.Hungry => $"hungry, starving in {snapshot.TicksUntilStarving.ToStringTicksToPeriod()}",
-                    GuNourishmentLevel.Starving => $"starving, weakened in {snapshot.TicksUntilImpaired.ToStringTicksToPeriod()}",
-                    _ => $"withering, dies in {snapshot.TicksUntilDeath.ToStringTicksToPeriod()}"
-                };
-                hungry.Add($"  {record.Species?.LabelCap.ToString() ?? record.SpeciesDefName}: {state}");
+                    row.GuConcern = attention.Concern;
+                    row.GuObstacle = attention.Obstacle;
+                }
+                hungry.Add($"  {attention.Name}: {Sustenance.GuFeedingAttention.StateText(snapshot)}"
+                    + (attention.Obstacle != null ? $" ({attention.Obstacle})" : ""));
             }
             row.GuTip = records.Count == 0 ? "This cultivator keeps no Gu."
                 : $"{records.Count} Gu in this cultivator's aperture or inventory."

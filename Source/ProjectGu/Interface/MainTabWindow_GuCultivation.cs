@@ -101,6 +101,8 @@ namespace ProjectGu.Interface
             x = attentionRect.xMax + Gap * 2f;
 
             Rect searchRect = new(x, bar.y + (bar.height - 24f) / 2f, 200f, 24f);
+            // An alert that opens the tab clears the search; keep the widget in step.
+            if (GuCultivationTable.Search.Length == 0 && !string.IsNullOrEmpty(search.filter.Text)) search.Reset();
             void Changed() { GuCultivationTable.Search = search.filter.Text ?? ""; SetDirty(); }
             search.OnGUI(searchRect, Changed, Changed);
             TooltipHandler.TipRegion(searchRect, "Filter by cultivator name or policy name.");
@@ -164,8 +166,8 @@ namespace ProjectGu.Interface
         private static string AttentionTip(IReadOnlyList<GuCultivatorRow> rows)
         {
             var lines = rows.Where(row => row.NeedsAttention).Select(row => $"{row.Pawn.LabelShortCap}: {string.Join("; ", row.Attention)}").ToList();
-            return "Show only cultivators with something you can act on: Gu going hungry, a breakthrough ready but not permitted, "
-                + "or idle Cultivate time with no essence source." + (lines.Count > 0 ? "\n\n" + string.Join("\n", lines) : "\n\nNothing needs attention.");
+            return "Show only cultivators with something you can act on: a starving Gu, hungry Gu that automatic feeding cannot reach, "
+                + "a breakthrough ready but not permitted, or idle Cultivate time with no essence source." + (lines.Count > 0 ? "\n\n" + string.Join("\n", lines) : "\n\nNothing needs attention.");
         }
 
         private static void AssignMenu()
