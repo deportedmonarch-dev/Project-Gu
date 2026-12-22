@@ -132,6 +132,8 @@ namespace ProjectGu.Interface
             GuCultivationTable.Filter = GuCultivationFilter.All;
             GuCultivationTable.Search = "";
             GuCultivationTable.AttentionOnly = true;
+            // Every row the alert means must be visible, so any hidden groups open.
+            GuCultivationTable.ExpandAll();
             GuCultivationTable.MarkDirty();
             if (DefDatabase<MainButtonDef>.GetNamedSilentFail("GU_Cultivation") is { } tab) Find.MainTabsRoot.SetCurrentTab(tab);
         }

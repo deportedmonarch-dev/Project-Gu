@@ -82,7 +82,7 @@ namespace ProjectGu.Interface
                 GuCultivationFilter.Immortal => $"Immortals ({all.Count - mortals})",
                 _ => $"All cultivators ({all.Count})"
             };
-            Rect filterRect = new(x, bar.y, 200f, bar.height);
+            Rect filterRect = new(x, bar.y, 180f, bar.height);
             if (Widgets.ButtonText(filterRect, filter))
                 Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
                 {
@@ -98,7 +98,19 @@ namespace ProjectGu.Interface
             Widgets.CheckboxLabeled(attentionRect, $"Needs attention ({attention})", ref only);
             if (only != GuCultivationTable.AttentionOnly) { GuCultivationTable.AttentionOnly = only; SetDirty(); }
             TooltipHandler.TipRegion(attentionRect, AttentionTip(all));
-            x = attentionRect.xMax + Gap * 2f;
+            x = attentionRect.xMax + Gap;
+
+            Rect groupRect = new(x, bar.y, 170f, bar.height);
+            string grouping = GuCultivationTable.Grouping switch
+            {
+                GuCultivationGrouping.Realm => "Group by realm",
+                GuCultivationGrouping.Policy => "Group by policy",
+                _ => "No grouping"
+            };
+            if (Widgets.ButtonText(groupRect, grouping)) GroupMenu();
+            TooltipHandler.TipRegion(groupRect, "Group the table by realm or by assigned policy. Click a group's name to hide or show its "
+                + "cultivators; shift-click to hide or show every group. Sorting by a column still applies within each group.");
+            x = groupRect.xMax + Gap * 2f;
 
             Rect searchRect = new(x, bar.y + (bar.height - 24f) / 2f, 200f, 24f);
             // An alert that opens the tab clears the search; keep the widget in step.
@@ -161,6 +173,28 @@ namespace ProjectGu.Interface
         {
             GuCultivationTable.Filter = filter;
             SetDirty();
+        }
+
+        private void GroupMenu()
+        {
+            void Set(GuCultivationGrouping grouping)
+            {
+                if (GuCultivationTable.Grouping != grouping) GuCultivationTable.ExpandAll();
+                GuCultivationTable.Grouping = grouping;
+                SetDirty();
+            }
+            var options = new List<FloatMenuOption>
+            {
+                new("No grouping", () => Set(GuCultivationGrouping.None)),
+                new("Group by realm", () => Set(GuCultivationGrouping.Realm)),
+                new("Group by policy", () => Set(GuCultivationGrouping.Policy))
+            };
+            if (GuCultivationTable.Grouping != GuCultivationGrouping.None)
+            {
+                options.Add(new FloatMenuOption("Hide every group", () => { GuCultivationTable.SetAllCollapsed(true); SetDirty(); }));
+                options.Add(new FloatMenuOption("Show every group", () => { GuCultivationTable.ExpandAll(); SetDirty(); }));
+            }
+            Find.WindowStack.Add(new FloatMenu(options));
         }
 
         private static string AttentionTip(IReadOnlyList<GuCultivatorRow> rows)

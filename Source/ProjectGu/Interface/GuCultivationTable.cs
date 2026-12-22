@@ -16,6 +16,8 @@ namespace ProjectGu.Interface
     /// <summary>Which cultivators the Cultivation tab lists.</summary>
     internal enum GuCultivationFilter { All, Mortal, Immortal }
 
+    internal enum GuCultivationGrouping { None, Realm, Policy }
+
     /// <summary>
     /// One cultivator's row in the Cultivation tab: a read-only snapshot of authoritative aperture, policy, ledger, registry and
     /// job state. Rebuilt about once a second while the tab is open and immediately after every change; never saved.
@@ -125,12 +127,83 @@ namespace ProjectGu.Interface
             return pawn != null && rows.TryGetValue(pawn, out var row) ? row : null;
         }
 
-        /// <summary>The rows the current filters show, in no particular order (the pawn table sorts them).</summary>
+        // ---- CM1-10: optional collapsible grouping (session view state, like the filters; nothing is saved) ----------------
+
+        internal static GuCultivationGrouping Grouping = GuCultivationGrouping.None;
+        private static readonly HashSet<string> collapsed = new();
+        private static readonly Dictionary<string, int> groupCounts = new();
+        private static readonly HashSet<Pawn> placeholders = new();
+
+        internal static string GroupKey(GuCultivatorRow row) => Grouping switch
+        {
+            GuCultivationGrouping.Realm => row.IsMortal ? "rank" + row.Rank : "immortal",
+            GuCultivationGrouping.Policy => (row.IsMortal ? "m:" : "i:") + (row.Policy?.Id ?? "none"),
+            _ => null
+        };
+
+        internal static string GroupLabel(GuCultivatorRow row) => Grouping switch
+        {
+            GuCultivationGrouping.Realm => row.IsMortal ? $"Rank {row.Rank}" : "Immortals",
+            GuCultivationGrouping.Policy => row.Policy?.Label is not { } policy ? "No policy"
+                : row.IsMortal || policy.IndexOf("immortal", StringComparison.OrdinalIgnoreCase) >= 0 ? policy : policy + " (immortal)",
+            _ => null
+        };
+
+        /// <summary>Group order: highest realm first; mortal policies before immortal ones, each colony default first.</summary>
+        internal static (int, int, string) GroupOrder(GuCultivatorRow row)
+        {
+            if (Grouping == GuCultivationGrouping.Realm) return (row.IsMortal ? -row.Rank : -100, 0, "");
+            var policies = Policies;
+            bool isDefault = row.Policy != null && policies != null && row.Policy == policies.DefaultFor(row.Category);
+            return (row.IsMortal ? 0 : 1, isDefault ? 0 : 1, row.Policy?.Label ?? "");
+        }
+
+        internal static bool IsCollapsed(string key) => key != null && collapsed.Contains(key);
+        internal static int GroupCount(string key) => key != null && groupCounts.TryGetValue(key, out int n) ? n : 0;
+        /// <summary>The one row standing for a collapsed group: only the group cell and a hidden-count are drawn on it.</summary>
+        internal static bool IsPlaceholder(Pawn pawn) => placeholders.Contains(pawn);
+
+        internal static void ToggleGroup(string key)
+        {
+            if (key == null) return;
+            if (!collapsed.Remove(key)) collapsed.Add(key);
+        }
+
+        internal static void SetAllCollapsed(bool collapse)
+        {
+            collapsed.Clear();
+            if (collapse)
+                foreach (var row in ordered)
+                    if (Shown(row) && GroupKey(row) is { } key) collapsed.Add(key);
+        }
+
+        internal static void ExpandAll() => collapsed.Clear();
+
+        /// <summary>
+        /// The rows the current filters show, in no particular order (the pawn table sorts them). When grouped, a collapsed
+        /// group contributes one placeholder row, so its group cell stays in the table to be expanded again.
+        /// </summary>
         internal static IEnumerable<Pawn> ShownPawns()
         {
             RefreshIfDue();
+            groupCounts.Clear();
+            placeholders.Clear();
+            var result = new List<Pawn>();
+            HashSet<string> placed = null;
             foreach (var row in ordered)
-                if (Shown(row)) yield return row.Pawn;
+            {
+                if (!Shown(row)) continue;
+                string key = GroupKey(row);
+                if (key != null) groupCounts[key] = GroupCount(key) + 1;
+                if (IsCollapsed(key))
+                {
+                    placed ??= new HashSet<string>();
+                    if (!placed.Add(key)) continue;
+                    placeholders.Add(row.Pawn);
+                }
+                result.Add(row.Pawn);
+            }
+            return result;
         }
 
         internal static bool Shown(GuCultivatorRow row) =>

@@ -752,6 +752,7 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'small' $false $true '-guclanstart -gucm1tab=small'
             Add-Launch $unit 'large' $false $true '-guclanstart -gucm1tab=large'
             Add-Launch $unit 'reload' $false $false '-guclanstart -gucm1tab=reload'
+            Add-Launch $unit 'grouping' $false $true '-guclanstart -gucm1tab=grouping'
             continue
         }
         if ($name -eq 'CultivationAlerts') {

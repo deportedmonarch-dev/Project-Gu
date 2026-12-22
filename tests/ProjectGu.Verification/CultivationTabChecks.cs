@@ -116,10 +116,15 @@ internal static class CultivationTabChecks
             "The Cultivation main button opens the native pawn-table tab");
         var columns = defs.Descendants("PawnTableDef").Single().Element("columns")!.Elements("li").Select(e => e.Value).ToList();
         var columnDefs = defs.Descendants("PawnColumnDef").ToDictionary(e => (string)e.Element("defName")!, e => e);
-        Check(columns[0] == "LabelShortWithIcon" && columns.Last() == "RemainingSpace",
-            "Rows start with the native clickable portrait and name");
+        // CM1-10: an optional group column (no width while ungrouped) precedes the native clickable portrait and name.
+        Check(columns[0] == "GU_CultivationGroup" && (string)columnDefs["GU_CultivationGroup"].Element("groupable") == "true"
+            && columns[1] == "GU_CultivationLabel" && (string)columnDefs["GU_CultivationLabel"].Attribute("ParentName") == "LabelWithIcon"
+            && columns.Last() == "RemainingSpace",
+            "Rows start with the optional native group column, then the native clickable portrait and name");
+        Check((string)defs.Descendants("PawnTableDef").Single().Element("workerClass") == "ProjectGu.Interface.PawnTable_GuCultivation",
+            "The table keeps each group's rows together through its own pawn table worker");
         var source = string.Join("\n", Directory.GetFiles(Path.Combine(root, "Source/ProjectGu/Interface"), "*.cs").Select(File.ReadAllText));
-        foreach (var name in columns.Where(n => n.StartsWith("GU_", StringComparison.Ordinal)))
+        foreach (var name in columns.Where(n => n.StartsWith("GU_", StringComparison.Ordinal) && n is not "GU_CultivationGroup" and not "GU_CultivationLabel"))
         {
             Check(columnDefs.TryGetValue(name, out var def) && (string)def.Element("sortable") == "true"
                 && source.Contains("class " + ((string)def.Element("workerClass")!).Split('.').Last() + " ", StringComparison.Ordinal),

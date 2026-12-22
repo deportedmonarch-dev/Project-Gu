@@ -36,6 +36,7 @@ public sealed partial class LiveLifecycleChecks
                 visualScript = (stage == "small" ? CultivationTabSmall() : CultivationTabLarge()).GetEnumerator();
                 break;
             case "reload": Run(VerifyCultivationTabReload, stage); break;
+            case "grouping": DispatchCultivationGrouping(); break;
             default: Run(() => throw new InvalidOperationException($"Unknown cultivation tab stage '{stage}'."), stage); break;
         }
     }

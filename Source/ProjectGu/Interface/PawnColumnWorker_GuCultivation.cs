@@ -19,7 +19,7 @@ namespace ProjectGu.Interface
 
         public override void DoCell(Rect rect, Pawn pawn, PawnTable table)
         {
-            if (GuCultivationTable.Row(pawn) is { } row) DoRow(rect, row, table);
+            if (!GuCultivationTable.IsPlaceholder(pawn) && GuCultivationTable.Row(pawn) is { } row) DoRow(rect, row, table);
         }
 
         internal abstract void DoRow(Rect rect, GuCultivatorRow row, PawnTable table);

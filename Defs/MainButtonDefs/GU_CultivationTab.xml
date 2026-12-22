@@ -13,9 +13,10 @@
 
   <PawnTableDef>
     <defName>GU_Cultivation</defName>
-    <workerClass>PawnTable_PlayerPawns</workerClass>
+    <workerClass>ProjectGu.Interface.PawnTable_GuCultivation</workerClass>
     <columns>
-      <li>LabelShortWithIcon</li>
+      <li>GU_CultivationGroup</li>
+      <li>GU_CultivationLabel</li>
       <li>GU_CultivationRealm</li>
       <li>GU_CultivationEssence</li>
       <li>GU_CultivationProgress</li>
@@ -34,6 +35,20 @@
       <li>RemainingSpace</li>
     </columns>
   </PawnTableDef>
+
+  <!-- CM1-10: optional collapsible grouping. Takes no width while the table is ungrouped. -->
+  <PawnColumnDef>
+    <defName>GU_CultivationGroup</defName>
+    <label>group</label>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuGroup</workerClass>
+    <groupable>true</groupable>
+  </PawnColumnDef>
+
+  <PawnColumnDef ParentName="LabelWithIcon">
+    <defName>GU_CultivationLabel</defName>
+    <workerClass>ProjectGu.Interface.PawnColumnWorker_GuLabel</workerClass>
+    <useLabelShort>true</useLabelShort>
+  </PawnColumnDef>
 
   <PawnColumnDef>
     <defName>GU_CultivationRealm</defName>
