@@ -27,7 +27,7 @@ namespace ProjectGu.Interface
                 Widgets.CheckboxLabeled(toggle, "Feed own Gu automatically", ref autoTend);
                 TooltipHandler.TipRegion(toggle, "When on, this Gu Master's own hungry, refined Gu are fed in the background from real food: first what the "
                     + "Gu Master carries, then unforbidden food in the colony's stockpiles on the same map that they can reach and nobody else has claimed. "
-                    + "The exact items are used up. It needs no job: the Gu Master is never interrupted. Use Feed to feed by hand.");
+                    + "The exact items are used up. It needs no job: the Gu Master is never interrupted. Use Feed to feed by hand.\n\n" + AutoFeedSource(view.Pawn));
                 if (autoTend != view.AutoTend)
                 {
                     Sustenance.GuSustenanceComponent.Instance?.SetAutoTend(view.Pawn, autoTend);
@@ -209,6 +209,18 @@ namespace ProjectGu.Interface
             Widgets.DrawBox(box);
             GUI.color = Color.white;
             y = box.yMax + 4f;
+        }
+
+        /// <summary>Whether this cultivator's feeding follows a shared policy or their individual setting (CM1-9).</summary>
+        private static string AutoFeedSource(Pawn pawn)
+        {
+            var policies = GuCultivationTable.Policies;
+            if (policies == null || pawn == null) return "";
+            var category = Cultivation.GuCultivationRules.CategoryOf(pawn);
+            var policy = policies.PolicyFor(pawn.GetUniqueLoadID(), category);
+            return (policies.OverridesFor(pawn.GetUniqueLoadID(), category) & Cultivation.GuPolicyField.AutoFeed) != 0
+                ? $"Individual setting for {pawn.LabelShort}; the shared policy \"{policy?.Label}\" says {(policy?.AutoFeed == false ? "off" : "on")}."
+                : $"From the shared cultivation policy \"{policy?.Label}\". Changing it here sets an individual setting for {pawn.LabelShort} only.";
         }
 
         /// <summary>When and how the Gu last ate, and why automatic feeding could not feed it, if it tried.</summary>

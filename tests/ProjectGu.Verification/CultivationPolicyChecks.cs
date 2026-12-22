@@ -183,7 +183,7 @@ internal static class CultivationPolicyChecks
             Scribe_Deep.Look(ref row, "row");
             Scribe.saver.FinalizeSaving();
             string saved = File.ReadAllText(output);
-            Check(saved.Contains("<guCultivationPolicySchema>1</guCultivationPolicySchema>", StringComparison.Ordinal)
+            Check(saved.Contains("<guCultivationPolicySchema>2</guCultivationPolicySchema>", StringComparison.Ordinal)
                 && saved.Contains("Thing_Human1", StringComparison.Ordinal), "The policy store writes its schema and its individual rows");
             Scribe.loader.InitLoading(output);
             Scribe_Deep.Look(ref store, "policies");

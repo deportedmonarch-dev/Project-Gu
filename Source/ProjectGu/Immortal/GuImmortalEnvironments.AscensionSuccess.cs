@@ -52,6 +52,7 @@ namespace ProjectGu.Immortal
                     return TryResolveFailedAscension(session, registry);
                 if (!TryPrepareAscensionLand(session, out var land) || !registry.TryTransferAscensionCustody(session, land)) return false;
                 if (!IsImmortal(session.Pawn)) session.Pawn.health.AddHediff(ImmortalCultivatorDef);
+                Current.Game.GetComponent<GuWorldComponent>()?.Cultivation?.Policies?.CarryFeedingChoiceToImmortal(session.Pawn.GetUniqueLoadID());
                 CompleteAscension(session);
                 if (session.Pawn.Faction == Faction.OfPlayer)
                 {

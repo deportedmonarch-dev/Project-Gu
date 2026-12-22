@@ -178,6 +178,7 @@ namespace ProjectGu
             componentLoaded = true;
             CompleteLoad();
             MigrateCultivationPolicies();
+            MigrateAutoFeeding();
             SendCultivationPaceNotice();
         }
 
@@ -222,6 +223,7 @@ namespace ProjectGu
             if (store != null || loadFailed || game?.GetComponent<GuIndividualRegistry>() != registry) return;
             readyRegistry = registry;
             CompleteLoad();
+            MigrateAutoFeeding();
         }
 
         private void CompleteLoad()

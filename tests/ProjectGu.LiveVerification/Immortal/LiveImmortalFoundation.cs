@@ -56,6 +56,9 @@ public sealed partial class LiveLifecycleChecks
             case "ascension-success-medium-headless": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.Medium).GetEnumerator(); break;
             case "ascension-success-high": immortalEnvironmentVisual = PrepareSuccessfulAscension(GuImmortalGrade.High).GetEnumerator(); break;
             case "ascension-success-resume": Run(ResumePreparedAscension, "ascension-success-resume"); break;
+            case "ascension-feeding": immortalEnvironmentVisual = AscendWithFeedingOff().GetEnumerator(); break;
+            case "ascension-feeding-reload": Run(VerifyAscendedFeedingReload, "ascension-feeding-reload"); break;
+            case "ascension-feeding-legacy": Run(VerifyImmortalFeedingMigration, "ascension-feeding-legacy"); break;
             case "ascension-success-reload": Run(VerifySuccessfulAscensionReload, "ascension-success-reload"); break;
             case "ascension-land-legacy": Run(VerifyPreAscensionLandReload, "ascension-land-legacy"); break;
             case "ascension-failure-visual": immortalEnvironmentVisual = PrepareFailedAscension("moderate", rendered: true).GetEnumerator(); break;

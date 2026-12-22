@@ -3,7 +3,7 @@ param(
     [string]$HarmonyPath = '',
     [string]$InstalledProjectGuPath = '',
     [switch]$SkipProjectGuBuild,
-    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation', 'AutonomousCultivation', 'CultivationTab', 'CultivationAlerts', 'SpringOrders')][string[]]$Profile = @('Both'),
+    [ValidateSet('Core', 'Fr01b', 'Fr01bCore', 'SpringCultivation', 'SpringCultivationUpgrade', 'CultivationWorkMigration', 'ManagedProduction', 'FeedingArt', 'IdeologyOdyssey', 'IdeologyReset', 'Awakening', 'Botanical', 'CargoPrototype', 'AutomaticHauling', 'Slice3A', 'Slice3B1', 'Slice3B2', 'Slice3B3A', 'Slice3B3B', 'Slice3B3C', 'Slice3B4', 'Slice3B5A', 'Slice3B5B', 'Slice3B5BPerf', 'VanillaGuInventory', 'V2EngineProbe', 'V1Migration', 'Phase2Lifecycle', 'DormantHauling', 'ManifestationProbe', 'CultivatorLifecycle', 'CultivatorMigration', 'ClanStart', 'GuGeneration', 'ClanSession', 'Alpha1', 'Alpha2', 'Alpha2Visual', 'Alpha3', 'Alpha3Visual', 'Alpha4A', 'Alpha4AVisual', 'Alpha4APerf', 'Alpha5A', 'Alpha5AVisual', 'Alpha5B', 'Alpha5BVisual', 'Alpha5BLogistics', 'Bodily', 'WhiteBoar', 'StoneSkin', 'SpringDiversity', 'EncounterReturn', 'SiteContinuity', 'SurfaceManifestation', 'Hunting', 'HuntingZones', 'Hunters', 'RegionalEcology', 'Slice0', 'Slice0Wildlife', 'Slice1A', 'RankOne', 'Both', 'Regression', 'Both', 'ImmortalGate', 'ImmortalGatePerf', 'CultivationFoundation', 'StoneAbsorption', 'MortalBreakthrough', 'ImmortalFoundation', 'AutonomousCultivation', 'CultivationTab', 'CultivationAlerts', 'CultivationFeeding', 'SpringOrders')][string[]]$Profile = @('Both'),
     [switch]$Rendered,
     [string]$Alpha5BLogisticsSave = '',
     [string]$Alpha5BStartSave = '',
@@ -16,6 +16,8 @@ param(
     [switch]$SocietyCore,
     [string]$MortalBreakthroughReplayData = '',
     [string]$AutonomousCultivationVisualSave = '',
+    # CM-1 S4: a save written by the Slice 3 candidate (30 cultivators, policy schema 1, old feeding switches).
+    [string]$CultivationFeedingSave = '',
     [switch]$ImmortalFoundationLegacy,
     [switch]$ImmortalFoundationEnvironment,
     [switch]$ImmortalFoundationEconomy,
@@ -523,7 +525,7 @@ Measure-Phase 'sourcePreflight' {
     }
     $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource, $CompatAbsentSave, $CompatValidSave) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
-          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource, $AutonomousCultivationVisualSave) +
+          $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource, $AutonomousCultivationVisualSave, $CultivationFeedingSave) +
         @($script:slice0Legacy | ForEach-Object { $_.Path })
     foreach ($sourcePath in $sources | Where-Object { $_ }) {
         $path = (Resolve-Path -LiteralPath $sourcePath).Path
@@ -767,6 +769,26 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'alerts' $false $true '-guclanstart -gucm1alerts=alerts'
             Add-Launch $unit 'alertsreload' $false $false '-guclanstart -gucm1alerts=alertsreload'
             Add-Launch $unit 'alertsowner' $false $false '-guclanstart -gucm1alerts=alertsowner'
+            continue
+        }
+        if ($name -eq 'CultivationFeeding') {
+            # CM-1 S4: policy-level automatic feeding on a copy of a Slice 3 save (rendered), reload with a feeding in progress, the
+            # stripped owner save, and, in its own unit, the individual feeding choice through ascension.
+            if (!$CultivationFeedingSave) { throw 'CultivationFeeding requires -CultivationFeedingSave (a Slice 3 save).' }
+            $data = Join-Path $testRoot $name
+            New-ProfileConfig $data $name
+            New-Item -ItemType Directory -Path (Join-Path $data 'Saves') | Out-Null
+            Copy-CheckedSave $CultivationFeedingSave (Join-Path $data 'Saves/autostart.rws')
+            $unit = New-Unit $name $data "PASS $name migration, inheritance, overrides, conservation, interruption, reload and screenshots in $data"
+            Add-Launch $unit 'feeding' $false $true '-guclanstart -gucm1feeding=feeding'
+            Add-Launch $unit 'feedingreload' $false $false '-guclanstart -gucm1feeding=feedingreload'
+            Add-Launch $unit 'feedingowner' $false $false '-guclanstart -gucm1feeding=feedingowner'
+            $ascendData = Join-Path $testRoot 'CultivationFeedingAscension'
+            New-ProfileConfig $ascendData $name
+            $ascend = New-Unit 'CultivationFeedingAscension' $ascendData "PASS feeding choice through ascension and reload in $ascendData"
+            Add-Launch $ascend 'ascension-feeding' $true $false '-guclanstart -guimmortalfoundation=ascension-feeding'
+            Add-Launch $ascend 'ascension-feeding-reload' $false $false '-guclanstart -guimmortalfoundation=ascension-feeding-reload'
+            Add-Launch $ascend 'ascension-feeding-legacy' $false $false '-guclanstart -guimmortalfoundation=ascension-feeding-legacy'
             continue
         }
         if ($name -eq 'SpringOrders') {

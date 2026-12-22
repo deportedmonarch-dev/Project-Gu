@@ -133,7 +133,7 @@ namespace ProjectGu.Interface
         internal override float Key(GuCultivatorRow row) => row.Idle ? 1f : 0f;
     }
 
-    /// <summary>The assigned shared policy (mortals), with a dropdown limited to the pawn's category and the policy editor.</summary>
+    /// <summary>The assigned shared policy, with a dropdown limited to the pawn's category and the policy editor.</summary>
     public sealed class PawnColumnWorker_GuPolicy : PawnColumnWorker_GuCultivation
     {
         private const float HeaderButtonHeight = 32f;
@@ -152,7 +152,7 @@ namespace ProjectGu.Interface
 
         internal override void DoRow(Rect rect, GuCultivatorRow row, PawnTable table)
         {
-            if (!row.IsMortal || row.Policy == null) return;
+            if (row.Policy == null) return;
             Rect button = rect.ContractedBy(2f);
             string label = row.Policy.Label + (row.Overrides != GuPolicyField.None ? " *" : "");
             if (row.ManageRefusal != null)
@@ -164,7 +164,7 @@ namespace ProjectGu.Interface
             {
                 var options = new List<FloatMenuOption>();
                 var policies = GuCultivationTable.Policies;
-                foreach (var policy in policies.PoliciesIn(GuPolicyCategory.Mortal).OrderBy(p => p != policies.DefaultFor(GuPolicyCategory.Mortal)).ThenBy(p => p.Label))
+                foreach (var policy in policies.PoliciesIn(row.Category).OrderBy(p => p != policies.DefaultFor(row.Category)).ThenBy(p => p.Label))
                 {
                     var chosen = policy;
                     options.Add(new FloatMenuOption(policy.Label + (policy == row.Policy ? " (current)" : ""), () =>
@@ -187,10 +187,10 @@ namespace ProjectGu.Interface
     {
         internal override void DoRow(Rect rect, GuCultivatorRow row, PawnTable table)
         {
-            if (!row.IsMortal || row.Overrides == GuPolicyField.None) return;
+            if (row.Overrides == GuPolicyField.None) return;
             var fields = Fields(row.Overrides).ToList();
             string tip = $"Individual settings for {row.Pawn.LabelShort} only; the shared policy \"{row.Policy?.Label}\" is unchanged:\n"
-                + string.Join("\n", fields.Select(field => $"  {GuCultivationBulk.FieldLabel(field)}: {Describe(row.Settings, field)} (policy: {Describe(row.PolicySettings, field)})"));
+                + string.Join("\n", fields.Select(field => $"  {GuCultivationBulk.FieldLabel(field)}: {Describe(row, field)} (policy: {Describe(row, field, policy: true)})"));
             string label = fields.Count == 1 ? "1 setting" : $"{fields.Count} settings";
             if (row.ManageRefusal != null)
             {
@@ -211,7 +211,7 @@ namespace ProjectGu.Interface
             foreach (var field in fields)
             {
                 var chosen = field;
-                options.Add(new FloatMenuOption($"{GuCultivationBulk.FieldLabel(field)}: follow policy ({Describe(row.PolicySettings, field)})",
+                options.Add(new FloatMenuOption($"{GuCultivationBulk.FieldLabel(field)}: follow policy ({Describe(row, field, policy: true)})",
                     () => Report(GuCultivationBulk.FollowPolicy(policies, new[] { row.Target }, chosen), bulk: false)));
             }
             Find.WindowStack.Add(new FloatMenu(options));
@@ -221,9 +221,14 @@ namespace ProjectGu.Interface
 
         internal static IEnumerable<GuPolicyField> Fields(GuPolicyField mask)
         {
-            for (int bit = 1; bit < (int)GuPolicyField.All; bit <<= 1)
+            for (int bit = 1; bit <= (int)GuPolicyField.All; bit <<= 1)
                 if ((mask & (GuPolicyField)bit) != 0) yield return (GuPolicyField)bit;
         }
+
+        /// <summary>A field's effective value, or the assigned policy's value. Feeding is the one field both categories have.</summary>
+        internal static string Describe(GuCultivatorRow row, GuPolicyField field, bool policy = false) => field == GuPolicyField.AutoFeed
+            ? (policy ? row.PolicyAutoFeed : row.AutoFeed) ? "on" : "off"
+            : Describe(policy ? row.PolicySettings : row.Settings, field);
 
         internal static string Describe(GuMortalCultivationSettings settings, GuPolicyField field) => field switch
         {
@@ -422,13 +427,16 @@ namespace ProjectGu.Interface
             string label = row.GuHungry == 0 ? $"{row.GuTotal} Gu · fed"
                 : row.GuStarving > 0 ? $"{row.GuTotal} Gu · {row.GuStarving} starving"
                 : $"{row.GuTotal} Gu · {row.GuHungry} hungry";
-            Cell(rect, label, row.GuTip + (row.AutoFeed ? "" : "\n\nAutomatic feeding is off for this cultivator."), color, TextAnchor.MiddleCenter);
+            Cell(rect, label, row.GuTip + (row.AutoFeed ? "" : "\n\nAutomatic feeding is off for this cultivator" + PawnColumnWorker_GuAutoFeed.Source(row) + "."), color, TextAnchor.MiddleCenter);
         }
 
         internal override float Key(GuCultivatorRow row) => (int)row.GuWorst * 1000 + row.GuHungry;
     }
 
-    /// <summary>Whether the cultivator feeds their own hungry Gu automatically (mortals and immortals).</summary>
+    /// <summary>
+    /// Whether the cultivator feeds their own hungry Gu automatically (mortals and immortals), from their policy or as an
+    /// individual setting. A corner mark shows an individual setting, as in the permission columns.
+    /// </summary>
     public sealed class PawnColumnWorker_GuAutoFeed : PawnColumnWorker_GuCultivation
     {
         public override int GetMinWidth(PawnTable table) => Mathf.Max(base.GetMinWidth(table), 28);
@@ -438,34 +446,28 @@ namespace ProjectGu.Interface
             Vector2 topLeft = new(rect.x + (rect.width - 24f) / 2f, rect.y + (rect.height - 24f) / 2f);
             bool value = row.AutoFeed;
             Widgets.Checkbox(topLeft, ref value, 24f, row.ManageRefusal != null);
+            if (IsIndividual(row)) Widgets.DrawBoxSolid(new Rect(topLeft.x + 20f, topLeft.y - 1f, 6f, 6f), Warning);
             Rect box = new(topLeft, new Vector2(24f, 24f));
             if (Mouse.IsOver(box))
-                TooltipHandler.TipRegion(box, $"Automatic Gu feeding: {(row.AutoFeed ? "on" : "off")}. {row.Pawn.LabelShort} feeds their own hungry Gu "
-                    + "from their inventory or reachable stockpiles." + (row.ManageRefusal != null ? $"\n\nCannot be changed now: {row.ManageRefusal}." : ""));
-            if (row.ManageRefusal == null && value != row.AutoFeed) SetAutoFeed(new[] { row }, value, bulk: false);
+                TooltipHandler.TipRegion(box, $"Automatic Gu feeding: {(row.AutoFeed ? "on" : "off")}{Source(row)}.\n\nWhen on, {row.Pawn.LabelShort}'s own hungry Gu "
+                    + "are fed from their inventory or reachable stockpiles, without interrupting them."
+                    + (row.ManageRefusal != null ? $"\n\nCannot be changed now: {row.ManageRefusal}."
+                        : "\n\nChanging this box sets an individual setting for this cultivator only."));
+            if (row.ManageRefusal == null && value != row.AutoFeed)
+                Report(GuCultivationBulk.SetAutoFeed(GuCultivationTable.Policies, new[] { row.Target }, value), bulk: false);
         }
 
-        internal static void SetAutoFeed(IEnumerable<GuCultivatorRow> targets, bool value, bool bulk)
-        {
-            var component = Sustenance.GuSustenanceComponent.Instance;
-            var result = new GuBulkResult { Action = $"Automatic Gu feeding {(value ? "on" : "off")}" };
-            foreach (var row in targets)
-            {
-                if (row.ManageRefusal != null || component == null) result.Skipped.Add((row.Pawn.LabelShortCap, row.ManageRefusal ?? "feeding is unavailable"));
-                else if (component.AutoTendEnabled(row.Pawn) == value) result.Unchanged.Add(row.Pawn.LabelShortCap);
-                else
-                {
-                    component.SetAutoTend(row.Pawn, value);
-                    result.Changed.Add(row.Pawn.LabelShortCap);
-                }
-            }
-            Report(result, bulk);
-        }
+        private static bool IsIndividual(GuCultivatorRow row) => (row.Overrides & GuPolicyField.AutoFeed) != 0;
+
+        /// <summary>Where the value comes from: " (individual setting; policy "X": on)" or ", from the shared policy "X"".</summary>
+        internal static string Source(GuCultivatorRow row) => IsIndividual(row)
+            ? $" (individual setting; policy \"{row.Policy?.Label}\": {(row.PolicyAutoFeed ? "on" : "off")})"
+            : $", from the shared policy \"{row.Policy?.Label}\"";
 
         internal override float Key(GuCultivatorRow row) => row.AutoFeed ? 1f : 0f;
 
         protected override string GetHeaderTip(PawnTable table) => base.GetHeaderTip(table)
-            + "\n\nShift-click: turn automatic feeding on or off for every cultivator shown.";
+            + "\n\nShift-click: change this setting for every cultivator shown, as individual settings, or return them to their policies.";
 
         protected override void HeaderClicked(Rect headerRect, PawnTable table)
         {
@@ -474,12 +476,17 @@ namespace ProjectGu.Interface
                 base.HeaderClicked(headerRect, table);
                 return;
             }
-            var targets = GuCultivationTable.ShownRows().ToList();
-            if (targets.Count == 0) return;
+            var targets = GuCultivationTable.ShownRows().Select(row => row.Target).ToList();
+            var policies = GuCultivationTable.Policies;
+            if (policies == null || targets.Count == 0) return;
             Find.WindowStack.Add(new FloatMenu(new List<FloatMenuOption>
             {
-                new($"Automatic Gu feeding ON for {targets.Count} shown cultivators", () => SetAutoFeed(targets, true, bulk: true)),
-                new($"Automatic Gu feeding OFF for {targets.Count} shown cultivators", () => SetAutoFeed(targets, false, bulk: true))
+                new($"Automatic Gu feeding ON as an individual setting for {targets.Count} shown cultivators",
+                    () => Report(GuCultivationBulk.SetAutoFeed(policies, targets, true), bulk: true)),
+                new($"Automatic Gu feeding OFF as an individual setting for {targets.Count} shown cultivators",
+                    () => Report(GuCultivationBulk.SetAutoFeed(policies, targets, false), bulk: true)),
+                new($"Automatic Gu feeding: return {targets.Count} shown cultivators to their policies",
+                    () => Report(GuCultivationBulk.FollowPolicy(policies, targets, GuPolicyField.AutoFeed), bulk: true))
             }));
         }
     }

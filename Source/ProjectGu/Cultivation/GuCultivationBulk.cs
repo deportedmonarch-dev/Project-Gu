@@ -105,6 +105,23 @@ namespace ProjectGu.Cultivation
             return result;
         }
 
+        /// <summary>Sets automatic Gu feeding as each cultivator's individual setting, mortal or immortal (CM1-9).</summary>
+        internal static GuBulkResult SetAutoFeed(GuCultivationPolicies store, IEnumerable<GuBulkTarget> targets, bool value)
+        {
+            var result = new GuBulkResult { Action = $"{FieldLabel(GuPolicyField.AutoFeed)} {(value ? "on" : "off")} (individual setting)" };
+            foreach (var target in targets)
+            {
+                if (Skip(result, target)) continue;
+                if (store.EffectiveAutoFeed(target.PawnId, target.Category) == value) result.Unchanged.Add(target.Name);
+                else
+                {
+                    store.SetIndividualAutoFeed(target.PawnId, target.Category, value);
+                    result.Changed.Add(target.Name);
+                }
+            }
+            return result;
+        }
+
         /// <summary>Sets the daily stone limit as an individual setting; -1 means no limit.</summary>
         internal static GuBulkResult SetDailyLimit(GuCultivationPolicies store, IEnumerable<GuBulkTarget> targets, int limit)
         {
@@ -125,8 +142,10 @@ namespace ProjectGu.Cultivation
             var result = new GuBulkResult { Action = fields == GuPolicyField.All ? "Reset to policy" : $"{FieldLabel(fields)}: follow policy" };
             foreach (var target in targets)
             {
-                if (Skip(result, target) || SkipImmortal(result, target)) continue;
-                if (store.ClearOverrides(target.PawnId, fields)) result.Changed.Add(target.Name);
+                if (Skip(result, target)) continue;
+                // Immortals follow their policy only in the fields an immortal policy has.
+                if ((fields & GuImmortalCultivationSettings.Fields) == 0 && SkipImmortal(result, target)) continue;
+                if (store.ClearOverrides(target.PawnId, fields, target.Category)) result.Changed.Add(target.Name);
                 else result.Unchanged.Add(target.Name);
             }
             return result;
@@ -142,6 +161,7 @@ namespace ProjectGu.Cultivation
             GuPolicyField.StoneDailyLimit => "Daily stone limit",
             GuPolicyField.StoneProtectFrom => "Protected essence quality",
             GuPolicyField.StoneSpendOrder => "Essence spend order",
+            GuPolicyField.AutoFeed => "Automatic Gu feeding",
             _ => "Cultivation settings"
         };
 

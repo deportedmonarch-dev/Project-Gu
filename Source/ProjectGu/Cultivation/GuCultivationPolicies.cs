@@ -10,7 +10,7 @@ namespace ProjectGu.Cultivation
     /// <summary>Who set an assignment. Delegated is reserved for future explicitly delegated institutional authority (CM1-1).</summary>
     internal enum GuAssignmentSource { Player = 0, Delegated = 1 }
 
-    /// <summary>The individual fields of a mortal policy that a pawn can override.</summary>
+    /// <summary>The individual fields of a policy that a pawn can override. Immortal policies carry only <see cref="AutoFeed"/>.</summary>
     [Flags]
     internal enum GuPolicyField
     {
@@ -23,16 +23,18 @@ namespace ProjectGu.Cultivation
         StoneDailyLimit = 32,
         StoneProtectFrom = 64,
         StoneSpendOrder = 128,
-        All = 255
+        AutoFeed = 256,
+        All = 511
     }
 
     /// <summary>
     /// Every mortal cultivation control a policy carries. These are exactly the per-pawn settings that existed before CM-1
-    /// (MC4/MC6); immortals currently have no cultivation controls, so the immortal category carries no settings yet.
+    /// (MC4/MC6), plus automatic feeding of the cultivator's own Gu (CM1-9).
     /// </summary>
-    internal readonly record struct GuMortalCultivationSettings(bool Cultivate, bool Breakthrough, bool RareAids, GuPawnStoneSettings Stones)
+    internal readonly record struct GuMortalCultivationSettings(bool Cultivate, bool Breakthrough, bool RareAids, GuPawnStoneSettings Stones,
+        bool AutoFeed = true)
     {
-        /// <summary>The pre-CM-1 defaults: autonomous cultivation on, breakthroughs and rare aids off, default stone use.</summary>
+        /// <summary>The pre-CM-1 defaults: autonomous cultivation and Gu feeding on, breakthroughs and rare aids off, default stone use.</summary>
         internal static GuMortalCultivationSettings Default => new(true, false, false, GuPawnStoneSettings.Default);
 
         internal bool IsValid => Stones.IsValid;
@@ -48,6 +50,7 @@ namespace ProjectGu.Cultivation
             if (a.Stones.DailyLimit != b.Stones.DailyLimit) mask |= GuPolicyField.StoneDailyLimit;
             if (a.Stones.ProtectFromSlot != b.Stones.ProtectFromSlot) mask |= GuPolicyField.StoneProtectFrom;
             if (a.Stones.SpendOrder != b.Stones.SpendOrder) mask |= GuPolicyField.StoneSpendOrder;
+            if (a.AutoFeed != b.AutoFeed) mask |= GuPolicyField.AutoFeed;
             return mask;
         }
 
@@ -68,8 +71,19 @@ namespace ProjectGu.Cultivation
                     Pick(GuPolicyField.StoneAutomatic, p.Automatic, i.Automatic),
                     Pick(GuPolicyField.StoneDailyLimit, p.DailyLimit, i.DailyLimit),
                     Pick(GuPolicyField.StoneProtectFrom, p.ProtectFromSlot, i.ProtectFromSlot),
-                    Pick(GuPolicyField.StoneSpendOrder, p.SpendOrder, i.SpendOrder)));
+                    Pick(GuPolicyField.StoneSpendOrder, p.SpendOrder, i.SpendOrder)),
+                Pick(GuPolicyField.AutoFeed, policy.AutoFeed, individual.AutoFeed));
         }
+    }
+
+    /// <summary>
+    /// Every immortal control a policy carries: only automatic feeding of the immortal's own Gu (CM1-9). Immortals have no
+    /// walls, stones or breakthroughs, so no mortal control applies to them.
+    /// </summary>
+    internal readonly record struct GuImmortalCultivationSettings(bool AutoFeed)
+    {
+        internal const GuPolicyField Fields = GuPolicyField.AutoFeed;
+        internal static GuImmortalCultivationSettings Default => new(true);
     }
 
     /// <summary>A shared, named cultivation policy. Editing it changes every cultivator assigned to it, except their overrides.</summary>
@@ -78,7 +92,13 @@ namespace ProjectGu.Cultivation
         internal string Id;
         internal string Label;
         internal GuPolicyCategory Category;
+        /// <summary>Used by mortal policies only.</summary>
         internal GuMortalCultivationSettings Mortal = GuMortalCultivationSettings.Default;
+        /// <summary>Used by immortal policies only.</summary>
+        internal GuImmortalCultivationSettings Immortal = GuImmortalCultivationSettings.Default;
+
+        /// <summary>Whether cultivators following this policy feed their own Gu automatically (both categories).</summary>
+        internal bool AutoFeed => Category == GuPolicyCategory.Immortal ? Immortal.AutoFeed : Mortal.AutoFeed;
     }
 
     /// <summary>One pawn's assignment and individual overrides. Only rows that differ from the defaults exist.</summary>
@@ -92,11 +112,14 @@ namespace ProjectGu.Cultivation
         internal GuPolicyField OverrideMask;
         /// <summary>Only the fields in <see cref="OverrideMask"/> are meaningful.</summary>
         internal GuMortalCultivationSettings Overrides = GuMortalCultivationSettings.Default;
+        /// <summary>Overrides of the immortal policy, kept apart from the mortal ones (CM1-2).</summary>
+        internal GuPolicyField ImmortalOverrideMask;
+        internal GuImmortalCultivationSettings ImmortalOverrides = GuImmortalCultivationSettings.Default;
         internal GuAssignmentSource Source;
         internal string SourceAuthority;
 
         internal bool IsDefault => MortalPolicyId == null && ImmortalPolicyId == null && OverrideMask == GuPolicyField.None
-            && Source == GuAssignmentSource.Player && SourceAuthority == null;
+            && ImmortalOverrideMask == GuPolicyField.None && Source == GuAssignmentSource.Player && SourceAuthority == null;
     }
 
     /// <summary>
@@ -142,8 +165,9 @@ namespace ProjectGu.Cultivation
             return Find(id) ?? DefaultFor(category);
         }
 
-        internal GuPolicyField OverridesFor(string pawnId) =>
-            assignments.TryGetValue(pawnId ?? "", out var row) ? row.OverrideMask : GuPolicyField.None;
+        internal GuPolicyField OverridesFor(string pawnId, GuPolicyCategory category = GuPolicyCategory.Mortal) =>
+            !assignments.TryGetValue(pawnId ?? "", out var row) ? GuPolicyField.None
+            : category == GuPolicyCategory.Immortal ? row.ImmortalOverrideMask : row.OverrideMask;
 
         internal GuAssignmentSource SourceFor(string pawnId) =>
             assignments.TryGetValue(pawnId ?? "", out var row) ? row.Source : GuAssignmentSource.Player;
@@ -156,6 +180,43 @@ namespace ProjectGu.Cultivation
             return assignments.TryGetValue(pawnId ?? "", out var row)
                 ? GuMortalCultivationSettings.Combine(policy, row.Overrides, row.OverrideMask)
                 : policy;
+        }
+
+        internal GuImmortalCultivationSettings EffectiveImmortal(string pawnId) =>
+            assignments.TryGetValue(pawnId ?? "", out var row) && (row.ImmortalOverrideMask & GuPolicyField.AutoFeed) != 0
+                ? row.ImmortalOverrides
+                : PolicyFor(pawnId, GuPolicyCategory.Immortal).Immortal;
+
+        /// <summary>Whether this cultivator feeds their own Gu automatically: the policy of their category, or their individual setting.</summary>
+        internal bool EffectiveAutoFeed(string pawnId, GuPolicyCategory category) =>
+            category == GuPolicyCategory.Immortal ? EffectiveImmortal(pawnId).AutoFeed : EffectiveMortal(pawnId).AutoFeed;
+
+        /// <summary>Changes only this individual's automatic feeding in the given category. The shared policy is never modified.</summary>
+        internal void SetIndividualAutoFeed(string pawnId, GuPolicyCategory category, bool enabled)
+        {
+            if (category == GuPolicyCategory.Immortal) SetIndividualImmortal(pawnId, new GuImmortalCultivationSettings(enabled));
+            else SetIndividualMortal(pawnId, EffectiveMortal(pawnId) with { AutoFeed = enabled });
+        }
+
+        internal void SetIndividualImmortal(string pawnId, GuImmortalCultivationSettings settings)
+        {
+            if (string.IsNullOrWhiteSpace(pawnId)) throw new ArgumentException("Invalid cultivation settings.");
+            var row = RowForWrite(pawnId);
+            bool differs = PolicyFor(pawnId, GuPolicyCategory.Immortal).Immortal != settings;
+            row.ImmortalOverrideMask = differs ? GuPolicyField.AutoFeed : GuPolicyField.None;
+            row.ImmortalOverrides = differs ? settings : GuImmortalCultivationSettings.Default;
+            Compact(row);
+        }
+
+        /// <summary>
+        /// Ascension: the player's individual feeding choice for this cultivator follows them into the immortal category, unless
+        /// they already have an immortal one. A value that only came from the mortal policy does not: the immortal policy applies.
+        /// </summary>
+        internal void CarryFeedingChoiceToImmortal(string pawnId)
+        {
+            if (assignments.TryGetValue(pawnId ?? "", out var row) && (row.OverrideMask & GuPolicyField.AutoFeed) != 0
+                && row.ImmortalOverrideMask == GuPolicyField.None)
+                SetIndividualImmortal(pawnId, new GuImmortalCultivationSettings(row.Overrides.AutoFeed));
         }
 
         /// <summary>
@@ -186,7 +247,11 @@ namespace ProjectGu.Cultivation
                 row.OverrideMask &= GuMortalCultivationSettings.Differences(PolicyFor(pawnId, category).Mortal, row.Overrides);
                 if (row.OverrideMask == GuPolicyField.None) row.Overrides = GuMortalCultivationSettings.Default;
             }
-            else row.ImmortalPolicyId = policyId;
+            else
+            {
+                row.ImmortalPolicyId = policyId;
+                DropMatchingImmortalOverride(row);
+            }
             row.Source = source;
             row.SourceAuthority = source == GuAssignmentSource.Player ? null : authority;
             Compact(row);
@@ -198,13 +263,23 @@ namespace ProjectGu.Cultivation
             if (!assignments.TryGetValue(pawnId ?? "", out var row)) return;
             row.OverrideMask = GuPolicyField.None;
             row.Overrides = GuMortalCultivationSettings.Default;
+            row.ImmortalOverrideMask = GuPolicyField.None;
+            row.ImmortalOverrides = GuImmortalCultivationSettings.Default;
             Compact(row);
         }
 
         /// <summary>Returns only the given fields to the assigned policy; other overrides stay (CM-1 S2 bulk "follow policy").</summary>
-        internal bool ClearOverrides(string pawnId, GuPolicyField fields)
+        internal bool ClearOverrides(string pawnId, GuPolicyField fields, GuPolicyCategory category = GuPolicyCategory.Mortal)
         {
-            if (!assignments.TryGetValue(pawnId ?? "", out var row) || (row.OverrideMask & fields) == 0) return false;
+            if ((OverridesFor(pawnId, category) & fields) == 0) return false;
+            var row = assignments[pawnId];
+            if (category == GuPolicyCategory.Immortal)
+            {
+                row.ImmortalOverrideMask = GuPolicyField.None;
+                row.ImmortalOverrides = GuImmortalCultivationSettings.Default;
+                Compact(row);
+                return true;
+            }
             row.OverrideMask &= ~fields;
             if (row.OverrideMask == GuPolicyField.None) row.Overrides = GuMortalCultivationSettings.Default;
             Compact(row);
@@ -220,7 +295,8 @@ namespace ProjectGu.Cultivation
             var policy = new GuCultivationPolicy
             {
                 Id = id, Label = label.Trim(), Category = category,
-                Mortal = copyFrom?.Mortal ?? GuMortalCultivationSettings.Default
+                Mortal = copyFrom?.Mortal ?? GuMortalCultivationSettings.Default,
+                Immortal = copyFrom?.Immortal ?? GuImmortalCultivationSettings.Default
             };
             policies.Add(policy);
             return policy;
@@ -246,6 +322,28 @@ namespace ProjectGu.Cultivation
                 Compact(row);
             }
             return true;
+        }
+
+        /// <summary>Edits a shared immortal policy; every assigned immortal follows it except in the fields it overrides.</summary>
+        internal bool EditImmortal(string policyId, GuImmortalCultivationSettings settings)
+        {
+            if (Find(policyId) is not { Category: GuPolicyCategory.Immortal } policy) return false;
+            policy.Immortal = settings;
+            foreach (var row in assignments.Values.Where(row => PolicyFor(row.PawnId, GuPolicyCategory.Immortal) == policy).ToList())
+            {
+                DropMatchingImmortalOverride(row);
+                Compact(row);
+            }
+            return true;
+        }
+
+        /// <summary>An immortal override equal to the pawn's policy is no longer an exception.</summary>
+        private void DropMatchingImmortalOverride(GuPolicyAssignment row)
+        {
+            if (row.ImmortalOverrideMask == GuPolicyField.None
+                || PolicyFor(row.PawnId, GuPolicyCategory.Immortal).Immortal != row.ImmortalOverrides) return;
+            row.ImmortalOverrideMask = GuPolicyField.None;
+            row.ImmortalOverrides = GuImmortalCultivationSettings.Default;
         }
 
         /// <summary>Deletes a policy that is not a category default. Its pawns return to the category default, keeping overrides.</summary>

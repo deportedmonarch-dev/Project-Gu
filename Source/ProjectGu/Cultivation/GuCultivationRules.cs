@@ -16,6 +16,12 @@ namespace ProjectGu.Cultivation
 
         private static GuWorldComponent World => Current.Game?.GetComponent<GuWorldComponent>();
 
+        /// <summary>Which policy category applies to this pawn now: immortal once they own a blessed land and no mortal aperture remains.</summary>
+        internal static GuPolicyCategory CategoryOf(Pawn pawn) =>
+            pawn != null && GuApertureActions.FindAperture(pawn) == null
+            && Immortal.GuImmortalEnvironments.Instance?.FindOwnedBy(pawn) != null
+                ? GuPolicyCategory.Immortal : GuPolicyCategory.Mortal;
+
         /// <summary>Whether the pawn may perform the operation. Null permits; otherwise a short player-facing reason.</summary>
         internal static string Refusal(Pawn pawn, GuCultivationOperation operation, bool manual = false, Hediff_Aperture aperture = null)
         {

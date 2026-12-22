@@ -162,7 +162,7 @@
   <PawnColumnDef>
     <defName>GU_CultivationAutoFeed</defName>
     <label>auto-feed</label>
-    <headerTip>Whether the cultivator feeds their own hungry Gu automatically.</headerTip>
+    <headerTip>Feed their own hungry Gu automatically, from their inventory or reachable stockpiles. Set by the mortal or immortal policy, or individually.</headerTip>
     <workerClass>ProjectGu.Interface.PawnColumnWorker_GuAutoFeed</workerClass>
     <sortable>true</sortable>
     <width>70</width>

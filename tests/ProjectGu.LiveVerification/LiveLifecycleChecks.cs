@@ -163,6 +163,7 @@ public sealed partial class LiveLifecycleChecks : GameComponent
         else if (AutonomousCultivationStage is { } autonomyStage) DispatchAutonomousCultivation(autonomyStage);
         else if (CultivationTabStage is { } tabStage) DispatchCultivationTab(tabStage);
         else if (CultivationAlertsStage is { } alertsStage) DispatchCultivationAlerts(alertsStage);
+        else if (CultivationFeedingStage is { } feedingStage) DispatchCultivationFeeding(feedingStage);
         else if (SpringOrdersStage is { } springStage) DispatchSpringOrders(springStage);
         else if (GenCommandLine.CommandLineArgPassed("guslice3b4released")) Run(VerifyReleasedReload, "released");
         else Run(ReloadCheck, "reload");

@@ -34,6 +34,7 @@ CultivationFoundationChecks.Run(root);
 CultivationPolicyChecks.Run(root);
 CultivationTabChecks.Run(root);
 CultivationAlertChecks.Run(root);
+AutoFeedPolicyChecks.Run(root);
 ImmortalProductionSettlementChecks.Run();
 AscensionChecks.Run(root);
 ImmortalLandCommandChecks.Run();

@@ -55,6 +55,28 @@ namespace ProjectGu
                 + $"{rows} individual setting row(s)" + (failed > 0 ? $", {failed} unreadable pawn(s)." : "."));
         }
 
+        /// <summary>
+        /// CM-1 S4 migration: a feeding switch turned off per cultivator before S4 becomes that cultivator's individual setting, in
+        /// their current category, so nobody's feeding changes. Runs once both the identity store and the policies are ready;
+        /// until then the old switches keep applying. Ids without a cultivator never fed anything, so nothing is lost with them.
+        /// </summary>
+        private void MigrateAutoFeeding()
+        {
+            if (store == null || !componentLoaded || cultivation?.Policies is not { MigrationPending: false } policies
+                || game?.GetComponent<Sustenance.GuSustenanceComponent>() is not { } sustenance) return;
+            var disabled = sustenance.TakeLegacyAutoTendDisabled();
+            if (disabled.Count == 0) return;
+            int kept = 0;
+            foreach (string id in disabled)
+            {
+                if (id == null || !store.ById.TryGetValue(id, out var record) || string.IsNullOrWhiteSpace(record.PawnLoadId)) continue;
+                policies.SetIndividualAutoFeed(record.PawnLoadId, GuCultivationRules.CategoryOf(record.Pawn), false);
+                kept++;
+            }
+            Log.Message($"[Project Gu] Automatic Gu feeding is now part of the cultivation policies: {kept} cultivator(s) keep it off as an "
+                + "individual setting" + (kept < disabled.Count ? $"; {disabled.Count - kept} entry(ies) had no cultivator." : "."));
+        }
+
         private void SendCultivationPaceNotice()
         {
             if (!cultivationPaceNoticePending || Find.LetterStack == null) return;

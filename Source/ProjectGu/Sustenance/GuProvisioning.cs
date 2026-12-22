@@ -159,7 +159,7 @@ namespace ProjectGu.Sustenance
     /// movement or interruption: in one tick, the service settles hunger, plans whole meals, revalidates every stack it will
     /// take, consumes exactly those items and applies the meals. It runs only from the sustenance scheduler's bounded visits
     /// (each individual about once per in-game hour), only for Gu whose hunger is advancing (so never for off-map caravans,
-    /// other factions or wild Gu), and only when the cultivator's per-cultivator policy is on. Manual feeding keeps its
+    /// other factions or wild Gu), and only when the cultivator's policy or individual setting has it on. Manual feeding keeps its
     /// physical job.
     /// </summary>
     public static class GuProvisioning
@@ -167,9 +167,14 @@ namespace ProjectGu.Sustenance
         private static List<GuProvisionSourceDef> sources;
         private static readonly List<GuSupply> supplies = new();
         private static readonly List<(GuSupply Supply, int Take)> plan = new();
-        /// <summary>Negative cache: (map, food) searched with nothing found, the tick and the map's stack count then.</summary>
-        private static readonly Dictionary<(int Map, ThingDef Food), (int Tick, int Stacks)> empty = new();
+        /// <summary>
+        /// Negative cache: this cultivator found no whole meal of this food on this map, at that tick and map stack count. Reach
+        /// and meal size differ per cultivator and Gu, so one failed search never hides food from anyone else.
+        /// </summary>
+        private static readonly Dictionary<(int Map, int Cultivator, ThingDef Food, int MealCount), (int Tick, int Stacks)> empty = new();
         internal const int EmptyCacheTicks = 1250;
+        /// <summary>Entries are only a shortcut, so past this many (cultivators who left, old maps) the cache simply starts over.</summary>
+        private const int EmptyCacheLimit = 512;
 
         internal static long Attempts { get; private set; }
         internal static long Feedings { get; private set; }
@@ -243,7 +248,7 @@ namespace ProjectGu.Sustenance
             plan.Clear();
             supplies.Clear();
             var map = cultivator.MapHeld;
-            var key = (map.uniqueID, option.thingDef);
+            var key = (map.uniqueID, cultivator.thingIDNumber, option.thingDef, option.mealCount);
             int stacks = map.listerThings.ThingsOfDef(option.thingDef).Count;
             bool skipMap = empty.TryGetValue(key, out var miss) && miss.Stacks == stacks && Find.TickManager.TicksGame - miss.Tick < EmptyCacheTicks;
             foreach (var sourceDef in Sources)
@@ -257,7 +262,11 @@ namespace ProjectGu.Sustenance
             meals = Math.Min(wanted, total / option.mealCount);
             if (meals < 1)
             {
-                if (!skipMap) empty[key] = (Find.TickManager.TicksGame, stacks);
+                if (!skipMap)
+                {
+                    if (empty.Count >= EmptyCacheLimit) empty.Clear();
+                    empty[key] = (Find.TickManager.TicksGame, stacks);
+                }
                 supplies.Clear();
                 return false;
             }

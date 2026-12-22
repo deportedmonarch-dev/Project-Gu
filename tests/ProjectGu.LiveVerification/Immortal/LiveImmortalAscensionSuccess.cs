@@ -27,7 +27,8 @@ public sealed partial class LiveLifecycleChecks
         new(land.Id.Value, land.Owner.GetUniqueLoadID(), land.Grade, land.MapSize, land.BaseTimeFlow, land.EffectiveTimeFlow,
             SnapshotEconomy(land), SnapshotSpring(land), AscensionGu(gu), gu.CustodyRevision);
 
-    private static IEnumerable<Func<bool>> PrepareSuccessfulAscension(GuImmortalGrade grade, bool rendered = false)
+    private static IEnumerable<Func<bool>> PrepareSuccessfulAscension(GuImmortalGrade grade, bool rendered = false,
+        Action<Pawn> beforeCommit = null, Action afterSuccess = null)
     {
         DisableFixtureAutosave();
         var (pawn, _) = PrepareAscensionPawns();
@@ -36,6 +37,7 @@ public sealed partial class LiveLifecycleChecks
         var gu = StoreAscensionFixtureGu(pawn, aperture, "GU_MoonlightGu");
         _ = GuSustenance.Settle(IndividualRegistry, gu, GenTicks.TicksGame);
         SustainColonists();
+        beforeCommit?.Invoke(pawn);
         var context = new AscensionContext(pawn, pawn.Tile, pawn.Map, pawn.Position);
         Check(directory.TryCommitAscension(context, false, out var reason), reason);
         var session = directory.AscensionFor(pawn);
@@ -93,6 +95,7 @@ public sealed partial class LiveLifecycleChecks
             Find.CameraDriver.SetRootPosAndSize(land.LiveMap.Center.ToVector3Shifted(), 25f);
             foreach (var step in CaptureSpringScreen("ascension-success-land", requireOutput: true)) yield return step;
         }
+        afterSuccess?.Invoke();
         SaveCompletedAscension(land, gu);
     }
 

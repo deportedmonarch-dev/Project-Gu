@@ -182,7 +182,7 @@ public sealed partial class LiveLifecycleChecks
         string flagged = string.Join("; ", rows.Where(row => row.NeedsAttention).Select(row => $"{row.Pawn.LabelShort}: {string.Join(", ", row.Attention)}"));
         Check(GuCultivationTable.Row(mortals[8]).GuStarving == 1 && GuCultivationTable.Row(mortals[12]).GuStarving == 0, "The upkeep column counts starving Gu separately from hungry Gu");
         Check(GuCultivationTable.Row(mortals[8]).Attention.Any(a => a.StartsWith("a Gu is starving", StringComparison.Ordinal))
-            && GuCultivationTable.Row(mortals[12]).Attention.Contains("Gu are hungry and automatic feeding is off")
+            && GuCultivationTable.Row(mortals[12]).Attention.Any(a => a.StartsWith("Gu are hungry and automatic feeding is off", StringComparison.Ordinal))
             && GuCultivationTable.Row(mortals[13]).Attention.Count == 0,
             $"Starving Gu, and hungry Gu with automatic feeding off, are flagged; feeding off with fed Gu is not [{flagged}]");
         int totalGu = rows.Sum(row => row.GuTotal);
@@ -297,7 +297,7 @@ public sealed partial class LiveLifecycleChecks
         var policies = TabPolicies;
         GuCultivationTable.MarkDirty();
         return GuCultivationTable.AllRows.Select(row =>
-                $"{row.PawnId}|{row.Category}|{row.Policy?.Label}|{policies.OverridesFor(row.PawnId)}|{row.Settings}|{row.AutoFeed}")
+                $"{row.PawnId}|{row.Category}|{row.Policy?.Label}|{policies.OverridesFor(row.PawnId, row.Category)}|{row.Settings}|{row.AutoFeed}")
             .Order(StringComparer.Ordinal).ToArray();
     }
 

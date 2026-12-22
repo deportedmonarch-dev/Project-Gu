@@ -90,7 +90,7 @@ namespace ProjectGu.Interface
                     new($"Mortals ({mortals})", () => SetFilter(GuCultivationFilter.Mortal)),
                     new($"Immortals ({all.Count - mortals})", () => SetFilter(GuCultivationFilter.Immortal))
                 }));
-            TooltipHandler.TipRegion(filterRect, "Show all cultivators, only mortals (who use policies, stones and breakthroughs) or only immortals.");
+            TooltipHandler.TipRegion(filterRect, "Show all cultivators, only mortals (who use stones and breakthroughs) or only immortals.");
             x = filterRect.xMax + Gap;
 
             Rect attentionRect = new(x, bar.y, 190f, bar.height);
@@ -123,7 +123,7 @@ namespace ProjectGu.Interface
             right = DoTreasury(bar, right);
             Rect assignRect = new(right - 220f - Gap, bar.y, 220f, bar.height);
             if (Widgets.ButtonText(assignRect, "Assign policy to…")) AssignMenu();
-            TooltipHandler.TipRegion(assignRect, "Assign one shared policy to every mortal cultivator shown, or to the colonists selected on the map. "
+            TooltipHandler.TipRegion(assignRect, "Assign one shared policy to every cultivator shown in its category (mortal or immortal), or to the colonists selected on the map. "
                 + "Individual settings are kept. Cultivators you cannot direct now are skipped and listed.");
         }
 
@@ -212,15 +212,22 @@ namespace ProjectGu.Interface
             var shown = GuCultivationTable.ShownRows().Select(row => row.Target).ToList();
             var selected = Find.Selector.SelectedPawns.Select(GuCultivationTable.Row).Where(row => row != null).Select(row => row.Target).ToList();
             var options = new List<FloatMenuOption>();
-            foreach (var policy in policies.PoliciesIn(GuPolicyCategory.Mortal).OrderBy(p => p != policies.DefaultFor(GuPolicyCategory.Mortal)).ThenBy(p => p.Label))
+            foreach (var category in new[] { GuPolicyCategory.Mortal, GuPolicyCategory.Immortal })
             {
-                var chosen = policy;
-                int shownMortals = shown.Count(target => target.Category == GuPolicyCategory.Mortal);
-                options.Add(new FloatMenuOption($"\"{policy.Label}\" → {shownMortals} shown mortal cultivators",
-                    () => PawnColumnWorker_GuCultivation.Report(GuCultivationBulk.AssignPolicy(policies, shown, chosen), bulk: true)));
-                if (selected.Count > 0)
-                    options.Add(new FloatMenuOption($"\"{policy.Label}\" → {selected.Count} selected on the map",
-                        () => PawnColumnWorker_GuCultivation.Report(GuCultivationBulk.AssignPolicy(policies, selected, chosen), bulk: true)));
+                // Only cultivators of the policy's own category can follow it; a category with none here offers nothing.
+                var shownHere = shown.Where(target => target.Category == category).ToList();
+                var selectedHere = selected.Where(target => target.Category == category).ToList();
+                string kind = category == GuPolicyCategory.Mortal ? "mortal" : "immortal";
+                foreach (var policy in policies.PoliciesIn(category).OrderBy(p => p != policies.DefaultFor(category)).ThenBy(p => p.Label))
+                {
+                    var chosen = policy;
+                    if (shownHere.Count > 0)
+                        options.Add(new FloatMenuOption($"\"{policy.Label}\" → {shownHere.Count} shown {kind} cultivators",
+                            () => PawnColumnWorker_GuCultivation.Report(GuCultivationBulk.AssignPolicy(policies, shownHere, chosen), bulk: true)));
+                    if (selectedHere.Count > 0)
+                        options.Add(new FloatMenuOption($"\"{policy.Label}\" → {selectedHere.Count} {kind} selected on the map",
+                            () => PawnColumnWorker_GuCultivation.Report(GuCultivationBulk.AssignPolicy(policies, selectedHere, chosen), bulk: true)));
+                }
             }
             options.Add(new FloatMenuOption("Manage policies…", () => Find.WindowStack.Add(new Dialog_GuCultivationPolicies(null))));
             Find.WindowStack.Add(new FloatMenu(options));

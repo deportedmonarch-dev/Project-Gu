@@ -47,6 +47,10 @@ namespace ProjectGu.Sustenance
         /// <summary>Tick at which feeding became active in this game. Records created earlier begin with the legacy grace period.</summary>
         private int activatedTick = -1;
         private bool activatedOnLegacySave;
+        /// <summary>
+        /// Cultivator ids whose feeding was switched off in a save written before CM-1 S4. Only read: the cultivation policies are
+        /// the authority, and <see cref="TakeLegacyAutoTendDisabled"/> hands these over once after load. Until then they still apply.
+        /// </summary>
         private List<string> autoTendDisabled = new();
         private Dictionary<int, GuFeedIntent> intents = new();
         private int cursor;
@@ -83,7 +87,9 @@ namespace ProjectGu.Sustenance
             base.ExposeData();
             Scribe_Values.Look(ref activatedTick, "activatedTick", -1);
             Scribe_Values.Look(ref activatedOnLegacySave, "activatedOnLegacySave");
-            Scribe_Collections.Look(ref autoTendDisabled, "autoTendDisabled", LookMode.Value);
+            // Written only if a load never handed the old switches over, so they cannot be lost.
+            if (Scribe.mode != LoadSaveMode.Saving || autoTendDisabled.Count > 0)
+                Scribe_Collections.Look(ref autoTendDisabled, "autoTendDisabled", LookMode.Value);
             Scribe_Collections.Look(ref intents, "feedIntents", LookMode.Value, LookMode.Deep);
             autoTendDisabled ??= new();
             intents ??= new();
@@ -284,20 +290,33 @@ namespace ProjectGu.Sustenance
 
         // ---- Routine feeding policy ---------------------------------------------------------------------------
 
-        /// <summary>Whether this cultivator tends their own refined Gu automatically. On by default; the player controls it.</summary>
+        /// <summary>
+        /// Whether this cultivator feeds their own refined Gu automatically: their mortal or immortal cultivation policy, or their
+        /// individual setting (CM1-9). On by default. A pawn who is no recorded cultivator never does.
+        /// </summary>
         internal bool AutoTendEnabled(Pawn pawn)
         {
-            string id = Current.Game?.GetComponent<GuWorldComponent>()?.FindCultivator(pawn)?.CultivatorId;
-            return id != null && !autoTendDisabled.Contains(id);
+            var world = Current.Game?.GetComponent<GuWorldComponent>();
+            if (world?.FindCultivator(pawn)?.CultivatorId is not { } id || autoTendDisabled.Contains(id)) return false;
+            return world.Cultivation?.Policies is not { MigrationPending: false } policies
+                || policies.EffectiveAutoFeed(pawn.GetUniqueLoadID(), Cultivation.GuCultivationRules.CategoryOf(pawn));
         }
 
+        /// <summary>Sets this cultivator's individual feeding choice. Equal to their policy, no individual setting remains.</summary>
         internal void SetAutoTend(Pawn pawn, bool enabled)
         {
-            string id = Current.Game?.GetComponent<GuWorldComponent>()?.FindCultivator(pawn)?.CultivatorId;
-            if (id == null) return;
-            if (enabled) autoTendDisabled.Remove(id);
-            else if (!autoTendDisabled.Contains(id)) autoTendDisabled.Add(id);
-            Interface.GuCultivationAlerts.MarkDirty();
+            var world = Current.Game?.GetComponent<GuWorldComponent>();
+            if (world?.FindCultivator(pawn) == null || world.Cultivation?.Policies is not { MigrationPending: false } policies) return;
+            policies.SetIndividualAutoFeed(pawn.GetUniqueLoadID(), Cultivation.GuCultivationRules.CategoryOf(pawn), enabled);
+            Interface.GuCultivationTable.MarkDirty();
+        }
+
+        /// <summary>The pre-S4 switched-off cultivator ids, handed over exactly once.</summary>
+        internal List<string> TakeLegacyAutoTendDisabled()
+        {
+            var taken = autoTendDisabled;
+            autoTendDisabled = new();
+            return taken;
         }
     }
 }

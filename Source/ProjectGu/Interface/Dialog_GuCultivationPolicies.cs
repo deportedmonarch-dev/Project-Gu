@@ -10,8 +10,7 @@ namespace ProjectGu.Interface
     /// <summary>
     /// CM-1 S2 shared cultivation policy editor, laid out like the native apparel, food and drug policy dialogs. The header
     /// always says that the policy is shared and how many cultivators it affects (CM1-2). Mortal policies carry every mortal
-    /// control; immortals have no autonomous cultivation controls yet, which the Immortal tab explains instead of offering
-    /// controls that would do nothing.
+    /// control. Immortal policies carry automatic Gu feeding, the only control immortals have, and say why there is no other.
     /// </summary>
     internal sealed class Dialog_GuCultivationPolicies : Window
     {
@@ -34,7 +33,7 @@ namespace ProjectGu.Interface
             absorbInputAroundWindow = true;
         }
 
-        public override Vector2 InitialSize => new(760f, 660f);
+        public override Vector2 InitialSize => new(760f, 720f);
 
         private static GuCultivationPolicies Policies => GuCultivationTable.Policies;
 
@@ -61,12 +60,7 @@ namespace ProjectGu.Interface
             });
             Widgets.DrawMenuSection(tabs);
             Rect body = tabs.ContractedBy(10f);
-            if (category == GuPolicyCategory.Immortal)
-            {
-                DrawImmortal(body);
-                return;
-            }
-            selected ??= policies.DefaultFor(GuPolicyCategory.Mortal);
+            selected ??= policies.DefaultFor(category);
             DrawList(new Rect(body.x, body.y, LeftWidth, body.height), policies);
             DrawPolicy(new Rect(body.x + LeftWidth + 12f, body.y, body.width - LeftWidth - 12f, body.height), policies);
         }
@@ -78,14 +72,14 @@ namespace ProjectGu.Interface
             Rect listRect = new(rect.x, rect.y, rect.width, newRect.y - 10f - rect.y);
             search.OnGUI(searchRect);
             if (Widgets.ButtonText(newRect, "New policy"))
-                selected = policies.Create(GuPolicyCategory.Mortal, UniqueLabel(policies, "New policy"));
+                selected = policies.Create(category, UniqueLabel(policies, category == GuPolicyCategory.Mortal ? "New policy" : "New immortal policy"));
             Widgets.DrawMenuSection(listRect);
-            var shown = policies.PoliciesIn(GuPolicyCategory.Mortal).Where(p => search.filter.Matches(p.Label))
-                .OrderBy(p => p != policies.DefaultFor(GuPolicyCategory.Mortal)).ThenBy(p => p.Label).ToList();
+            var shown = policies.PoliciesIn(category).Where(p => search.filter.Matches(p.Label))
+                .OrderBy(p => p != policies.DefaultFor(category)).ThenBy(p => p.Label).ToList();
             Rect outRect = listRect.ContractedBy(2f);
             Rect viewRect = new(0f, 0f, outRect.width - 16f, shown.Count * 32f);
             Widgets.BeginScrollView(outRect, ref scroll, viewRect);
-            var cultivators = MortalIds();
+            var cultivators = CultivatorIds();
             for (int i = 0; i < shown.Count; i++)
             {
                 var policy = shown[i];
@@ -93,7 +87,7 @@ namespace ProjectGu.Interface
                 if (policy == selected) Widgets.DrawHighlightSelected(row);
                 else if (Mouse.IsOver(row)) Widgets.DrawHighlight(row);
                 else if (i % 2 == 1) Widgets.DrawLightHighlight(row);
-                string label = policy.Label + (policy == policies.DefaultFor(GuPolicyCategory.Mortal) ? "*".Colorize(Color.gray) : "");
+                string label = policy.Label + (policy == policies.DefaultFor(category) ? "*".Colorize(Color.gray) : "");
                 using (new TextBlock(TextAnchor.MiddleLeft))
                 {
                     Widgets.Label(new Rect(row.x + 8f, row.y, row.width - 48f, row.height), label);
@@ -113,7 +107,7 @@ namespace ProjectGu.Interface
                     Widgets.Label(rect, "No policy selected");
                 return;
             }
-            bool isDefault = selected == policies.DefaultFor(GuPolicyCategory.Mortal);
+            bool isDefault = selected == policies.DefaultFor(category);
             Rect header = new(rect.x, rect.y, rect.width, 32f);
             float icon = header.height;
             Rect delete = new(header.xMax - icon, header.y, icon, icon);
@@ -129,9 +123,9 @@ namespace ProjectGu.Interface
                 else
                 {
                     var doomed = selected;
-                    int affected = policies.CountAssigned(doomed, MortalIds());
+                    int affected = policies.CountAssigned(doomed, CultivatorIds());
                     Find.WindowStack.Add(new Dialog_Confirm($"Delete the cultivation policy \"{doomed.Label}\"? {affected} cultivators will follow "
-                        + $"\"{policies.DefaultFor(GuPolicyCategory.Mortal).Label}\" instead, keeping their individual settings.", "Delete", () =>
+                        + $"\"{policies.DefaultFor(category).Label}\" instead, keeping their individual settings.", "Delete", () =>
                     {
                         if (policies.Delete(doomed.Id)) { selected = null; GuCultivationTable.MarkDirty(); }
                     }));
@@ -139,18 +133,18 @@ namespace ProjectGu.Interface
             }
             if (Widgets.ButtonImage(copy, TexUI.CopyTex, tooltip: "Duplicate this policy."))
             {
-                selected = policies.Create(GuPolicyCategory.Mortal, UniqueLabel(policies, selected.Label + " copy"), selected);
+                selected = policies.Create(category, UniqueLabel(policies, selected.Label + " copy"), selected);
                 GuCultivationTable.MarkDirty();
             }
             if (Widgets.ButtonImage(rename, TexUI.RenameTex, tooltip: "Rename this policy."))
                 Find.WindowStack.Add(new Dialog_RenameGuPolicy(new GuPolicyName(selected)));
             if (!isDefault && Widgets.ButtonImage(makeDefault, TexUI.MakeDefault, tooltip: "Make this the default policy: cultivators without an assigned policy follow it."))
             {
-                policies.SetDefault(GuPolicyCategory.Mortal, selected.Id);
+                policies.SetDefault(category, selected.Id);
                 GuCultivationTable.MarkDirty();
             }
 
-            int count = policies.CountAssigned(selected, MortalIds());
+            int count = policies.CountAssigned(selected, CultivatorIds());
             Rect banner = new(rect.x, header.yMax + 6f, rect.width, 28f);
             Widgets.DrawBoxSolid(banner, new Color(0.35f, 0.28f, 0.12f, 0.55f));
             using (new TextBlock(TextAnchor.MiddleLeft, PawnColumnWorker_GuCultivation.Warning))
@@ -159,7 +153,13 @@ namespace ProjectGu.Interface
 
             var listing = new Listing_Standard();
             listing.Begin(new Rect(rect.x, banner.yMax + 10f, rect.width, rect.yMax - banner.yMax - 10f));
-            var policy = selected;
+            if (category == GuPolicyCategory.Mortal) DrawMortalSettings(listing, policies, selected);
+            else DrawImmortalSettings(listing, policies, selected);
+            listing.End();
+        }
+
+        private static void DrawMortalSettings(Listing_Standard listing, GuCultivationPolicies policies, GuCultivationPolicy policy)
+        {
             var s = policy.Mortal;
             var next = s;
             listing.Label("Autonomous cultivation".Colorize(ColoredText.SubtleGrayColor));
@@ -198,24 +198,32 @@ namespace ProjectGu.Interface
                     new("Lowest quality first", () => Edit(policies, policy, m => m with { Stones = m.Stones with { SpendOrder = GuEssenceSpendOrder.LowestFirst } })),
                     new("Highest quality first", () => Edit(policies, policy, m => m with { Stones = m.Stones with { SpendOrder = GuEssenceSpendOrder.HighestFirst } }))
                 }));
-            next = next with { Stones = next.Stones with { Allowed = allowed, Automatic = automatic } };
+            next = next with { Stones = next.Stones with { Allowed = allowed, Automatic = automatic }, AutoFeed = DrawFeeding(listing, s.AutoFeed) };
             listing.Gap();
             using (new TextBlock(GameFont.Tiny, Color.gray))
                 listing.Label($"The colony treasury reserve ({GuStoneAbsorption.Settings?.TreasuryReserve ?? 0} stones) and every eligibility rule still apply; "
                     + "a policy can only permit what the cultivator is able to do.");
-            listing.End();
             if (next != s) Edit(policies, policy, _ => next);
         }
 
-        private void DrawImmortal(Rect rect)
+        private static void DrawImmortalSettings(Listing_Standard listing, GuCultivationPolicies policies, GuCultivationPolicy policy)
         {
-            int immortals = GuCultivationTable.AllRows.Count(row => !row.IsMortal);
-            using (new TextBlock(GameFont.Small, TextAnchor.UpperLeft, Color.white))
-                Widgets.Label(rect, $"Immortal cultivators: {immortals}.\n\n"
-                    + "Immortals no longer cultivate a mortal aperture: they have no walls, primeval stones or rank breakthroughs, and nothing about "
-                    + "their cultivation runs on its own yet. So there are no immortal policy controls to set.\n\n"
-                    + "What you can manage for immortals today is in the Cultivation tab: their retained Gu and whether they feed them automatically, "
-                    + "and their blessed land from the Aperture tab. Immortal policies will gain controls when immortal autonomy exists.");
+            bool feed = DrawFeeding(listing, policy.Immortal.AutoFeed, gap: false);
+            listing.Gap();
+            using (new TextBlock(GameFont.Tiny, Color.gray))
+                listing.Label("Immortals have no aperture walls, primeval stones or rank breakthroughs, so feeding their own Gu is the only "
+                    + "thing they do on their own. Their blessed land is managed from the Aperture tab.");
+            if (feed != policy.Immortal.AutoFeed && policies.EditImmortal(policy.Id, policy.Immortal with { AutoFeed = feed })) GuCultivationTable.MarkDirty();
+        }
+
+        private static bool DrawFeeding(Listing_Standard listing, bool feed, bool gap = true)
+        {
+            if (gap) listing.GapLine();
+            listing.Label("Gu upkeep".Colorize(ColoredText.SubtleGrayColor));
+            listing.CheckboxLabeled("Feed their own Gu automatically", ref feed,
+                "Each cultivator's own hungry Gu are fed from food they carry, then from unforbidden stockpiles they can reach, without interrupting "
+                + "them. With this off, their Gu must be fed by hand and will eventually starve; hungry ones raise an alert.");
+            return feed;
         }
 
         /// <summary>Edits the shared policy from its current values (menus apply later, so they read the policy at click time).</summary>
@@ -226,8 +234,9 @@ namespace ProjectGu.Interface
             if (policies.EditMortal(policy.Id, change(policy.Mortal))) GuCultivationTable.MarkDirty();
         }
 
-        private static List<string> MortalIds() =>
-            GuCultivationTable.AllRows.Where(row => row.IsMortal).Select(row => row.PawnId).ToList();
+        /// <summary>The cultivators the shown category applies to.</summary>
+        private List<string> CultivatorIds() =>
+            GuCultivationTable.AllRows.Where(row => row.Category == category).Select(row => row.PawnId).ToList();
 
         private static string UniqueLabel(GuCultivationPolicies policies, string label)
         {

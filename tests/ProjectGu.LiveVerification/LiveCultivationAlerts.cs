@@ -105,7 +105,7 @@ public sealed partial class LiveLifecycleChecks
             "The starving Gu raises the critical alert at once, before any feeding attempt");
         Check(GuCultivationAlerts.Blocked.Count == 1 && GuCultivationAlerts.Blocked[0].Holder == offHolder
             && GuCultivationAlerts.Blocked[0].Concern == GuFeedingConcern.FeedingOff
-            && GuCultivationAlerts.Blocked[0].Obstacle == $"automatic feeding is off for {offHolder.LabelShort}",
+            && GuCultivationAlerts.Blocked[0].Obstacle == $"automatic feeding is off for {offHolder.LabelShort} (individual setting)",
             "A hungry Gu whose cultivator's automatic feeding is off is flagged with that obstacle");
         Check(!AllConcernEntries().Any(e => onHungry.Contains(e.Holder)),
             "Hungry Gu whose automatic feeding has not failed raise no alert (CM1-9: ordinary hunger never alerts)");
@@ -149,7 +149,7 @@ public sealed partial class LiveLifecycleChecks
         Check(expectedBlocked.All(p => blockedText.Contains(p.LabelShort + "'s aperture", StringComparison.Ordinal))
             && blockedText.Split("To fix: store moon orchid petals in a stockpile").Length == 2
             && blockedText.Contains("No moon orchid petals within reach (", StringComparison.Ordinal)
-            && blockedText.Contains("To fix: turn automatic feeding on in the Cultivation tab", StringComparison.Ordinal),
+            && blockedText.Contains("To fix: turn automatic feeding on for them in the Cultivation tab", StringComparison.Ordinal),
             "The feeding alert names every affected cultivator and obstacle, and lists each distinct action once");
 
         // 4. CM1-11: deliberate limits (held breakthrough, daily limit, treasury reserve) are shown, never alerted; obstacles alert.

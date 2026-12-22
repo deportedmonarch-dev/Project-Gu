@@ -73,6 +73,8 @@ namespace ProjectGu.Interface
         internal string GuObstacle;
         internal string GuTip;
         internal bool AutoFeed;
+        /// <summary>What the assigned policy says about automatic feeding, whatever the individual setting.</summary>
+        internal bool PolicyAutoFeed;
 
         internal readonly List<string> Attention = new();
 
@@ -257,6 +259,7 @@ namespace ProjectGu.Interface
                 else ReadImmortal(row, policies);
                 ReadActivity(row);
                 row.AutoFeed = Sustenance.GuSustenanceComponent.Instance?.AutoTendEnabled(pawn) == true;
+                row.PolicyAutoFeed = row.Policy?.AutoFeed ?? true;
                 if (registry != null) ReadGu(row, registry);
                 // CM1-9: starving always; hungry only when automatic feeding is off or cannot work; ordinary hunger never.
                 switch (row.GuConcern)
@@ -265,7 +268,7 @@ namespace ProjectGu.Interface
                         row.Attention.Add("a Gu is starving: " + (row.GuObstacle ?? "feed it by hand"));
                         break;
                     case Sustenance.GuFeedingConcern.FeedingOff:
-                        row.Attention.Add("Gu are hungry and automatic feeding is off");
+                        row.Attention.Add("Gu are hungry and " + row.GuObstacle);
                         break;
                     case Sustenance.GuFeedingConcern.FeedingBlocked:
                         row.Attention.Add("Gu are hungry and automatic feeding cannot work: " + row.GuObstacle);
@@ -380,7 +383,9 @@ namespace ProjectGu.Interface
             row.ProgressLabel = "Blessed land";
             row.ProgressTip = GuImmortalLandPanel.State(land);
             row.ProgressSort = 10f;
-            if (policies != null) row.Policy = policies.PolicyFor(row.PawnId, GuPolicyCategory.Immortal);
+            if (policies == null) return;
+            row.Policy = policies.PolicyFor(row.PawnId, GuPolicyCategory.Immortal);
+            row.Overrides = policies.OverridesFor(row.PawnId, GuPolicyCategory.Immortal);
         }
 
         private static void ReadActivity(GuCultivatorRow row)

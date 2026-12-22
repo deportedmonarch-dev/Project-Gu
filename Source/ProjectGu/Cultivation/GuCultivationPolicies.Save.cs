@@ -7,7 +7,9 @@ namespace ProjectGu.Cultivation
 {
     internal sealed partial class GuCultivationPolicies : IExposable
     {
-        private const int CurrentVersion = 1;
+        /// <summary>1: CM-1 S1 to S3. 2: automatic Gu feeding in both categories; version 1 data reads with feeding on, and the old
+        /// per-cultivator feeding switch is handed over by <see cref="GuWorldComponent"/> after load.</summary>
+        private const int CurrentVersion = 2;
         private List<GuCultivationPolicy> policiesToLoad;
         private List<GuPolicyAssignment> assignmentsToLoad;
         private Dictionary<string, GuPawnStoneSettings> legacyStones;
@@ -76,7 +78,7 @@ namespace ProjectGu.Cultivation
                 return;
             }
 
-            if (Scribe.mode == LoadSaveMode.LoadingVars && (version != CurrentVersion || nextPolicyNumber < 1))
+            if (Scribe.mode == LoadSaveMode.LoadingVars && (version is < 1 or > CurrentVersion || nextPolicyNumber < 1))
                 throw new InvalidOperationException("Invalid cultivation policy schema.");
             Scribe_Collections.Look(ref policiesToLoad, "guCultivationPolicyList", LookMode.Deep);
             Scribe_Collections.Look(ref assignmentsToLoad, "guCultivationPolicyAssignments", LookMode.Deep);
@@ -89,7 +91,8 @@ namespace ProjectGu.Cultivation
             foreach (var row in assignmentsToLoad ?? Enumerable.Empty<GuPolicyAssignment>())
             {
                 if (row == null || string.IsNullOrWhiteSpace(row.PawnId) || !Enum.IsDefined(row.Source)
-                    || (row.OverrideMask & ~GuPolicyField.All) != 0 || !row.Overrides.IsValid)
+                    || (row.OverrideMask & ~GuPolicyField.All) != 0 || !row.Overrides.IsValid
+                    || (row.ImmortalOverrideMask & ~GuImmortalCultivationSettings.Fields) != 0)
                     throw new InvalidOperationException("Invalid cultivation policy assignment.");
                 if (!pawnIds.Contains(row.PawnId))
                 {
@@ -122,7 +125,7 @@ namespace ProjectGu.Cultivation
 
         internal static void LookMortal(ref GuMortalCultivationSettings settings, string prefix)
         {
-            bool cultivate = settings.Cultivate, breakthrough = settings.Breakthrough, rareAids = settings.RareAids;
+            bool cultivate = settings.Cultivate, breakthrough = settings.Breakthrough, rareAids = settings.RareAids, autoFeed = settings.AutoFeed;
             var stones = settings.Stones;
             bool allowed = stones.Allowed, automatic = stones.Automatic;
             int limit = stones.DailyLimit, protect = stones.ProtectFromSlot;
@@ -136,8 +139,16 @@ namespace ProjectGu.Cultivation
             Scribe_Values.Look(ref limit, prefix + "StoneDailyLimit", defaults.Stones.DailyLimit);
             Scribe_Values.Look(ref protect, prefix + "StoneProtect", defaults.Stones.ProtectFromSlot);
             Scribe_Values.Look(ref order, prefix + "StoneSpendOrder", defaults.Stones.SpendOrder);
+            Scribe_Values.Look(ref autoFeed, prefix + "AutoFeed", defaults.AutoFeed);
             if (Scribe.mode == LoadSaveMode.LoadingVars)
-                settings = new(cultivate, breakthrough, rareAids, new GuPawnStoneSettings(allowed, automatic, limit, protect, order));
+                settings = new(cultivate, breakthrough, rareAids, new GuPawnStoneSettings(allowed, automatic, limit, protect, order), autoFeed);
+        }
+
+        internal static void LookImmortal(ref GuImmortalCultivationSettings settings, string prefix)
+        {
+            bool autoFeed = settings.AutoFeed;
+            Scribe_Values.Look(ref autoFeed, prefix + "ImmortalAutoFeed", GuImmortalCultivationSettings.Default.AutoFeed);
+            if (Scribe.mode == LoadSaveMode.LoadingVars) settings = new(autoFeed);
         }
     }
 
@@ -152,6 +163,7 @@ namespace ProjectGu.Cultivation
             Scribe_Values.Look(ref Label, "guPolicyLabel");
             Scribe_Values.Look(ref Category, "guPolicyCategory");
             GuCultivationPolicies.LookMortal(ref Mortal, "guPolicy");
+            GuCultivationPolicies.LookImmortal(ref Immortal, "guPolicy");
         }
     }
 
@@ -159,15 +171,19 @@ namespace ProjectGu.Cultivation
     {
         public void ExposeData()
         {
-            int mask = (int)OverrideMask;
+            int mask = (int)OverrideMask, immortalMask = (int)ImmortalOverrideMask;
             Scribe_Values.Look(ref PawnId, "guPolicyPawn");
             Scribe_Values.Look(ref MortalPolicyId, "guPolicyMortal");
             Scribe_Values.Look(ref ImmortalPolicyId, "guPolicyImmortal");
             Scribe_Values.Look(ref mask, "guPolicyOverrideMask");
             GuCultivationPolicies.LookMortal(ref Overrides, "guOverride");
+            Scribe_Values.Look(ref immortalMask, "guPolicyImmortalOverrideMask");
+            GuCultivationPolicies.LookImmortal(ref ImmortalOverrides, "guOverride");
             Scribe_Values.Look(ref Source, "guPolicySource");
             Scribe_Values.Look(ref SourceAuthority, "guPolicySourceAuthority");
-            if (Scribe.mode == LoadSaveMode.LoadingVars) OverrideMask = (GuPolicyField)mask;
+            if (Scribe.mode != LoadSaveMode.LoadingVars) return;
+            OverrideMask = (GuPolicyField)mask;
+            ImmortalOverrideMask = (GuPolicyField)immortalMask;
         }
     }
 }

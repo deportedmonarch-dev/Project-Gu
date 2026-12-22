@@ -269,3 +269,19 @@ The owner found S3 and both follow-ups satisfactory, and authorized a candidate 
 - Still to come or deferred: policy auto-feed (S4), immortal policy controls, the ownership economy, aperture capacity, Moonlight retention.
 
 **Accepted (CM1-12, 2026-12-22).** The owner accepted `cm1-s3-e27b26c`. Grouping, navigation and alert volume are confirmed in play. Prioritized spring work is accepted on native verification only: autonomous nourishment finished the bill before the owner could order it. The candidate was re-hashed against `payload.sha256` and is intact; all 194 installed mod files match it (only the installer-written manifest differs, in layout). Local tags: `accepted/cm1-s3-e27b26c` (product), `checkpoint/cm1-s3-dff2e5a` (Slice 4 base).
+
+## Slice 4: upkeep audit and policy-level automatic feeding (2026-12-22)
+
+**Audit of routine Gu upkeep.** Method: code reading of every feeding, provisioning, attention and custody path; a native repro where marked.
+
+| # | Finding | Result |
+|---|---|---|
+| G1 | Automatic feeding was one switch per cultivator. No policy could set it, and immortal policies had no controls at all. | Built in this slice. |
+| G2 | The "nothing found" memory of the stockpile search was shared by every cultivator on a map. One who could not reach the food, or whose Gu needs a bigger meal than is stored, hid it from all others for 1250 ticks. | Reproduced natively, then fixed (see Evidence). |
+| - | Downed, drafted or mentally broken cultivators; caravans; habitats, bowls and altars; reload; treasury. | No gap: they are still provisioned, hunger is paused off-map, native hauling stocks containers, feeding resumes, and no species eats primeval stones. |
+
+Limits found and left alone, outside this slice:
+- A cultivator inside a cavern cannot draw on surface stockpiles.
+- A cultivator who is not on the map as a pawn (for example in cryptosleep) can use only their inventory.
+- Captured, unrefined Gu outside bowls are fed by hand; the Slice 3 alert covers them.
+- Storing and withdrawing Gu stays a deliberate custody choice, not routine upkeep.

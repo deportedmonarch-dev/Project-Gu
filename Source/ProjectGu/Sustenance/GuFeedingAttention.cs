@@ -87,9 +87,7 @@ namespace ProjectGu.Sustenance
             bool off = provisioner != null && component?.AutoTendEnabled(provisioner) == false;
             if (off)
             {
-                obstacle = $"automatic feeding is off for {provisioner.LabelShort}";
-                action = "turn automatic feeding on in the Cultivation tab, or feed it by hand";
-                kind = "Automatic feeding is off";
+                (obstacle, action, kind) = DescribeOff(provisioner.LabelShort, FeedingPolicyLabel(provisioner));
             }
             else if (component != null && component.PersistentFailure(record.Id) is { } failure)
                 (obstacle, action, kind) = Describe(failure, provisioner?.LabelShort, registry.FeedingHousingOf(record), diet);
@@ -105,6 +103,27 @@ namespace ProjectGu.Sustenance
             }
             return new(record, snapshot, concern, obstacle, action, holder, provisioner, where, kind);
         }
+
+        /// <summary>The shared policy that decides this cultivator's feeding, or null when their individual setting does.</summary>
+        private static string FeedingPolicyLabel(Pawn cultivator)
+        {
+            var policies = Interface.GuCultivationTable.Policies;
+            var category = Cultivation.GuCultivationRules.CategoryOf(cultivator);
+            string id = cultivator.GetUniqueLoadID();
+            return policies == null || (policies.OverridesFor(id, category) & Cultivation.GuPolicyField.AutoFeed) != 0
+                ? null : policies.PolicyFor(id, category)?.Label;
+        }
+
+        /// <summary>
+        /// Feeding switched off, by the policy or by the individual setting. Alerts group by the last value, so one shared policy
+        /// with feeding off gives one group with one fix however many cultivators follow it.
+        /// </summary>
+        internal static (string Obstacle, string Action, string Kind) DescribeOff(string cultivator, string policy) => policy == null
+            ? ($"automatic feeding is off for {cultivator} (individual setting)",
+                "turn automatic feeding on for them in the Cultivation tab, or feed it by hand", "Automatic feeding is off (individual setting)")
+            : ($"automatic feeding is off for {cultivator} (policy \"{policy}\")",
+                $"turn automatic feeding on in the policy \"{policy}\" (Cultivation tab, Manage policies) or for one cultivator, or feed it by hand",
+                $"Automatic feeding is off in the policy \"{policy}\"");
 
         /// <summary>
         /// The player-facing obstacle and action for a persistent provisioning failure. Pure, so it is covered by the managed
