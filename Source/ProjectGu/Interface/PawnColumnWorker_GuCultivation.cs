@@ -127,7 +127,8 @@ namespace ProjectGu.Interface
     public sealed class PawnColumnWorker_GuActivity : PawnColumnWorker_GuCultivation
     {
         internal override void DoRow(Rect rect, GuCultivatorRow row, PawnTable table) =>
-            Cell(rect, row.Activity, row.ActivityTip ?? row.Activity, row.Idle ? Warning : (Color?)null);
+            // CM1-11: orange only for an obstacle the player can fix; a deliberate limit or a passing interruption is grey.
+            Cell(rect, row.Activity, row.ActivityTip ?? row.Activity, !row.Idle ? (Color?)null : row.IdleCause != null ? Warning : Muted);
 
         internal override float Key(GuCultivatorRow row) => row.Idle ? 1f : 0f;
     }

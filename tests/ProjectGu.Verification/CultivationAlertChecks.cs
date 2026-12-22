@@ -81,6 +81,8 @@ internal static class CultivationAlertChecks
             "Stone settings, the daily limit and the treasury reserve are deliberate limits: shown, not alerted");
         Check(table.Contains("row.BreakthroughHeld = prohibited;", StringComparison.Ordinal) && !table.Contains("Attention.Add(\"breakthrough", StringComparison.Ordinal),
             "A prohibited breakthrough is shown as held and never counts as needing attention");
+        string columns = File.ReadAllText(Path.Combine(root, "Source/ProjectGu/Interface/PawnColumnWorker_GuCultivation.cs"));
+        Check(columns.Contains("row.IdleCause != null ? Warning : Muted", StringComparison.Ordinal), "Only actionable obstacles are drawn in warning colour; deliberate limits are grey");
     }
 
     private static void CheckStructure(string root)
