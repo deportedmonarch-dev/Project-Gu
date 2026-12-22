@@ -237,3 +237,33 @@ Commit `3f73ff8`. Native `Alert` subclasses read one cache (`GuCultivationAlerts
 - Regression: `cm1-spring-regress-r1` (SpringCultivation) and managed verify (320 PASS).
 - Single-build evidence: `cm1-followups-final` (`tests/obj/Priority0-fa9f0ee8…`), DLL SHA-256 `66DEAC4F…46A22`. CultivationTab, CultivationAlerts, SpringOrders and SpringCultivation all PASS, 0 FAIL. Alert rebuild 0.38 ms, grouped rebuild 0.04 ms.
 - No install, push or merge.
+
+## CM1-11: deliberate limits are not alerts; S3 candidate installed (2026-12-21)
+
+The owner found S3 and both follow-ups satisfactory, and authorized a candidate after one adjustment.
+
+**Adjustment** (`cc5b3e6`, plus the colour fix `e27b26c`): alerts report only actionable obstacles that prevent otherwise permitted cultivation.
+- **Breakthrough prohibited by effective permissions** (policy, individual setting or another authority): the tab shows "Ready · held" on a green bar, with the reason in the tooltip. No alert, no "needs attention". The breakthrough alert class is removed, because every current case is a deliberate prohibition or ordinary essence build-up.
+- **Stone settings, daily limit, treasury reserve**: the tab shows "Held by your limits: …" in grey, with how to change it. No alert.
+- **Still alerts**: "Cannot cultivate" for no usable primeval stone, shown in orange in the tab. Gu starving and Gu feeding blocked are unchanged, including feeding off, which is kept by CM1-9 because the consequence is the Gu's death.
+- **Unchanged**: grouping, both spring orders, the starvation death letter.
+
+**Candidate** `~/.projectgu/candidates/cm1-s3-e27b26c` (outside Git), not rebuilt.
+- DLL `8DB6BD4B…D65C4`, 194 files.
+- Exact-payload run `cm1-s3-cand-r2`: CultivationAlerts, SpringOrders and CultivationTab all PASS.
+- `verify-install`: PASS.
+- One owner save, `GU-OwnerTest-Cultivation-Alerts`, verified by the fresh-process `alertsowner` stage.
+- Acceptance guide: `OWNER-TEST.md`. Receipts: `RECEIPT.md` and `INSTALL-RECEIPT.md`.
+- `cm1-s3-cc5b3e6` was superseded before installation; its colour issue was found in rendered review.
+
+**Installed** in the real Mods folder under the native lock.
+- Backup at `~/.projectgu/backups/pre-cm1-s3-e27b26c-20261221` holds accepted `cm1-s2-5a99552`, 13 saves and ModsConfig.
+- Saves went from 13 to 14 without overwrite. ModsConfig and Society Core are untouched.
+
+**Awaiting owner gameplay acceptance.** No push, merge or Slice 4.
+
+**Remaining limitations:**
+- After a load, food-obstacle alerts take about 2 in-game hours to reappear.
+- A prioritized spring order ignores the schedule, like native prioritized work.
+- A hidden group's placeholder row highlights one member on hover.
+- Still to come or deferred: policy auto-feed (S4), immortal policy controls, the ownership economy, aperture capacity, Moonlight retention.
