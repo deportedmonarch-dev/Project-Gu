@@ -267,3 +267,5 @@ The owner found S3 and both follow-ups satisfactory, and authorized a candidate 
 - A prioritized spring order ignores the schedule, like native prioritized work.
 - A hidden group's placeholder row highlights one member on hover.
 - Still to come or deferred: policy auto-feed (S4), immortal policy controls, the ownership economy, aperture capacity, Moonlight retention.
+
+**Accepted (CM1-12, 2026-12-22).** The owner accepted `cm1-s3-e27b26c`. Grouping, navigation and alert volume are confirmed in play. Prioritized spring work is accepted on native verification only: autonomous nourishment finished the bill before the owner could order it. The candidate was re-hashed against `payload.sha256` and is intact; all 194 installed mod files match it (only the installer-written manifest differs, in layout). Local tags: `accepted/cm1-s3-e27b26c` (product), `checkpoint/cm1-s3-dff2e5a` (Slice 4 base).
