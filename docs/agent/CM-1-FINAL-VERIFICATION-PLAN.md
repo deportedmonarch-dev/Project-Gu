@@ -1,59 +1,67 @@
-# CM-1 final verification plan (PROPOSED, awaiting owner approval)
+# CM-1 final verification plan (revised 2026-12-22)
 
-**Purpose:** the last CM-1 check before a merge decision. It covers performance on a larger colony (T4) and compatibility (CM1-5). Nothing here has run. It adds no gameplay.
+**Starts after the owner accepts Slice 4.** Nothing here has run. It adds no gameplay and decides whether CM-1 is ready for a merge decision.
 
-**Build under test:** the exact accepted Slice 4 payload, not a rebuild. **Baseline:** `main` at `ff666d8`.
+**Build:** the exact accepted Slice 4 payload, not rebuilt. **Baseline:** `main` at `ff666d8`.
 
-## 1. Performance
+**Owner request (CM1-13):** remove redundancy; put affected systems, existing colonies and performance first.
 
-**Fixture.** 30 cultivators (27 mortals of ranks 1 to 5, 3 immortals), 100+ living Gu, several shared policies, stocked food and stones, five DLCs.
-- The baseline build writes the save, because `main` cannot read a CM-1 save. Both builds then load a copy of the same file, pinned by SHA-256.
-- Each copy settles for one in-game day before measuring, so migration and first-load work are not counted.
+## 1. Existing colonies
 
-**Tool.** The TPS probe on `feature/m0-tps-harness`. It has never run natively and is not merged. Bring in only the probe and its runner profile, as test code, and first prove it by comparing the baseline with itself.
+| Case | Pass |
+|---|---|
+| Copies of up to three of the owner's real colonies that use Project GU, chosen from the pre-install backup | Loads without errors; Gu, stones, food and effective settings identical; save and fresh reload identical |
+| Society Core added to a colony saved with Slice 4 | Loads; policies apply; both mods' limits are respected (CM1-1) |
 
-| Case | Build | Cultivation tab |
+Originals are never opened; each copy is checked by SHA-256.
+
+## 2. Affected systems
+
+CM-1 changed the code behind the first three, and they last ran natively at Slice 1.
+
+| Profile | Why |
+|---|---|
+| AutonomousCultivation, with Society Core | Policies now decide who cultivates. Also covers a new colony with both mods |
+| StoneAbsorption, with Society Core | Policy limits and treasury reserve |
+| MortalBreakthrough | Breakthrough permission |
+| Ascension success, including the interrupted case | Slice 4 added the feeding hand-over there |
+| SpringOrders | Quick check on the final payload |
+| Alpha5B, Alpha5BVisual, Hunting | Obsolete text expectations corrected first (section 4) |
+| Core only | Loads, tab opens, reload |
+
+## 3. Performance
+
+**Fixture:** 30 cultivators, 3 of them immortal, 100+ living Gu, stocked food and stones, five DLCs. `main` writes the save, because it cannot read CM-1 saves. Both builds load copies of that one file and settle for an in-game day first.
+
+| Measurement | Builds | Processes |
 |---|---|---|
-| A | `main` ff666d8 | - |
-| B | Slice 4 | closed |
-| C | Slice 4 | open, grouped by policy |
+| Tick cost, uncapped | `main`; Slice 4 | 3 each, alternating |
+| Ticks per second at 3x, rendered | `main`; Slice 4 with the tab closed; Slice 4 with the tab open | 3 each |
+| Worst case for the new food search: every cultivator has hungry Gu and no reachable food | Slice 4 | 1 |
 
-- **Uncapped tick cost:** 3 fresh processes for each of A and B, in alternating order. Report mean, p95 and p99 tick time, and allocations.
-- **Paced at 3x, rendered:** 3 processes for each of A, B and C. Report achieved ticks per second and frame rate.
-- **Attribution:** separate timings for the feeding sweep, the food search, the alert rebuild and the tab rebuild. This includes the worst case for the Slice 4 food-search change: every cultivator has hungry Gu and no reachable food.
+**Pass**
+1. With the tab closed, Slice 4 is no slower than `main` beyond the spread between `main`'s own runs. Both are reported.
+2. The open tab's cost is reported. A tab rebuild and an alert rebuild each stay under 5 ms.
+3. The worst case causes no visible stall, and its cost is reported.
 
-**Pass criteria**
-1. B is not measurably slower than A: the difference is within the spread between A's own processes, and both are reported.
-2. C's cost is reported. A tab rebuild stays under 5 ms, at most once a second.
-3. An alert rebuild stays under 5 ms, at most once per 250 ticks.
-4. No work grows with every pawn on every tick.
+The 300 TPS target is reported, not used as a gate.
 
-The standing target of 300 TPS at 3x is reported against, not used as a gate: it also depends on the base game and the machine.
+**Tool:** the test-only TPS probe from `feature/m0-tps-harness`. It has never run natively, so it first compares `main` with itself. Bringing it onto this branch needs owner approval. The PC should otherwise be idle.
 
-## 2. Compatibility
+## 4. Obsolete test expectations (approved, CM1-13)
 
-| # | Case | Source | Pass |
-|---|---|---|---|
-| C1 | Saves from before CM-1 | Copy of the owner's pre-CM-1 ABC save | Effective settings identical; Gu, stones and food identical |
-| C2 | Slice 2 and Slice 3 saves | Copies of the accepted candidates' owner saves | Same, including feeding switches |
-| C3 | Society Core added to an existing colony | A Slice 4 save, then loaded with Society Core | Loads; policies apply; both mods' limits are respected (CM1-1) |
-| C4 | Both mods from the start | New clan colony | Tab, policies, feeding and alerts work; reload is identical |
-| C5 | Project GU added to a colony without it | Existing save with no Project GU data | Loads safely, no errors (desirable, not a gate) |
-| C6 | Damaged cultivation data | Disposable corrupted copy | The load guard still refuses it, and nothing is overwritten |
-| C7 | Core only | New colony | Smoke test: loads, tab opens, reload |
+- `LiveAlpha5B.cs:465`, `LiveAlpha5BVisual.cs:115` and `LiveHunting.cs:103` expect spring text that is now shown only in Development Mode.
+- Corrected expectation: the short text with Development Mode off; the lure guidance and "catch one at the spring" with it on.
+- Gameplay, conservation and persistence assertions stay as they are. If a later stage fails, compare with Slice 3 before changing anything, and report it.
 
-Each case is a load, a save and two fresh-process reloads, except C6 (guarded load only) and C7 (smoke test).
+## 5. Removed as redundant
 
-**Not covered:** opening a Slice 4 save in an older build. Policy schema 2 is refused there by design; going back means using a backup save.
+| Removed | Already covered by |
+|---|---|
+| Pre-CM-1 save, save without Project GU data, damaged save | Passed on this payload: `cm1-s4-cand-compat-r1` |
+| Slice 3 save migration | Passed on this payload: CultivationFeeding. Slice 2 saves use the same policy format |
+| CultivationTab, CultivationAlerts, CultivationFeeding, Alpha5A | Passed on this payload |
+| SpringCultivation | Passed at `4d6ef85`; no spring or cavern code changed since |
+| Ascension failure outcomes | CM-1 changed only the success path |
 
-## 3. Regression on the same payload
-
-CultivationTab, CultivationAlerts, CultivationFeeding, SpringOrders, AutonomousCultivation, StoneAbsorption, MortalBreakthrough, SpringCultivation, Alpha5A and Alpha5B feeding, and the ascension success and failure outcomes. These run once, as independent units under the shared native lock.
-
-## 4. Decisions needed from the owner
-
-1. Approve this scope.
-2. Approve bringing the test-only TPS probe onto this branch.
-3. If B turns out slower than A: fix it inside CM-1, or accept the measured cost.
-
-Performance runs need the machine otherwise idle, so they should be scheduled when the owner is not playing.
+If the payload changes for any reason, the removed rows count again for the systems that changed.

@@ -304,3 +304,10 @@ Limits found and left alone, outside this slice:
 - Owner gameplay acceptance of the candidate, and approval to install it.
 - Owner approval of the [final CM-1 verification plan](../CM-1-FINAL-VERIFICATION-PLAN.md).
 - No install, push or merge.
+
+## Slice 4 installed; awaiting owner acceptance (CM1-13, 2026-12-22)
+
+- `cm1-s4-154d494` is in the real Mods folder: 194 files verified. Backup: `~/.projectgu/backups/pre-cm1-s4-154d494-20261222` (accepted Slice 3, 15 saves, ModsConfig). Saves, ModsConfig and Society Core verified unchanged.
+- **Alpha5B:** obsolete expectation, reproduced on Slice 3 (`cm1-s4-a5b-control2-s3`). Correct it during final verification, together with `LiveAlpha5BVisual.cs:115` and `LiveHunting.cs:103`.
+- **Usability follow-up, not started: Liquor Worm guidance.** The lure's descriptions ("prepared as a scent lure for wild Gu", "set out to attract nearby wild Gu") never mention Liquor Worms or placing the lure within range of a spirit spring. Suggested: say so in the lure item, the deployment order and the hunting research. This changes the payload, so do it separately from final verification or before it starts.
+- **Next:** owner acceptance, then the revised [final verification plan](../CM-1-FINAL-VERIFICATION-PLAN.md).
