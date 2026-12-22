@@ -200,8 +200,9 @@ namespace ProjectGu.Interface
         private static string AttentionTip(IReadOnlyList<GuCultivatorRow> rows)
         {
             var lines = rows.Where(row => row.NeedsAttention).Select(row => $"{row.Pawn.LabelShortCap}: {string.Join("; ", row.Attention)}").ToList();
-            return "Show only cultivators with something you can act on: a starving Gu, hungry Gu that automatic feeding cannot reach, "
-                + "a breakthrough ready but not permitted, or idle Cultivate time with no essence source." + (lines.Count > 0 ? "\n\n" + string.Join("\n", lines) : "\n\nNothing needs attention.");
+            return "Show only cultivators with something you can act on: a starving Gu, hungry Gu whose automatic feeding is off or "
+                + "cannot reach food, or Cultivate time lost because no primeval stone is available. Limits you set yourself (a held "
+                + "breakthrough, stone settings, the daily limit, the treasury reserve) are shown in the table but are not counted here." + (lines.Count > 0 ? "\n\n" + string.Join("\n", lines) : "\n\nNothing needs attention.");
         }
 
         private static void AssignMenu()

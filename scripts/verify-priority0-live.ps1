@@ -766,6 +766,7 @@ Measure-Phase 'planning' {
             Add-Launch $unit 'large' $false $true '-guclanstart -gucm1tab=large'
             Add-Launch $unit 'alerts' $false $true '-guclanstart -gucm1alerts=alerts'
             Add-Launch $unit 'alertsreload' $false $false '-guclanstart -gucm1alerts=alertsreload'
+            Add-Launch $unit 'alertsowner' $false $false '-guclanstart -gucm1alerts=alertsowner'
             continue
         }
         if ($name -eq 'SpringOrders') {

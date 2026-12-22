@@ -55,8 +55,8 @@ namespace ProjectGu.Interface
         internal string IdleCause;
         /// <summary>What the player can do about <see cref="IdleCause"/>.</summary>
         internal string IdleAction;
-        /// <summary>Ready to break through, but autonomous breakthroughs are not permitted.</summary>
-        internal bool BreakthroughBlocked;
+        /// <summary>Ready to break through, but autonomous breakthroughs are deliberately not permitted: why. Shown, never alerted.</summary>
+        internal string BreakthroughHeld;
 
         internal GuCultivationPolicy Policy;
         internal GuPolicyField Overrides;
@@ -350,11 +350,15 @@ namespace ProjectGu.Interface
                 row.ProgressLabel = "Breakthrough ready";
                 row.ProgressHighlight = true;
                 row.ProgressTip = $"Ready to assault the Rank {row.Rank + 1} wall (wall nourishment {walls:P0}).";
-                if (!row.Settings.Breakthrough)
+                // An effective prohibition (policy, individual setting or another authority) is the player's intent, not an
+                // obstacle: it stays visible here and never raises an alert or "needs attention" (CM1-11).
+                if (GuCultivationRules.Refusal(row.Pawn, GuCultivationOperation.Breakthrough, aperture: aperture) is { } prohibited)
                 {
-                    row.ProgressTip += "\nAutonomous breakthroughs are off for this cultivator: allow them, or order the attempt from the Aperture tab.";
-                    row.Attention.Add("breakthrough ready but not permitted");
-                    row.BreakthroughBlocked = true;
+                    row.ProgressLabel = "Ready · held";
+                    row.ProgressHighlight = false;
+                    row.BreakthroughHeld = prohibited;
+                    row.ProgressTip += $"\nAutonomous breakthroughs are not permitted: {prohibited}."
+                        + "\nAllow them in the Breakthrough column, or order the attempt from the Aperture tab.";
                 }
             }
             else
@@ -412,14 +416,16 @@ namespace ProjectGu.Interface
             }
             if (row.Aperture != null && pawn.timetable != null && GuCultivationSchedule.IsCultivate(pawn.timetable.CurrentAssignment))
             {
-                string reason = IdleReason(row, out string action);
+                string reason = IdleReason(row, out string action, out bool intentional);
                 if (reason != null)
                 {
                     row.Idle = true;
-                    row.Activity = "Not cultivating: " + reason;
+                    row.Activity = (intentional ? "Held by your limits: " : "Not cultivating: ") + reason;
                     row.ActivityTip = "It is Cultivate time in this cultivator's schedule, but they cannot cultivate now: " + reason + "."
-                        + (action != null ? "\nTo fix: " + action + "." : "");
-                    if (action != null)
+                        + (intentional ? "\nThis is a limit you set, so it raises no alert." : "")
+                        + (action != null ? (intentional ? "\nTo change it: " : "\nTo fix: ") + action + "." : "");
+                    // Only an obstacle to permitted cultivation is "attention"; a deliberate limit is shown here with its fix.
+                    if (action != null && !intentional)
                     {
                         row.IdleCause = reason;
                         row.IdleAction = action;
@@ -433,11 +439,13 @@ namespace ProjectGu.Interface
 
         /// <summary>
         /// Why a mortal in Cultivate time is not cultivating, in the order the job giver checks, and the player's action when
-        /// there is one (CM-1 S3: only a cause with an action raises an alert). Cheap: no path or job searches.
+        /// there is one. Only a cause with an action that is not the player's own deliberate limit (stone settings, daily limit,
+        /// treasury reserve) raises an alert (CM-1 S3, CM1-11). Cheap: no path or job searches.
         /// </summary>
-        private static string IdleReason(GuCultivatorRow row, out string action)
+        private static string IdleReason(GuCultivatorRow row, out string action, out bool intentional)
         {
             action = null;
+            intentional = false;
             var pawn = row.Pawn;
             var aperture = row.Aperture;
             if (Hediff_Aperture.InterruptionReason(pawn) is { } interruption) return interruption;
@@ -446,11 +454,16 @@ namespace ProjectGu.Interface
             if (aperture.CanAdvanceMinorStage || aperture.CanNourishWalls || aperture.HasUnresolvedBreakthrough) return null;
             if (aperture.WallNourishmentRequired <= 0) return null;
             string stones = GuStoneAbsorption.PawnRefusal(pawn, manual: false);
-            if (stones != null) action = StoneAction(stones, row.StonesToday);
+            if (stones != null)
+            {
+                action = StoneAction(stones, row.StonesToday);
+                intentional = action != null;
+            }
             else if (!GuStoneAbsorption.CanDrawFromReserve(pawn.Map, carried: false))
             {
                 stones = $"the treasury reserve ({GuStoneAbsorption.Settings?.TreasuryReserve ?? 0}) holds the remaining stones";
                 action = "lower the treasury reserve at the top of the Cultivation tab, or bring in more primeval stones";
+                intentional = true;
             }
             else if (!AnyUsableStone(pawn.Map))
             {

@@ -12,7 +12,7 @@ internal static class CultivationAlertChecks
     {
         CheckPersistentFailure();
         CheckWording();
-        CheckIdleActions();
+        CheckIdleActions(root);
         CheckStructure(root);
         Console.WriteLine("PASS CM-1 S3 alerts: persistent feeding failures, obstacle and action wording, idle actions, native alert structure, consolidated warnings.");
     }
@@ -64,7 +64,7 @@ internal static class CultivationAlertChecks
         Check(!GuFeedingAttention.CountsAsFailure(new GuProvisionResult(true, 1, 1, "x", "inventory", null)), "A feeding is never a failure");
     }
 
-    private static void CheckIdleActions()
+    private static void CheckIdleActions(string root)
     {
         Check(GuCultivationTable.StoneAction("daily stone budget reached", 3) == "raise their daily stone limit (3 used today), or wait for tomorrow",
             "A reached daily limit names the limit and today's use");
@@ -74,14 +74,22 @@ internal static class CultivationAlertChecks
         Check(GuCultivationTable.StoneAction("requires an undrafted cultivator who can handle a stone", 0) == null
             && GuCultivationTable.StoneAction("Society Core forbids it", 0) == null,
             "Causes the player cannot fix from the Cultivation tab raise no alert");
+        // CM1-11: the player's own limits are shown in the tab but never alert; only obstacles to permitted cultivation do.
+        string table = File.ReadAllText(Path.Combine(root, "Source/ProjectGu/Interface/GuCultivationTable.cs"));
+        Check(table.Contains("if (action != null && !intentional)", StringComparison.Ordinal)
+            && table.Split("intentional = true;").Length - 1 == 1 && table.Contains("intentional = action != null;", StringComparison.Ordinal),
+            "Stone settings, the daily limit and the treasury reserve are deliberate limits: shown, not alerted");
+        Check(table.Contains("row.BreakthroughHeld = prohibited;", StringComparison.Ordinal) && !table.Contains("Attention.Add(\"breakthrough", StringComparison.Ordinal),
+            "A prohibited breakthrough is shown as held and never counts as needing attention");
     }
 
     private static void CheckStructure(string root)
     {
         string alerts = File.ReadAllText(Path.Combine(root, "Source/ProjectGu/Interface/GuCultivationAlerts.cs"));
-        foreach (var name in new[] { "Alert_GuStarving : Alert_Critical", "Alert_GuFeedingBlocked : Alert", "Alert_GuBreakthroughNotPermitted : Alert", "Alert_GuCultivatorsIdle : Alert" })
+        foreach (var name in new[] { "Alert_GuStarving : Alert_Critical", "Alert_GuFeedingBlocked : Alert", "Alert_GuCultivatorsIdle : Alert" })
             Check(alerts.Contains("public sealed class " + name, StringComparison.Ordinal), $"Native alert {name.Split(' ')[0]} exists and is public");
-        Check(alerts.Contains("RefreshTicks = 250", StringComparison.Ordinal) && alerts.Split("GuCultivationAlerts.RefreshIfDue()").Length - 1 == 4,
+        Check(!alerts.Contains("Breakthrough", StringComparison.Ordinal), "No breakthrough alert: a prohibited breakthrough is deliberate, not an obstacle (CM1-11)");
+        Check(alerts.Contains("RefreshTicks = 250", StringComparison.Ordinal) && alerts.Split("GuCultivationAlerts.RefreshIfDue()").Length - 1 == 3,
             "Every alert reads one cache rebuilt at most every 250 ticks");
         Check(!alerts.Contains("LetterStack", StringComparison.Ordinal) && !alerts.Contains("Messages.Message", StringComparison.Ordinal),
             "The alerts send no letters and no messages of their own");

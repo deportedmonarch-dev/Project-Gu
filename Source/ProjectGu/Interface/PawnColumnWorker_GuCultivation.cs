@@ -115,7 +115,8 @@ namespace ProjectGu.Interface
 
         internal override void DoRow(Rect rect, GuCultivatorRow row, PawnTable table)
         {
-            if (row.IsMortal) Bar(rect, row.Progress, row.ProgressHighlight ? Good : Walls, row.ProgressLabel, row.ProgressTip, row.ProgressHighlight);
+            // A held breakthrough keeps the ready (green) bar with plain text, so readiness stays visible without reading as active.
+            if (row.IsMortal) Bar(rect, row.Progress, row.ProgressHighlight || row.BreakthroughHeld != null ? Good : Walls, row.ProgressLabel, row.ProgressTip, row.ProgressHighlight);
             else Cell(rect, row.ProgressLabel, row.ProgressTip, Muted, TextAnchor.MiddleCenter);
         }
 

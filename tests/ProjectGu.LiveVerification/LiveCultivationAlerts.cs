@@ -13,7 +13,7 @@ using Verse.AI;
 
 // CM-1 Slice 3: actionable alerts on the 30-cultivator colony prepared by the Slice 2 large stage. Covers the CM1-9 feeding
 // rules (starving always; hungry only when feeding is off or persistently blocked; ordinary hunger never), consolidated
-// warnings (no per-Gu messages, one alert per concern), breakthrough-not-permitted and idle-cultivator alerts, one-click
+// warnings (no per-Gu messages, one alert per concern), idle-cultivator alerts (deliberate limits are shown, never alerted: CM1-11), one-click
 // actions, clearing after the fix, bounded refresh cost, rendered evidence and a fresh-process reload.
 public sealed partial class LiveLifecycleChecks
 {
@@ -36,6 +36,7 @@ public sealed partial class LiveLifecycleChecks
                 visualScript = CultivationAlertsRun().GetEnumerator();
                 break;
             case "alertsreload": Run(VerifyCultivationAlertsReload, stage); break;
+            case "alertsowner": Run(VerifyCultivationAlertsOwnerSave, stage); break;
             default: Run(() => throw new InvalidOperationException($"Unknown cultivation alerts stage '{stage}'."), stage); break;
         }
     }
@@ -151,7 +152,7 @@ public sealed partial class LiveLifecycleChecks
             && blockedText.Contains("To fix: turn automatic feeding on in the Cultivation tab", StringComparison.Ordinal),
             "The feeding alert names every affected cultivator and obstacle, and lists each distinct action once");
 
-        // 4. Breakthrough ready but not permitted, and cultivators idle in Cultivate time for a reason the player can fix.
+        // 4. CM1-11: deliberate limits (held breakthrough, daily limit, treasury reserve) are shown, never alerted; obstacles alert.
         Prefs.DevMode = true;
         var used = new HashSet<Pawn>(onHungry.Append(starvingHolder).Append(offHolder));
         var candidates = rows.Where(row => row.IsMortal && row.ManageRefusal == null && !used.Contains(row.Pawn) && row.Rank < 5).ToList();
@@ -184,13 +185,36 @@ public sealed partial class LiveLifecycleChecks
         RestNeeds(rows.Select(row => row.Pawn));
         GuCultivationTable.MarkDirty();
         GuCultivationAlerts.RefreshNow();
-        string idleList = string.Join("; ", GuCultivationAlerts.Idle.Select(row => $"{row.Pawn.LabelShort}: {row.IdleCause} -> {row.IdleAction}"));
-        Report($"Breakthrough blocked: {string.Join(", ", GuCultivationAlerts.BreakthroughBlocked.Select(r => r.Pawn.LabelShort))}; idle: {idleList}");
-        Check(GuCultivationAlerts.BreakthroughBlocked.Any(row => row.Pawn == breaker), "The ready cultivator whose policy forbids breakthroughs raises the breakthrough alert");
-        Check(GuCultivationAlerts.Idle.Any(row => row.Pawn == limited && row.IdleAction.StartsWith("raise their daily stone limit (1 used today)", StringComparison.Ordinal)),
-            $"A cultivator idle because of the daily limit is flagged with that action [{idleList}]");
-        Check(GuCultivationAlerts.Idle.Any(row => row.Pawn == reserved && row.IdleCause.Contains("treasury reserve (1000)") && row.IdleAction.StartsWith("lower the treasury reserve", StringComparison.Ordinal)),
-            $"A cultivator idle because of the treasury reserve is flagged with that action [{idleList}]");
+        string IdleList() => string.Join("; ", GuCultivationAlerts.Idle.Select(row => $"{row.Pawn.LabelShort}: {row.IdleCause} -> {row.IdleAction}"));
+        string idleList = IdleList();
+        Report($"Deliberate limits in place; idle alert: [{idleList}]");
+        // CM1-11: a deliberately prohibited breakthrough and the player's own stone limits are shown in the tab, never alerted.
+        var breakerRow = GuCultivationTable.Row(breaker);
+        Check(breakerRow.BreakthroughHeld != null && breakerRow.ProgressLabel == "Ready · held"
+            && breakerRow.ProgressTip.Contains("not permitted", StringComparison.Ordinal) && !breakerRow.NeedsAttention,
+            $"The ready cultivator whose policy forbids breakthroughs shows 'Ready · held' with the reason, without needing attention ({breakerRow.BreakthroughHeld})");
+        Check(!typeof(Alert_GuStarving).Assembly.GetTypes().Any(t => t.Name.Contains("Breakthrough") && typeof(Alert).IsAssignableFrom(t)),
+            "No breakthrough alert exists: every current case is a deliberate prohibition or ordinary progress");
+        foreach (var (pawn, limit) in new[] { (limited, "daily stone budget"), (reserved, "treasury reserve (1000)") })
+        {
+            var row = GuCultivationTable.Row(pawn);
+            Check(!GuCultivationAlerts.Idle.Any(r => r.Pawn == pawn) && !row.NeedsAttention
+                && row.Activity.StartsWith("Held by your limits: ", StringComparison.Ordinal) && row.Activity.Contains(limit, StringComparison.Ordinal)
+                && row.ActivityTip.Contains("To change it: ", StringComparison.Ordinal),
+                $"{pawn.LabelShort}, held by the {limit}, is shown as held with how to change it, and raises no alert ({row.Activity})");
+        }
+        // Restoring the reserve uncovers a real obstacle for the reserve fixture: every stone on this map is forbidden.
+        GuStoneAbsorption.Settings.TreasuryReserve = oldReserve;
+        GuCultivationTable.MarkDirty();
+        GuCultivationAlerts.RefreshNow();
+        idleList = IdleList();
+        var stoneStacks = Find.CurrentMap.listerThings.ThingsOfDef(GuStoneAbsorption.StoneDef);
+        Report($"Stones on the map: {string.Join(", ", stoneStacks.Select(t => $"{t.stackCount}{(t.IsForbidden(Faction.OfPlayer) ? " forbidden" : "")}"))}; idle alert: [{idleList}]");
+        Check(stoneStacks.All(t => t.IsForbidden(Faction.OfPlayer)), "Precondition: no usable primeval stone on the map");
+        Check(GuCultivationAlerts.Idle.Any(row => row.Pawn == reserved && row.IdleCause.Contains("no usable primeval stones")
+                && row.IdleAction.StartsWith("bring primeval stones to this map, or unforbid", StringComparison.Ordinal)),
+            $"An obstacle to permitted cultivation (no usable stones) raises the idle alert with its action [{idleList}]");
+        Check(!GuCultivationAlerts.Idle.Any(row => row.Pawn == limited), "The daily-limit cultivator still raises no alert");
 
         // Bounded cost: one alert rebuild covers 30 cultivators and every hungry Gu.
         var watch = Stopwatch.StartNew();
@@ -206,14 +230,14 @@ public sealed partial class LiveLifecycleChecks
         var readout = (AlertsReadout)AccessTools.Field(typeof(UIRoot_Play), "alerts").GetValue(Find.UIRoot);
         var active = (List<Alert>)AccessTools.Field(typeof(AlertsReadout), "activeAlerts").GetValue(readout);
         Check(active.OfType<Alert_GuStarving>().Count() == 1 && active.OfType<Alert_GuFeedingBlocked>().Count() == 1
-            && active.OfType<Alert_GuBreakthroughNotPermitted>().Count() == 1 && active.OfType<Alert_GuCultivatorsIdle>().Count() == 1,
+            && active.OfType<Alert_GuCultivatorsIdle>().Count() == 1,
             $"The native readout shows each cultivation alert exactly once ({string.Join(", ", active.Select(a => a.GetType().Name))})");
         Check(criticalMessages <= 1 && feedingMessages == messagesBefore,
             $"The critical alert announced itself at most once and no per-Gu message appeared ({criticalMessages} critical)");
         foreach (var wait in RequiredTabShot("10-alerts-readout")) yield return wait;
         int shot = 11;
         foreach (var alert in new Alert[] { active.OfType<Alert_GuStarving>().Single(), active.OfType<Alert_GuFeedingBlocked>().Single(),
-                     active.OfType<Alert_GuBreakthroughNotPermitted>().Single(), active.OfType<Alert_GuCultivatorsIdle>().Single() })
+                     active.OfType<Alert_GuCultivatorsIdle>().Single() })
         {
             var pane = new AlertPaneWindow(alert);
             Find.WindowStack.Add(pane);
@@ -223,6 +247,19 @@ public sealed partial class LiveLifecycleChecks
             yield return Frames(2);
         }
 
+        // The tab shows the deliberate limits (held breakthrough, daily limit) that raise no alert, beside the real obstacles.
+        GuCultivationTable.AttentionOnly = false;
+        GuCultivationTable.Search = "";
+        foreach (var wait in OpenCultivationTab()) yield return wait;
+        SortTab("GU_CultivationActivity", descending: true);
+        yield return Frames(8);
+        foreach (var wait in RequiredTabShot("14-tab-held-limits-not-alerted")) yield return wait;
+        Find.MainTabsRoot.EscapeCurrentTab(false);
+        yield return Frames(4);
+
+        // One owner save for gameplay acceptance (alerts, grouping on 30 cultivators, spring work): spring research done.
+        if (DefDatabase<ResearchProjectDef>.GetNamedSilentFail("GU_SpringCultivation") is { IsFinished: false } spring)
+            Find.ResearchManager.FinishProject(spring, doCompletionLetter: false);
         PublishCultivationOwnerSaveNow(AlertsOwnerSave);
 
         var feedingAlert = active.OfType<Alert_GuFeedingBlocked>().Single();
@@ -238,33 +275,29 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.MainTabsRoot.OpenTab == CultivationButton && GuCultivationTable.AttentionOnly && GuCultivationTable.Search.Length == 0,
             "Clicking the idle alert opens the Cultivation tab filtered to cultivators needing attention");
         var shown = CurrentTabTable().PawnsListForReading;
-        Check(new[] { limited, reserved, breaker, offHolder, starvingHolder }.All(shown.Contains),
-            "The filtered tab lists every cultivator the alerts name");
+        Check(new[] { reserved, offHolder, starvingHolder }.All(shown.Contains) && !shown.Contains(breaker) && !shown.Contains(limited),
+            "The filtered tab lists every cultivator the alerts name, and not those held only by deliberate limits");
         foreach (var wait in RequiredTabShot("15-tab-opened-from-alert")) yield return wait;
         Find.MainTabsRoot.EscapeCurrentTab(false);
         GuCultivationTable.AttentionOnly = false;
 
-        // 6. Fixing each cause clears it: permission, limit, reserve; feeding on with food; food for the starving Gu.
+        // 6. Fixing each cause clears it: permission and limit (tab state), the stone obstacle, feeding, food for the starving Gu.
         Check(GuCultivationBulk.SetPermission(policies, new[] { GuCultivationTable.Row(breaker).Target }, GuPolicyField.Breakthrough, true).Changed.Count == 1,
             "Allowed the breakthrough from the tab's change path");
         Check(GuCultivationBulk.SetDailyLimit(policies, new[] { GuCultivationTable.Row(limited).Target }, 5).Changed.Count == 1, "Raised the daily limit");
-        GuStoneAbsorption.Settings.TreasuryReserve = oldReserve;
+        GuCultivationTable.MarkDirty();
+        GuCultivationAlerts.RefreshNow();
+        Check(GuCultivationTable.Row(breaker).BreakthroughHeld == null, "Allowing the breakthrough removes the held state");
+        Check(GuCultivationAlerts.Idle.Any(row => row.Pawn == limited && row.IdleCause.Contains("no usable primeval stones")),
+            "With the daily limit raised, the real obstacle behind it (no usable stones) now alerts");
+        foreach (var stack in stoneStacks) stack.SetForbidden(false, warnOnFail: false);
         sustenance.SetAutoTend(offHolder, true);
         GivePetals(offHolder, 20);
         GivePetals(starvingHolder, 20);
         GuCultivationTable.MarkDirty();
         GuCultivationAlerts.RefreshIfDue();
-        Check(!GuCultivationAlerts.BreakthroughBlocked.Any(row => row.Pawn == breaker), "The breakthrough alert clears as soon as it is permitted");
-        // Once the limit and reserve are fixed, the real remaining cause shows: here every stone on the map is forbidden.
-        var stoneStacks = Find.CurrentMap.listerThings.ThingsOfDef(GuStoneAbsorption.StoneDef);
-        bool anyStone = stoneStacks.Any(t => !t.IsForbidden(Faction.OfPlayer));
-        Report($"Stones on the map: {string.Join(", ", stoneStacks.Select(t => $"{t.stackCount}{(t.IsForbidden(Faction.OfPlayer) ? " forbidden" : "")}"))}");
-        foreach (var (pawn, fixedCause) in new[] { (limited, "daily stone budget"), (reserved, "treasury reserve") })
-        {
-            var row = GuCultivationAlerts.Idle.FirstOrDefault(r => r.Pawn == pawn);
-            Check(row == null || !row.IdleCause.Contains(fixedCause) && !anyStone && row.IdleCause.Contains("no usable primeval stones"),
-                $"Fixing the {fixedCause} removes that cause; any remaining cause is the real one ({row?.IdleCause ?? "clear"})");
-        }
+        Check(!GuCultivationAlerts.Idle.Any(row => row.Pawn == limited || row.Pawn == reserved),
+            $"Unforbidding the stones clears the idle alert for both cultivators [{IdleList()}]");
         Check(GuCultivationAlerts.Blocked.All(e => e.Holder != offHolder || e.Concern != GuFeedingConcern.FeedingOff),
             "Turning automatic feeding on removes the feeding-off obstacle at once");
         for (int tick = 0; tick < GuCultivationAlerts.RefreshTicks + GuSustenanceComponent.SweepPeriod; tick++) Find.TickManager.DoSingleTick();
@@ -305,6 +338,34 @@ public sealed partial class LiveLifecycleChecks
         Check(expected.BlockedByFoodGu.All(blocked.Contains), $"After two failed attempts the same food obstacles are flagged again ({blocked.Count})");
         Check(File.Exists(GenFilePaths.FilePathForSavedGame(AlertsOwnerSave)), "The prepared alerts owner save exists");
         AssertNoErrors("cultivation-alerts-reload");
+        // The next stage loads the exact stripped owner save in a fresh process.
+        File.Copy(GenFilePaths.FilePathForSavedGame(AlertsOwnerSave), GenFilePaths.FilePathForSavedGame(SaveName), overwrite: true);
+    }
+
+    /// <summary>
+    /// The stripped owner save as installed for gameplay acceptance: it loads without the test mod's data and opens with the
+    /// acceptance situations in place (a starving Gu, feeding off, an idle cultivator with no usable stones, a held breakthrough
+    /// and a held daily limit raising no alert), on the 30-cultivator colony used for grouping, with spring research done.
+    /// </summary>
+    private static void VerifyCultivationAlertsOwnerSave()
+    {
+        DebugSettings.enableStoryteller = false;
+        Find.TickManager.Pause();
+        Check(!File.ReadAllText(GenFilePaths.FilePathForSavedGame(AlertsOwnerSave)).Contains("priority0test", StringComparison.Ordinal),
+            "The owner save has no test mod reference");
+        GuCultivationTable.MarkDirty();
+        var rows = GuCultivationTable.AllRows.ToList();
+        GuCultivationAlerts.RefreshNow();
+        Report($"Owner save: {rows.Count} cultivators; starving {GuCultivationAlerts.Starving.Count}, blocked {GuCultivationAlerts.Blocked.Count}, "
+            + $"idle [{string.Join("; ", GuCultivationAlerts.Idle.Select(r => r.Pawn.LabelShort + ": " + r.IdleCause))}], "
+            + $"held breakthroughs {rows.Count(r => r.BreakthroughHeld != null)}, held by limits {rows.Count(r => r.Activity?.StartsWith("Held by your limits", StringComparison.Ordinal) == true)}");
+        Check(rows.Count == 30, "The owner save lists the 30 cultivators");
+        Check(GuCultivationAlerts.Starving.Count >= 1 && GuCultivationAlerts.Blocked.Any(e => e.Concern == GuFeedingConcern.FeedingOff),
+            "The owner save opens with a starving Gu and a Gu whose automatic feeding is off");
+        Check(GuCultivationAlerts.Idle.Any(r => r.IdleCause.Contains("no usable primeval stones")), "The owner save opens with an idle cultivator and no usable stones");
+        Check(rows.Any(r => r.BreakthroughHeld != null && !r.NeedsAttention), "The owner save has a held breakthrough that needs no attention");
+        Check(DefDatabase<ResearchProjectDef>.GetNamed("GU_SpringCultivation").IsFinished, "Spring cultivation research is done in the owner save");
+        AssertNoErrors("cultivation-alerts-owner-save");
     }
 
     /// <summary>Saves the running game, strips the test mod from the copy and keeps it under an owner-save name.</summary>

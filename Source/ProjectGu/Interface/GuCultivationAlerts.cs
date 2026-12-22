@@ -29,11 +29,9 @@ namespace ProjectGu.Interface
 
         internal static readonly List<GuFeedingAttentionEntry> Starving = new();
         internal static readonly List<GuFeedingAttentionEntry> Blocked = new();
-        internal static readonly List<GuCultivatorRow> BreakthroughBlocked = new();
         internal static readonly List<GuCultivatorRow> Idle = new();
         internal static readonly List<GlobalTargetInfo> StarvingTargets = new();
         internal static readonly List<GlobalTargetInfo> BlockedTargets = new();
-        internal static readonly List<GlobalTargetInfo> BreakthroughTargets = new();
         internal static readonly List<GlobalTargetInfo> IdleTargets = new();
 
         // Measurements for the performance check. Never saved.
@@ -63,18 +61,15 @@ namespace ProjectGu.Interface
             dirty = false;
             Starving.Clear();
             Blocked.Clear();
-            BreakthroughBlocked.Clear();
             Idle.Clear();
             StarvingTargets.Clear();
             BlockedTargets.Clear();
-            BreakthroughTargets.Clear();
             IdleTargets.Clear();
             if (game == null) return;
 
             GuCultivationTable.RefreshNow();
             foreach (var row in GuCultivationTable.AllRowsCached)
             {
-                if (row.BreakthroughBlocked) Add(BreakthroughBlocked, BreakthroughTargets, row);
                 if (row.IdleAction != null) Add(Idle, IdleTargets, row);
             }
 
@@ -233,44 +228,10 @@ namespace ProjectGu.Interface
         }
     }
 
-    /// <summary>Cultivators ready to break through whose policy does not permit autonomous breakthroughs. Click to open the tab.</summary>
-    public sealed class Alert_GuBreakthroughNotPermitted : Alert
-    {
-        public Alert_GuBreakthroughNotPermitted() => defaultLabel = "Breakthrough not permitted";
-
-        public override string GetLabel()
-        {
-            int count = GuCultivationAlerts.BreakthroughBlocked.Count;
-            return GuCultivationAlerts.Counted("Breakthrough not permitted", count);
-        }
-
-        public override TaggedString GetExplanation()
-        {
-            var sb = new StringBuilder("These cultivators are ready to assault their rank wall, but their cultivation settings do not permit autonomous breakthroughs:\n\n");
-            foreach (var row in GuCultivationAlerts.BreakthroughBlocked.Take(GuCultivationAlerts.MaxListed))
-                sb.AppendLine($"  - {row.Pawn.NameShortColored.Resolve()}: {row.RealmLabel}, policy \"{row.Policy?.Label ?? "default"}\""
-                    + ((row.Overrides & Cultivation.GuPolicyField.Breakthrough) != 0 ? " (individual setting)" : ""));
-            if (GuCultivationAlerts.BreakthroughBlocked.Count > GuCultivationAlerts.MaxListed)
-                sb.AppendLine($"  - and {GuCultivationAlerts.BreakthroughBlocked.Count - GuCultivationAlerts.MaxListed} more");
-            sb.Append("\nAllow breakthroughs in their policy or for each cultivator in the Cultivation tab, or order the attempt from their Aperture tab.");
-            return sb.ToString();
-        }
-
-        public override string GetJumpToTargetsText => "Click to open the Cultivation tab showing who needs attention";
-
-        public override AlertReport GetReport()
-        {
-            GuCultivationAlerts.RefreshIfDue();
-            if (GuCultivationAlerts.BreakthroughBlocked.Count == 0) return AlertReport.Inactive;
-            return GuCultivationAlerts.BreakthroughTargets.Count > 0 ? AlertReport.CulpritsAre(GuCultivationAlerts.BreakthroughTargets) : AlertReport.Active;
-        }
-
-        protected override void OnClick() => GuCultivationAlerts.OpenTabNeedingAttention();
-    }
-
     /// <summary>
-    /// Mortals in Cultivate time who cannot cultivate for a reason the player can fix: no essence, and stones blocked by their
-    /// settings, the daily limit, the treasury reserve or an empty map. Click to open the tab.
+    /// Mortals in Cultivate time whose permitted cultivation is blocked by an obstacle the player can fix: no essence and no
+    /// usable primeval stone on their map. Deliberate limits (stone settings, daily limit, treasury reserve) and prohibited
+    /// breakthroughs are shown in the Cultivation tab but never alert (CM1-11). Click to open the tab.
     /// </summary>
     public sealed class Alert_GuCultivatorsIdle : Alert
     {
@@ -284,7 +245,7 @@ namespace ProjectGu.Interface
 
         public override TaggedString GetExplanation()
         {
-            var sb = new StringBuilder("It is Cultivate time in these schedules, but there is no essence to nourish the walls and no stone they may use:\n\n");
+            var sb = new StringBuilder("It is Cultivate time in these schedules, but there is no essence to nourish the walls and no usable primeval stone to draw on:\n\n");
             foreach (var group in GuCultivationAlerts.Idle.GroupBy(row => row.IdleAction).Take(GuCultivationAlerts.MaxListed))
             {
                 var names = group.Select(row => row.Pawn.NameShortColored.Resolve()).ToList();
