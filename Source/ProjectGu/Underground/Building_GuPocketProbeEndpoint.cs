@@ -68,6 +68,9 @@ namespace ProjectGu.Underground
             {
                 yield return new FloatMenuOption(reason, null);
             }
+            // CM1-10: a valid nourishment bill below can be ordered from the surface, as native prioritized work.
+            if (selPawn.IsColonistPlayerControlled && GuSpringTravel.NourishOrderOption(selPawn, this) is { } nourish)
+                yield return nourish;
         }
 
         private static string IndependentTravelLabel(GuIndependentSite site, GuIndependentEndpoint endpoint)

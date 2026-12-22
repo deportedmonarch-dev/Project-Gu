@@ -84,11 +84,93 @@ namespace ProjectGu.Underground
             return null;
         }
 
-        private static bool CanWork(Pawn pawn, bool nourish) => Eligible(pawn)
+        /// <summary>A player's prioritized order ignores the schedule, as native prioritized work does; the work type still applies.</summary>
+        private static bool CanWork(Pawn pawn, bool nourish, bool ordered = false) => Eligible(pawn)
             && pawn.workSettings?.WorkIsActive(nourish ? GuCultivationWork.Type : WorkTypeDefOf.PlantCutting) == true
-            && (pawn.timetable == null || pawn.timetable.CurrentAssignment == TimeAssignmentDefOf.Work
+            && (ordered || pawn.timetable == null || pawn.timetable.CurrentAssignment == TimeAssignmentDefOf.Work
                 || pawn.timetable.CurrentAssignment == TimeAssignmentDefOf.Anything)
             && pawn.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation);
+
+        // ---- CM1-10: native right-click prioritized nourishment from the surface entrance ------------------------------
+
+        private static WorkGiverDef SpringBillsGiver => DefDatabase<WorkGiverDef>.GetNamedSilentFail("GU_DoSpringBills");
+
+        /// <summary>
+        /// The surface entrance's "Prioritize nourishing spirit spring" option. Shown only while a nourishment bill below needs
+        /// doing (as native bills show nothing when no bill needs doing); disabled with the native "Cannot ..." wording when this
+        /// pawn may not take it. The order travels with the existing job, then does the bill at once through the native bill work
+        /// giver, then returns home as an autonomous visit would. Bill, work, reservation and area rules are the existing ones.
+        /// </summary>
+        internal static FloatMenuOption NourishOrderOption(Pawn pawn, Building_GuPocketProbeEndpoint from)
+        {
+            if (pawn == null || !TryDestination(from, true, out var to)) return null;
+            var springs = to.Map.listerThings.ThingsOfDef(GuManagedSpringDefOf.GU_SpiritSpring).OfType<Building_GuSpiritSpring>()
+                .Where(spring => !spring.Fogged() && spring.BillStack.Bills.Any(bill => bill is Bill_GuSpringNourishment && bill.ShouldDoNow()))
+                .ToList();
+            if (springs.Count == 0) return null;
+            string reason = NourishOrderRefusal(pawn, from, to, springs, out var target);
+            if (reason != null) return new FloatMenuOption($"Cannot nourish spirit spring: {reason}", null);
+            return new FloatMenuOption("Prioritize nourishing spirit spring", () =>
+            {
+                if (NourishOrderRefusal(pawn, from, to, springs, out var chosen) is { } refusal)
+                {
+                    Messages.Message($"Cannot nourish spirit spring: {refusal}.", pawn, MessageTypeDefOf.RejectInput, false);
+                    return;
+                }
+                var job = JobMaker.MakeJob(GuSpringTravelDefOf.GU_TravelForSpringNourishment, from, chosen);
+                var giver = DefDatabase<WorkGiverDef>.GetNamed("GU_TravelForSpringNourishment").Worker;
+                pawn.jobs.TryTakeOrderedJobPrioritizedWork(job, giver, from.Position);
+            });
+        }
+
+        /// <summary>Why this pawn cannot take the order now, in the order native prioritized work explains it; null when it can.</summary>
+        internal static string NourishOrderRefusal(Pawn pawn, Building_GuPocketProbeEndpoint from, Building_GuPocketProbeEndpoint to,
+            IReadOnlyList<Building_GuSpiritSpring> springs, out Building_GuSpiritSpring target)
+        {
+            target = null;
+            var work = GuCultivationWork.Type;
+            if (!Eligible(pawn)) return "requires an undrafted colonist under your control";
+            if (!pawn.health.capacities.CapableOf(PawnCapacityDefOf.Manipulation))
+                return "CannotMissingHealthActivities".Translate(PawnCapacityDefOf.Manipulation.label);
+            if (pawn.WorkTypeIsDisabled(work)) return "CannotPrioritizeWorkTypeDisabled".Translate(work.gerundLabel);
+            if (pawn.workSettings?.GetPriority(work) == 0) return "CannotPrioritizeNotAssignedToWorkType".Translate(work.gerundLabel);
+            string billReason = null;
+            foreach (var spring in springs)
+            {
+                if (!AllowedOnArrival(pawn, spring)) { billReason ??= "the spring is forbidden or outside the allowed area"; continue; }
+                if (to.Map.reservationManager.IsReserved(spring)) { billReason ??= "another colonist is already working at the spring"; continue; }
+                JobFailReason.Clear();
+                if (!spring.BillStack.Bills.Any(bill => bill is Bill_GuSpringNourishment && bill.ShouldDoNow() && bill.PawnAllowedToStartAnew(pawn)))
+                {
+                    billReason ??= JobFailReason.HaveReason ? JobFailReason.Reason.TrimEnd('.') : "no nourishment bill allows this colonist";
+                    continue;
+                }
+                if (!CanReachWork(pawn, to, spring)) { billReason ??= "NoPath".Translate(); continue; }
+                target = spring;
+                break;
+            }
+            JobFailReason.Clear();
+            if (target == null) return billReason;
+            if (!Ready(pawn, from, to))
+            {
+                if (!JobDriver_GuPocketProbeTravel.CanUsePassage(pawn, from, out string passage)) return passage.TrimEnd('.');
+                if (from.IsForbidden(pawn)) return "the entrance is forbidden";
+                if (!AllowedOnArrival(pawn, to)) return "the cavern exit is forbidden or outside the allowed area";
+                if (!JobDriver_GuPocketProbeTravel.CanLand(from.Map, from.Position, pawn)) return "the entrance is blocked";
+                if (!JobDriver_GuPocketProbeTravel.CanLand(to.Map, to.Position, pawn)) return "the passage exit in the cavern is blocked";
+                return "the passage is in use";
+            }
+            if (!pawn.CanReserveAndReach(from, PathEndMode.Touch, Danger.Deadly)) return "NoPath".Translate();
+            return null;
+        }
+
+        /// <summary>After an ordered crossing, the bill starts at once through the native bill work giver, as prioritized work.</summary>
+        private static void StartOrderedNourishment(Pawn pawn, Thing spring)
+        {
+            if (SpringBillsGiver?.Worker is not WorkGiver_Scanner giver || spring is not { Spawned: true }) return;
+            if (giver.HasJobOnThing(pawn, spring, forced: true) && giver.JobOnThing(pawn, spring, forced: true) is { } work)
+                pawn.jobs.TryTakeOrderedJobPrioritizedWork(work, giver, spring.Position);
+        }
 
         private static bool WorkAvailable(Pawn pawn, Building_GuPocketProbeEndpoint arrival, Thing target, bool nourish)
         {
@@ -145,25 +227,34 @@ namespace ProjectGu.Underground
             bool nourish = job.def == GuSpringTravelDefOf.GU_TravelForSpringNourishment;
             bool outbound = nourish || job.def == GuSpringTravelDefOf.GU_TravelForSpringWork;
             if (!TryDestination(from, outbound, out var to) || !Ready(pawn, from, to)) return false;
+            bool ordered = nourish && job.playerForced;
             if (outbound
-                ? !CanWork(pawn, nourish) || !WorkAvailable(pawn, to, job.targetB.Thing, nourish)
+                ? !CanWork(pawn, nourish, ordered) || !WorkAvailable(pawn, to, job.targetB.Thing, nourish)
                     || !CanReachWork(pawn, to, job.targetB.Thing)
                 : ReturnOrigin(pawn) != to) return false;
-            // Despawning the pawn stops and pools the current job.
-            bool beginVisit = outbound && !job.playerForced;
+            // Despawning the pawn stops and pools the current job. A prioritized nourishment order is a visit too: the
+            // cultivator returns home afterwards exactly as after autonomous work.
+            bool beginVisit = outbound && (!job.playerForced || ordered);
+            var spring = job.targetB.Thing;
             var registry = Registry;
             registry.OperationInProgress = true;
             try
             {
                 if (!JobDriver_GuPocketProbeTravel.TryCross(pawn, from, to,
                     () => TryDestination(from, outbound, out var current) && current == to, out _)) return false;
-                if (beginVisit) GuSpringVisits.On(pawn.Map)?.Begin(pawn, from);
-                return true;
+                if (beginVisit && !ordered) GuSpringVisits.On(pawn.Map)?.Begin(pawn, from);
             }
             finally
             {
                 registry.OperationInProgress = false;
             }
+            if (ordered)
+            {
+                // Any player order ends a visit, so the visit begins after the ordered bill starts.
+                StartOrderedNourishment(pawn, spring);
+                GuSpringVisits.On(pawn.Map)?.Begin(pawn, from);
+            }
+            return true;
         }
     }
 
