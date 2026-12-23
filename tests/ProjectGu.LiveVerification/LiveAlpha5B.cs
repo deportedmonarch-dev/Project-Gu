@@ -461,9 +461,7 @@ public sealed partial class LiveLifecycleChecks
             $"Ambient spirits create no Gu record or projection and never change the cohort "
             + $"(adults {adults} -> {Adults()}, non-surface records {records} -> {NonSurfaceRecords()}, "
             + $"wild {wildBefore} -> {WildCount()}, dormant {dormantBefore} -> {DormantCount()})");
-        string inspect = springThing.GetInspectString();
-        Check(inspect.Contains("Encounters:") && inspect.Contains("Liquor Worm: deploy a compatible Gu lure") && inspect.Contains("Hope Gu: appears naturally"),
-            $"The spring explains how each population is met:\n{inspect}");
+        VerifySpringInspection(springThing, "Liquor Worm: deploy a compatible Gu lure", "Hope Gu: a colonist can catch one at the spring");
         var gizmos = springThing.GetGizmos().OfType<Command_Action>().ToList();
         Check(!gizmos.Any(g => g.defaultLabel == "Lure Liquor Worm")
             && !gizmos.Any(g => g.defaultLabel.StartsWith("Search for ", StringComparison.Ordinal)),
@@ -491,6 +489,27 @@ public sealed partial class LiveLifecycleChecks
             $"The dormant Hope Gu lies at its native capture cell or an adjacent open cell ({caughtAt} -> {dormant.Position})");
         Report($"Hope Gu: {spirits} ambient spirits for {adults} adults; captured {(caughtInGrass ? "in spirit grass" : "on open ground")} at {caughtAt}.");
         return (Adults(), GuSpringAmbience.SpiritCount(spring, profile));
+    }
+
+    /// <summary>
+    /// CM1-13: since 73842f8 ordinary spring text is concise and the per-population guide is Development Mode only; since 734e4c1
+    /// Hope Gu are caught at the spring instead of appearing daily.
+    /// </summary>
+    private static void VerifySpringInspection(Thing springThing, params string[] guidance)
+    {
+        bool devMode = Prefs.DevMode;
+        try
+        {
+            Prefs.DevMode = false;
+            string ordinary = springThing.GetInspectString();
+            Check(ordinary.Contains("% purity") && ordinary.Contains("Spirit flora:") && ordinary.Contains("Mature Hope Gu:")
+                && !ordinary.Contains("Encounters:"), $"The ordinary spring text is concise:\n{ordinary}");
+            Prefs.DevMode = true;
+            string detailed = springThing.GetInspectString();
+            Check(detailed.Contains("Encounters:") && guidance.All(detailed.Contains),
+                $"The detailed spring text explains how each population is met:\n{detailed}");
+        }
+        finally { Prefs.DevMode = devMode; }
     }
 
     // ---- V. Developer spawn; will-enforcement and storage by a second Gu Master ---------------------------------

@@ -108,11 +108,11 @@ public sealed partial class LiveLifecycleChecks
         Check(disciple.CurJobDef == GuPlantDefOf.GU_SowWithMaterial, "The disciple is sowing with a seed in hand");
         foreach (var wait in Shot("20-sowing-with-seed")) yield return wait;
 
-        // 5. The spring: encounter guide and the lure explanation.
+        // 5. The spring: concise ordinary text; the encounter guide is Development Mode only (CM1-13).
         Find.Selector.Select(springThing, false, false);
         Find.CameraDriver.SetRootPosAndSize(springThing.TrueCenter(), 9f);
         yield return Frames(10);
-        Check(springThing.GetInspectString().Contains("Encounters:"), "The spring's inspection carries the encounter guide");
+        VerifySpringInspection(springThing);
         foreach (var wait in Shot("30-spring-encounters")) yield return wait;
 
         // 6. The Gu page: automatic-feeding history.
@@ -128,10 +128,17 @@ public sealed partial class LiveLifecycleChecks
         foreach (var wait in Shot("40-gu-page-feeding-history")) yield return wait;
 
         Map home = Find.Maps.Single(map => map.IsPlayerHome);
-        var haulers = home.mapPawns.FreeColonistsSpawned
-            .Where(pawn => !pawn.WorkTypeIsDisabled(GuPassageHauling.WorkType) && !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Hauling))
-            .Take(2).ToArray();
-        Check(haulers.Length == 2 && PawnTableDefOf.Work.columns.Any(column => column.workType == GuPassageHauling.WorkType)
+        bool CanHaul(Pawn pawn) => !pawn.WorkTypeIsDisabled(GuPassageHauling.WorkType) && !pawn.WorkTypeIsDisabled(WorkTypeDefOf.Hauling);
+        // Fixture: random founders may be incapable of hauling, so add able colonists until two are at home.
+        for (int tries = 0; tries < 30 && home.mapPawns.FreeColonistsSpawned.Count(CanHaul) < 2; tries++)
+        {
+            var extra = PawnGenerator.GeneratePawn(PawnKindDefOf.Colonist, Faction.OfPlayer);
+            if (CanHaul(extra)) GenSpawn.Spawn(extra, CellFinder.RandomClosewalkCellNear(home.Center, home, 8), home);
+        }
+        var haulers = home.mapPawns.FreeColonistsSpawned.Where(CanHaul).Take(2).ToArray();
+        Check(haulers.Length == 2, "Two colonists on the home map can do both kinds of hauling: " + string.Join("; ", home.mapPawns.FreeColonistsSpawned
+            .Select(pawn => $"{pawn.LabelShort} underground={!pawn.WorkTypeIsDisabled(GuPassageHauling.WorkType)} hauling={!pawn.WorkTypeIsDisabled(WorkTypeDefOf.Hauling)}")));
+        Check(PawnTableDefOf.Work.columns.Any(column => column.workType == GuPassageHauling.WorkType)
             && PawnTableDefOf.Work.columns.Any(column => column.workType == WorkTypeDefOf.Hauling),
             "The native Work table has separate columns for Underground hauling and ordinary Hauling");
         Find.PlaySettings.useWorkPriorities = true;

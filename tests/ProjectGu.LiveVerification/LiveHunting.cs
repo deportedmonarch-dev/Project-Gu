@@ -99,9 +99,9 @@ public sealed partial class LiveLifecycleChecks
         var row = GuIndividualRegistry.ForSpring(spring).CohortFor(LiquorSpecies);
         Check(row?.MatureCount > 1, "The real spring has eligible mature Liquor Worms");
         Check(!spring.parent.GetGizmos().OfType<Command_Action>().Any(command => command.defaultLabel == "Lure Liquor Worm")
-            && !spring.parent.GetFloatMenuOptions(actor).Any(option => option.Label.StartsWith("Lure Liquor Worm", StringComparison.Ordinal))
-            && spring.parent.GetInspectString().Contains("deploy a compatible Gu lure"),
-            "The spring directs players to physical deployment");
+            && !spring.parent.GetFloatMenuOptions(actor).Any(option => option.Label.StartsWith("Lure Liquor Worm", StringComparison.Ordinal)),
+            "The spring offers no direct lure; luring is by physical deployment");
+        VerifySpringInspection(spring.parent, "Liquor Worm: deploy a compatible Gu lure");
 
         IntVec3 Site() => GenRadial.RadialCellsAround(springCell, 9f, false).First(cell =>
             cell.DistanceToSquared(springCell) >= 16 && GuLureDeployment.CanSetOut(map, cell)

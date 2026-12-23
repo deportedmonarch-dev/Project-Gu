@@ -51,6 +51,8 @@ param(
     # CM-1 S1 / CM1-5 compatibility: a save without Project GU data, and an older valid Project GU save (also corrupted into an invalid copy).
     [string]$CompatAbsentSave = '',
     [string]$CompatValidSave = '',
+    # CM-1 final: colonies already saved with shared cultivation policies.
+    [string[]]$CompatCurrentSaves = @(),
     [string[]]$CultivatorFixtures = @(),
     [switch]$PlanOnly,
     # Keep the disposable game copy after the run for debugging. It is removed by default.
@@ -263,7 +265,7 @@ $objRoot = [IO.Path]::GetFullPath((Join-Path $root 'tests/obj'))
 
 # ---------------------------------------------------------------------------------------------------------------------
 # Profile planning and argument checks happen before any resource is created.
-if ($profiles -contains 'CultivatorMigration' -and !$CultivatorFixtures -and !$CompatAbsentSave -and !$CompatValidSave -and
+if ($profiles -contains 'CultivatorMigration' -and !$CultivatorFixtures -and !$CompatAbsentSave -and !$CompatValidSave -and !$CompatCurrentSaves -and
     (!$V1Saves -or !$V1Manifest -or !$V1Phase2Evidence -or !$CultivatorV2Saves['Phase2Lifecycle'] -or !$CultivatorVariantsSource)) {
     throw 'CultivatorMigration requires the V1 saves, manifest and Phase 2 result directory, a named Phase2Lifecycle V2 save and a legacy evidence source.'
 }
@@ -523,7 +525,7 @@ Measure-Phase 'sourcePreflight' {
             } else { Write-Warning "Slice0: $($candidate.Path) not found; its historical stage is skipped." }
         }
     }
-    $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource, $CompatAbsentSave, $CompatValidSave) +
+    $sources = @($historical.Values) + @($V1Saves) + @($CultivatorV2Saves.Values) + @($CultivatorVariantsSource, $CompatAbsentSave, $CompatValidSave) + @($CompatCurrentSaves) +
         @($Alpha5BStartSave, $alpha5BStartState, $SpringDiversityLegacySave, $SpringCultivationUpgradeSave, $SpringCultivationExistingSave,
           $SpringVisitLegacySave, $CultivationWorkHistoricalSave, $immortalLegacySource, $AutonomousCultivationVisualSave, $CultivationFeedingSave) +
         @($script:slice0Legacy | ForEach-Object { $_.Path })
@@ -827,7 +829,9 @@ Measure-Phase 'planning' {
             continue
         }
         if ($name -eq 'CultivatorMigration') {
-            if ($CompatAbsentSave -or $CompatValidSave) {
+            if ($CompatAbsentSave -or $CompatValidSave -or $CompatCurrentSaves) {
+                $number = 0
+                foreach ($path in $CompatCurrentSaves) { $number++; Add-CompatUnit "compat-current$number" $path }
                 if ($CompatAbsentSave) { Add-CompatUnit 'compat-absent' $CompatAbsentSave }
                 if ($CompatValidSave) { Add-CompatUnit 'compat-valid' $CompatValidSave; Add-CompatUnit 'compat-invalid' $CompatValidSave }
                 continue
