@@ -311,3 +311,10 @@ Limits found and left alone, outside this slice:
 - **Alpha5B:** obsolete expectation, reproduced on Slice 3 (`cm1-s4-a5b-control2-s3`). Correct it during final verification, together with `LiveAlpha5BVisual.cs:115` and `LiveHunting.cs:103`.
 - **Usability follow-up, not started: Liquor Worm guidance.** The lure's descriptions ("prepared as a scent lure for wild Gu", "set out to attract nearby wild Gu") never mention Liquor Worms or placing the lure within range of a spirit spring. Suggested: say so in the lure item, the deployment order and the hunting research. This changes the payload, so do it separately from final verification or before it starts.
 - **Next:** owner acceptance, then the revised [final verification plan](../CM-1-FINAL-VERIFICATION-PLAN.md).
+
+## CM-1 accepted and finally verified (CM1-14, 2026-12-22)
+
+- Slice 4 `cm1-s4-154d494` accepted, tag `accepted/cm1-s4-154d494`. Final verification passed with no product regression: [report](../CM-1-MILESTONE-REPORT.md), [branch audit](../CM-1-BRANCH-AUDIT.md).
+- New runner parameter: `-CompatCurrentSaves a,b` (with `-Profile CultivatorMigration`) checks colonies already saved with shared policies.
+- Windowless runs longer than an in-game day must set `autosaveIntervalDays` high, or the queued autosave stops them.
+- **Waiting for the owner:** push, merge, Liquor Worm guidance, old-branch cleanup, next milestone.

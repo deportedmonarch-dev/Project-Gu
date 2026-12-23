@@ -1,6 +1,6 @@
 # CM-1 final verification plan (revised 2026-12-22)
 
-**Starts after the owner accepts Slice 4.** Nothing here has run. It adds no gameplay and decides whether CM-1 is ready for a merge decision.
+**Completed 2026-12-22: passed.** Results: [CM-1-MILESTONE-REPORT.md](CM-1-MILESTONE-REPORT.md). It adds no gameplay and decides whether CM-1 is ready for a merge decision.
 
 **Build:** the exact accepted Slice 4 payload, not rebuilt. **Baseline:** `main` at `ff666d8`.
 
