@@ -109,7 +109,7 @@ namespace ProjectGu.Hunting
         public Designator_GuDeployLure()
         {
             defaultLabel = "Deploy Gu lure";
-            defaultDesc = "Mark a position for a hauler to set out one alcohol-soaked lure.";
+            defaultDesc = "Mark a position for a hauler to set out one alcohol-soaked lure.\n\nTo attract a Liquor Worm, place it so the spirit spring of a moon orchid cavern is inside the ring. After half a day, the scent has one chance to draw a worm out.";
             icon = ContentFinder<Texture2D>.Get("ProjectGU/Items/AlcoholSoakedLure/LureA");
             useMouseIcon = true;
             isOrder = true;
@@ -129,6 +129,19 @@ namespace ProjectGu.Hunting
 
         public override void DesignateSingleCell(IntVec3 cell) =>
             GuLureDeployment.IssueOrder(Map, cell, GuLureDeployment.Stock, GuHuntingPlanner.Manual);
+
+        public override void SelectedUpdate()
+        {
+            base.SelectedUpdate();
+            DrawScentRange(UI.MouseCell());
+        }
+
+        /// <summary>The range the lure would have here, matching the ring of a deployed lure.</summary>
+        internal void DrawScentRange(IntVec3 cell)
+        {
+            if (cell.InBounds(Map) && GuLureDeployment.Stock.GetModExtension<GuLureProperties>() is { } properties)
+                GenDraw.DrawRadiusRing(cell, properties.scentRadius);
+        }
     }
 
     public sealed class GuLureDeploymentMarker : Thing

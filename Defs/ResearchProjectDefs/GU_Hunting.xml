@@ -7,7 +7,7 @@
   <ResearchProjectDef>
     <defName>GU_BasicGuHunting</defName>
     <label>basic Gu hunting</label>
-    <description>Learn to make simple scent lures from cloth and beer at a Gu hunting workbench.</description>
+    <description>Learn to make simple scent lures from cloth and beer at a Gu hunting workbench. Set out near the spirit spring of a moon orchid cavern, they can draw out Liquor Worms.</description>
     <tab>GU_Cultivation</tab>
     <baseCost>200</baseCost>
     <techLevel>Neolithic</techLevel>

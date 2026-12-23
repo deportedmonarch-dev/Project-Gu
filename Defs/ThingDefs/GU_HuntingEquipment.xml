@@ -39,7 +39,7 @@
   <ThingDef ParentName="ResourceBase">
     <defName>GU_AlcoholSoakedLure</defName>
     <label>alcohol-soaked lure</label>
-    <description>A small cloth bundle soaked in beer, prepared as a scent lure for wild Gu.</description>
+    <description>A small cloth bundle soaked in beer. Its scent draws out Liquor Worms, which live at the spirit springs of moon orchid caverns.\n\nTo use it, choose Deploy Gu lure under Architect, Orders, and mark a spot close to the spring.</description>
     <graphicData>
       <texPath>ProjectGU/Items/AlcoholSoakedLure</texPath>
       <graphicClass>Graphic_Random</graphicClass>
@@ -84,7 +84,7 @@
   <ThingDef>
     <defName>GU_DeployedLure</defName>
     <label>deployed lure</label>
-    <description>A lure set out to attract nearby wild Gu.</description>
+    <description>A lure set out to draw a Liquor Worm from a nearby spirit spring. It works only if a moon orchid cavern's spring is within its scent range.</description>
     <thingClass>ProjectGu.Hunting.Building_GuDeployedLure</thingClass>
     <category>Building</category>
     <graphicData>

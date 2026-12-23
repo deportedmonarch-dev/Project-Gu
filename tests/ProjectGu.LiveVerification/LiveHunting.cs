@@ -47,6 +47,28 @@ public sealed partial class LiveLifecycleChecks
         return GenSpawn.Spawn(stack, cell, map);
     }
 
+    /// <summary>Ordinary players learn what the lure attracts and where to put it, and the text matches the shipped data.</summary>
+    private static void VerifyLureGuidance()
+    {
+        bool dev = Prefs.DevMode;
+        Prefs.DevMode = false;
+        try
+        {
+            var texts = new[] { GuLureDeployment.Stock.description, GuLureDeployment.Deployed.description,
+                DefDatabase<ResearchProjectDef>.GetNamed("GU_BasicGuHunting").description,
+                new Designator_GuDeployLure().Desc, new Designator_GuHuntingZone().Desc };
+            Check(texts.All(text => text.Contains("Liquor Worm") && text.Contains("moon orchid cavern") && text.Contains("spring")),
+                "Every lure description names the Gu and the place");
+        }
+        finally { Prefs.DevMode = dev; }
+        Check(GuLureDeployment.Stock.description.Contains("Architect, Orders"), "The lure says how to deploy it");
+        Check(new Designator_GuHuntingZone().Desc.Contains($"within {HuntingProps.scentRadius:0} cells"), "The zone states the real scent range");
+        Check(HuntingProps.compatibleSpecies.Single().defName == "GU_LiquorWorm"
+            && DefDatabase<GuSpringProfileDef>.AllDefs.Where(profile => profile.initialCohorts?.Any(cohort =>
+                cohort.species.defName == "GU_LiquorWorm") == true).Select(profile => profile.label).Single() == "moon orchid cavern",
+            "Only the named spring type starts with Liquor Worms");
+    }
+
     private static void VerifyHuntingCraft(Map map, Pawn actor)
     {
         var research = DefDatabase<ResearchProjectDef>.GetNamed("GU_BasicGuHunting");
@@ -90,6 +112,7 @@ public sealed partial class LiveLifecycleChecks
         Check(Find.DesignatorManager != null
             && DefDatabase<DesignationCategoryDef>.GetNamed("Orders").AllResolvedDesignators.OfType<Designator_GuDeployLure>().Any(),
             "Architect Orders loads the deployment designator");
+        VerifyLureGuidance();
         VerifyHuntingCraft(map, actor);
 
         var stock = map.listerThings.ThingsOfDef(GuLureDeployment.Stock).Single();
@@ -547,6 +570,15 @@ public sealed partial class LiveLifecycleChecks
         yield return Frames(12);
         ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, "hunting-pending.png"));
         yield return Frames(8);
+
+        var placing = new Designator_GuDeployLure();
+        Find.Selector.ClearSelection();
+        for (int frame = 0; frame < 12; frame++)
+        {
+            placing.DrawScentRange(markerCell);
+            if (frame == 8) ScreenCapture.CaptureScreenshot(Path.Combine(GenFilePaths.SaveDataFolderPath, "hunting-placing.png"));
+            yield return Frames(1);
+        }
 
         HuntingProps.attractionChance = 1;
         Find.TickManager.DebugSetTicksGame(other.ScheduledTick);

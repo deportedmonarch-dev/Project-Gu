@@ -16,7 +16,7 @@ namespace ProjectGu.Hunting
         {
             zoneTypeToPlace = typeof(Zone_GuHunting);
             defaultLabel = ZoneLabel;
-            defaultDesc = "Mark ground for haulers to deploy and replace Gu lures.";
+            defaultDesc = "Mark ground for haulers to deploy and replace Gu lures. To attract Liquor Worms, keep the zone within 10 cells of the spirit spring in a moon orchid cavern.";
             icon = GuHuntingCommands.Icon;
             hotKey = null;
         }
