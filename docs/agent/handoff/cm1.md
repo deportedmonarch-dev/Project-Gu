@@ -326,3 +326,9 @@ Limits found and left alone, outside this slice:
 - **Verified:** managed suite, 369 checks (`lure-guide-verify`); Hunting with five DLCs, rendered, all five stages (`lure-guide-r3`). The test drew the ring at a fixed cell; following a live mouse was not observed.
 - **OPEN, not fixed: intermittent lure order refusal.** In `lure-guide-r1`, stage `legacy`, the third deployment in `VerifySurfaceLingerReturn` was refused although the fixture had chosen an empty, standable, unfogged cell. It did not recur in `lure-guide-r2` or `lure-guide-r3`, and the same stage passed in `cm1-final-text-r1`. Cause unknown; the placement rules were not changed. The assertion now prints every input to the decision. Evidence: `tests/obj/Priority0-ec970ce08c014de3a8ca4ca3aafff57d/Hunting`.
 - `lure-guide-r2` failed only because the workbench review tried to destroy a steam geyser; corrected.
+
+## Liquor Worm guidance installed (CM1-17, 2026-12-22)
+
+- Candidate `~/.projectgu/candidates/lure-6a23522`, DLL `87C134FD…A5473`. The payload tested in `lure-guide-r3` had not been frozen, so Hunting was repeated on this exact payload: `lure-cand-r1`, all five stages pass.
+- Installed over `cm1-s4-154d494`: 194 files match. Backup: `~/.projectgu/backups/pre-lure-6a23522-20261222`. 19 saves, ModsConfig and Society Core unchanged. Receipt: `RECEIPT.md` in the candidate folder.
+- **Still open, not fixed:** the intermittent lure placement refusal described above.
