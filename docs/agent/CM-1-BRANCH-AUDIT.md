@@ -1,6 +1,6 @@
 # Branch consolidation audit for CM-1
 
-2026-12-22. Read-only: nothing was pushed, merged, deleted or moved.
+2026-12-22. The audit itself was read-only. Steps 1 and 2 below were then authorized (CM1-15). No cleanup is authorized: every branch, worktree and uncommitted file stays.
 
 ## Merging CM-1
 

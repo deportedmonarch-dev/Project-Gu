@@ -1,6 +1,6 @@
 # CM-1 milestone report: colony cultivation management
 
-2026-12-22. **Result: final verification passed, with no product regression found.** Ready for an owner decision on push and merge. Neither has been done.
+2026-12-22. **Result: final verification passed, with no product regression found.** Accepted by the owner, with push and fast-forward merge authorized (CM1-15).
 
 **Accepted build:** `cm1-s4-154d494`, ProjectGu.dll `8C73D229…33C48`, installed. Nothing in the product has changed since acceptance; later commits touch only tests, scripts and docs.
 **Baseline:** `main` at `ff666d8`, using the exact accepted payload `abc-corr-db668f2` (same product source).
@@ -66,7 +66,9 @@ Fixture: 27 mortals (25 awakened) and 3 immortals, 105 Gu, stocked food and ston
 - Speed driver: too many Gu per aperture, a leftover autostart save, and an edit that broke the script.
 - **Apparent freeze in the no-food case:** `main` stopped at the same point. The daily autosave waits for a window that windowless tests never draw. The simulation was not looping, and normal play is unaffected.
 
-**Not run**
+## Deferred coverage
+
+- **Mature-colony performance:** multi-year, several maps, raids, Society Core active. The 30-day fixture on `qa/qa-01` is kept for this.
 - Alpha5B's Alpha 5A save stage: that save is not in this worktree.
 - SpringCultivation and ascension failure outcomes: CM-1 did not change that code.
 
