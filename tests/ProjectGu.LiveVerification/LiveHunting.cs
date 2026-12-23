@@ -33,11 +33,26 @@ public sealed partial class LiveLifecycleChecks
     private static Job OrderHuntingLure(Pawn actor, IntVec3 cell)
     {
         var designator = new Designator_GuDeployLure();
-        Check(designator.Visible && designator.CanDesignateCell(cell).Accepted, "The native order accepts open ground after research");
+        var report = designator.CanDesignateCell(cell);
+        // An intermittent refusal here (lure-guide-r1, 2026-12-22) is unexplained; name every input to the decision.
+        Check(designator.Visible && report.Accepted, "The native order accepts open ground after research"
+            + (designator.Visible && report.Accepted ? "" : LureRefusalDetail(actor, designator, report, cell)));
         designator.DesignateSingleCell(cell);
         var job = HuntingGiver.JobOnCell(actor, cell);
         Check(job != null && actor.jobs.TryTakeOrderedJob(job), "A colonist accepts the native deployment job");
         return job;
+    }
+
+    private static string LureRefusalDetail(Pawn actor, Designator_GuDeployLure designator, AcceptanceReport report, IntVec3 cell)
+    {
+        var map = Find.CurrentMap;
+        bool inside = cell.InBounds(map);
+        return $" [visible {designator.Visible}, reason '{report.Reason}', cell {cell}, current map {map.uniqueID} ({map.Parent}), "
+            + $"actor map {actor.Map?.uniqueID.ToString() ?? "none"}, home {map.IsPlayerHome}, "
+            + $"access {CompGuSpiritSpring.PlayerCanAccessEncounterMap(map)}, set out {GuLureDeployment.CanSetOut(map, cell)}, in bounds {inside}"
+            + (inside ? $", fogged {cell.Fogged(map)}, standable {cell.Standable(map)}, "
+                + $"ordered {map.designationManager.DesignationAt(cell, GuLureDeployment.Order) != null}, "
+                + $"things {string.Join(",", cell.GetThingList(map).Select(thing => thing.ThingID))}" : "") + $", tick {Now}]";
     }
 
     private static Thing FixtureStack(ThingDef def, int count, Map map, IntVec3 cell)
@@ -606,7 +621,10 @@ public sealed partial class LiveLifecycleChecks
 
     private static IEnumerable<Func<bool>> HuntingWorkbenchVisual(Map map)
     {
-        var center = map.Center;
+        // Steam geysers and similar natural features cannot be destroyed, so stage the review where there are none.
+        var center = GenRadial.RadialCellsAround(map.Center, 50f, true).First(candidate =>
+            CellRect.CenteredOn(candidate, 27, 23) is var area && area.InBounds(map)
+            && area.Cells.All(cell => cell.GetThingList(map).All(thing => thing is Pawn || thing.def.destroyable)));
         var light = DefDatabase<TerrainDef>.GetNamed("FlagstoneSandstone");
         var dark = DefDatabase<TerrainDef>.GetNamed("FlagstoneSlate");
         foreach (var cell in CellRect.CenteredOn(center, 27, 23))
