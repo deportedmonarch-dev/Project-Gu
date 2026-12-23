@@ -318,3 +318,11 @@ Limits found and left alone, outside this slice:
 - New runner parameter: `-CompatCurrentSaves a,b` (with `-Profile CultivatorMigration`) checks colonies already saved with shared policies.
 - Windowless runs longer than an in-game day must set `autosaveIntervalDays` high, or the queued autosave stops them.
 - **Waiting for the owner:** push, merge, Liquor Worm guidance, old-branch cleanup, next milestone.
+
+## Consolidation done; Liquor Worm guidance ready for review (CM1-15, CM1-16, 2026-12-22)
+
+- `main`, `feature/cm1-cultivation-management` and both `accepted/cm1-*` tags are on GitHub. `origin/main` is `ba94719`; its product source is identical to `cm1-s4-154d494`.
+- **Guidance** (`fix/liquor-worm-lure-guidance`, product change `2885f31`, local only, not installed): the lure, deploy order, hunting zone and research name Liquor Worms and moon orchid caverns. The 10-cell scent ring shows while placing a lure. The spring's text is unchanged. No save or balance change.
+- **Verified:** managed suite, 369 checks (`lure-guide-verify`); Hunting with five DLCs, rendered, all five stages (`lure-guide-r3`). The test drew the ring at a fixed cell; following a live mouse was not observed.
+- **OPEN, not fixed: intermittent lure order refusal.** In `lure-guide-r1`, stage `legacy`, the third deployment in `VerifySurfaceLingerReturn` was refused although the fixture had chosen an empty, standable, unfogged cell. It did not recur in `lure-guide-r2` or `lure-guide-r3`, and the same stage passed in `cm1-final-text-r1`. Cause unknown; the placement rules were not changed. The assertion now prints every input to the decision. Evidence: `tests/obj/Priority0-ec970ce08c014de3a8ca4ca3aafff57d/Hunting`.
+- `lure-guide-r2` failed only because the workbench review tried to destroy a steam geyser; corrected.
